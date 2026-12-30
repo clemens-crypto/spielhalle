@@ -26,6 +26,8 @@ fieldset{border:0;padding:0;margin:0;display:flex}
 fieldset+fieldset{margin-top:8px}
 [aria-label=Modus] label{flex:1 0 auto}[aria-label=Modus] span{white-space:nowrap;padding:8px 12px}
 #nationen{grid-column:1/-1;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px}
+#strecken{grid-column:1/-1;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px}#strecken legend{padding:0 0 5px;font-weight:700}fieldset#nationen{margin:0}#strecken span{display:grid;padding:6px 4px;line-height:1.15;height:100%;align-content:center}#strecken small{font-weight:500;font-size:14px}
+#fahrt fieldset label{flex:1 0 auto}#fahrt{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center}.crash{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}.crash input{width:min(260px,60vw);height:32px;accent-color:var(--gelb);cursor:pointer}.crash output{min-width:215px;text-align:left}#quelle{grid-column:1/-1;font-size:14px}
 #nationen legend{padding:0 0 5px;font-weight:700}
 #nationen span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:100%;padding:6px;line-height:1.1}
 .fahne{font:normal 28px/1 Flaggen,"Apple Color Emoji","Noto Color Emoji",sans-serif}
@@ -107,7 +109,7 @@ dl div{display:flex;gap:7px}dt{font-weight:700}dd{margin:0}
   #rufen{bottom:250px}#boxruf{bottom:240px;width:max-content}dl{display:none!important}
 }
 @media(max-width:820px){
-  #titel{grid-template-columns:minmax(0,1fr)}#nationen,.wetter{grid-template-columns:repeat(4,minmax(0,1fr))}.reifen{grid-template-columns:repeat(3,minmax(0,1fr))}.wetter span{flex-direction:column;gap:3px;font-size:15px;padding:5px 2px}#nationen span{font-size:15px;padding:5px 2px}#titel dl{font-size:16px}#start{padding:14px}
+  #titel{grid-template-columns:minmax(0,1fr)}#strecken,#nationen,.wetter{grid-template-columns:repeat(4,minmax(0,1fr))}.reifen{grid-template-columns:repeat(3,minmax(0,1fr))}.wetter span{flex-direction:column;gap:3px;font-size:15px;padding:5px 2px}#nationen span{font-size:15px;padding:5px 2px}#titel dl{font-size:16px}#start{padding:14px}
   #meldung{top:320px;font-size:24px;width:max-content}#links{width:150px}#rang{font-size:14px}#rang li{padding:0 8px;gap:6px}#uhr{padding:6px 10px}#zeit{font-size:28px}#uhr table{font-size:14px}
 }
 </style>
@@ -117,13 +119,14 @@ dl div{display:flex;gap:7px}dt{font-weight:700}dd{margin:0}
 <div id="laden">Strecke wird aufgebaut …</div>
 
 <section id="titel">
+  <fieldset id="strecken"><legend>Strecke</legend></fieldset>
   <fieldset id="nationen"><legend>Deine Nation</legend></fieldset>
   <button id="alleNationen"></button>
   <fieldset id="wetter" class="wetter"><legend>Wetter</legend></fieldset>
   <fieldset id="reifen" class="reifen"><legend>Reifen zum Start <small>(grüner Strich = passt zum Wetter)</small></legend></fieldset>
   <div>
-    <h1>Bergring</h1>
-    <p><span id="laenge"></span> Rundkurs, 5 Runden gegen 7 Länder. Deine Bestzeit: <b id="beste2"></b> <b id="medaille"></b></p>
+    <h1 id="ort"></h1>
+    <p><span id="laenge"></span> Rundkurs, <span id="runden"></span> Runden gegen 7 Länder. Deine Bestzeit: <b id="beste2"></b> <b id="medaille"></b></p>
     <p>Zeitfahren: <span id="ziele"></span></p>
   </div>
   <div>
@@ -131,11 +134,14 @@ dl div{display:flex;gap:7px}dt{font-weight:700}dd{margin:0}
     <fieldset id="stufen" aria-label="Stärke der Gegner"><label><input type="radio" name="stufe" value="leicht"><span>Leicht</span></label><label><input type="radio" name="stufe" value="mittel" checked><span>Mittel</span></label><label><input type="radio" name="stufe" value="schwer"><span>Schwer</span></label></fieldset>
   </div>
   <button id="start">Rennen starten</button>
+  <div id="fahrt"><fieldset aria-label="Fahrmodus"><label><input type="radio" name="fahrt" value="echt"><span>Realistisch</span></label><label><input type="radio" name="fahrt" value="locker"><span>Locker</span></label></fieldset>
+    <label class="crash"><b>Crash-Stärke</b><input type="range" min="0" max="150" step="5"><output></output></label></div>
   <dl>
     <div><dt>Pfeile / WASD</dt><dd>fahren</dd></div><div><dt>Leertaste</dt><dd>Handbremse</dd></div><div><dt>C / 1–8</dt><dd>Kamera</dd></div><div><dt>B</dt><dd>Blick zurück</dd></div>
     <div><dt>R</dt><dd>zurück auf die Strecke</dd></div><div><dt>N</dt><dd>Neustart</dd></div><div><dt>F</dt><dd>Safety Car rufen</dd></div><div><dt>G</dt><dd>Abschleppwagen rufen</dd></div><div><dt>T</dt><dd>Fahrhilfen</dd></div>
-    <div><dt>M</dt><dd>Ton</dd></div><div><dt>P</dt><dd>Pause</dd></div><div><dt>Box</dt><dd>vor Start/Ziel links einfahren</dd></div>
+    <div><dt>M</dt><dd>Ton</dd></div><div><dt>P</dt><dd>Pause</dd></div><div><dt>Box</dt><dd>vor Start/Ziel rechts einfahren</dd></div>
   </dl>
+  <small id="quelle" hidden>Luftbilder: basemap.at, IGN, USGS, PDOK, Sentinel-2 cloudless (EOX, enthält Copernicus-Daten 2016). Gebäude: © OpenStreetMap-Mitwirkende (ODbL).</small>
 </section>
 
 <section id="auswahl" role="dialog" aria-label="Nation wählen" hidden>
@@ -189,6 +195,7 @@ dl div{display:flex;gap:7px}dt{font-weight:700}dd{margin:0}
 <section id="pause" class="schirm" hidden>
   <h2 id="pauseTitel">Pause</h2>
   <fieldset id="wetter2" class="wetter"><legend>Wetter</legend></fieldset>
+  <label class="crash"><b>Crash-Stärke</b><input type="range" min="0" max="150" step="5"><output></output></label>
   <p>Reifen wechselst du in der Boxengasse.</p>
   <button id="weiter" class="haupt">Weiterfahren</button><button id="neu">Neustart</button><button id="menue">Zum Startbild</button>
 </section>
@@ -207,6 +214,37 @@ addEventListener('error', e => {
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
+// Strecken zur Auswahl. Stadtkurse folgen echten Strassen: "pfad" sind Eckpunkte im Luftbild
+// (Bildpunkte bei 1932 Punkten = 3400 m) oder in Metern um die Stadtmitte (x nach Osten, z nach Sueden).
+// Die Startgerade geht von Ecke 0 zu Ecke 1, "start" ist der Abstand der Ziellinie von Ecke 0 in Metern.
+const Staedte = (() => {
+  const LISTE = {
+    bergring: { name: 'Bergring', land: 'Alpen', runden: 5 },
+    wien: { name: 'Wien', land: 'Ringstraße', runden: 3, mitte: [48.2085, 16.3725], start: 405, boden: '#5d6660', putz: ['#d9cfb8', '#cfc4ad', '#e2dccb', '#c9b99a', '#d8d3c8', '#bfae93'],
+      pfad: [[508, 612], [850, 345], [1000, 520], [1105, 695], [1235, 762], [1398, 788], [1312, 1035], [1150, 1270], [1040, 1385], [825, 1330], [635, 1285], [432, 1065], [455, 900], [492, 690]] },
+    paris: { name: 'Paris', land: 'Champs-Élysées', runden: 3, mitte: [48.86, 2.297], start: 540, boden: '#6e7170', putz: ['#ded3bd', '#d6cab2', '#e6dece', '#cfc3aa', '#d9d2c4', '#c9bca2'],
+      pfad: [[945, 118], [1510, 395], [1520, 780], [1165, 812], [960, 860], [815, 985], [725, 918], [830, 812], [960, 728], [1150, 690], [1050, 480], [935, 178]] },
+    vegas: { name: 'Las Vegas', land: 'Strip', runden: 3, mitte: [36.116, -115.17], start: 560, palmen: true, berge: true, boden: '#a39584', putz: ['#d8c7a8', '#c7b08c', '#e3dccd', '#a98f73', '#cfc9bd', '#b7a184'],
+      pfad: [[828, 720], [820, 1470], [1275, 1470], [1275, 790], [1500, 790], [1510, 578], [1275, 565], [1165, 480], [1095, 395], [985, 378], [905, 510]] },
+    miami: { name: 'Miami', land: 'Biscayne Bay', runden: 4, mitte: [25.773, -80.19], start: 440, palmen: true, boden: '#2f7f7a', putz: ['#e9e4d8', '#d9e0e0', '#f0e8da', '#cfd8da', '#e7d9c6', '#dfe6e6'],
+      pfad: [[635, 930], [635, 340], [1005, 370], [1015, 500], [1075, 640], [1180, 740], [1205, 900], [1110, 945], [905, 935], [870, 830], [735, 830], [700, 930]] },
+    rom: { name: 'Rom', land: 'Kolosseum', runden: 5, mitte: [41.8925, 12.49], start: 420, meter: true, boden: '#7b7565', putz: ['#d9a878', '#cf9668', '#e0bd90', '#c98a5e', '#dcc3a0', '#d3a27c'],
+      pfad: [[-613, -372], [55, 135], [40, 330], [-45, 850], [-135, 980], [-655, 480], [-800, 190], [-730, -170]] },
+    newyork: { name: 'New York', land: 'Manhattan', runden: 3, mitte: [40.754, -73.984], start: 480, boden: '#46534d', putz: ['#b9a88f', '#9c8268', '#c8c0b2', '#8f6f58', '#a9a59c', '#cfc8ba'],
+      pfad: [[670, 1132], [1040, 490], [1250, 612], [1150, 785], [1401, 930], [1161, 1346], [901, 1196], [871, 1248]] },
+    amsterdam: { name: 'Amsterdam', land: 'Grachten', runden: 4, mitte: [52.37, 4.895], start: 425, boden: '#5a625f', putz: ['#8a5a44', '#6e4636', '#a3705a', '#5a3d32', '#c9bfae', '#7d5140'],
+      pfad: [[482, 1195], [503, 690], [665, 370], [740, 290], [905, 395], [1085, 490], [1235, 530], [1185, 780], [1015, 1100], [905, 1135], [760, 1150], [655, 1095]] },
+  };
+  // Merken ueber das Neuladen hinweg; ohne Speicher hilft der Fenstername
+  function merke(k, w) { try { localStorage.setItem('bergring-' + k, w); } catch { /* weiter */ } window.name = 'berg|' + k + '|' + w; }
+  function hole(k) { try { const w = localStorage.getItem('bergring-' + k); if (w != null) return w; } catch { /* weiter */ } const t = String(window.name).split('|'); return t[0] === 'berg' && t[1] === k ? t[2] : null; }
+  function vergiss(k) { try { localStorage.removeItem('bergring-' + k); } catch { /* weiter */ } if (String(window.name).startsWith('berg|' + k)) window.name = ''; }
+  const codes = Object.keys(LISTE); let code = hole('strecke'); if (!codes.includes(code)) code = 'bergring';
+  const eingebettet = document.getElementById('d-' + code); if (eingebettet) (0, eval)(eingebettet.textContent);
+  return { LISTE, codes, code, wahl: LISTE[code], merke, hole, vergiss, fehlt: () => !!LISTE[code].pfad && !window.STADT, wechsle(c) { merke('strecke', c); location.reload(); } };
+})();</script>
+<script>if (Staedte.fehlt()) document.write('<script src="stadt-' + Staedte.code + '.js"><\/script>');</script>
+<script>
 // Strecke: Verlauf, Gelaendehoehe, Boxengasse und Ideallinie.
 // Reine Mathematik ohne Grafik. Einheiten: Meter. x/z liegen in der Ebene, y zeigt nach oben.
 // "s" = Weg entlang der Strecke, "quer" = Abstand von der Mittellinie (rechts positiv).
@@ -222,13 +260,14 @@ const Strecke = (() => {
   const HALB = 12;       // halbe Fahrbahnbreite
   const KERB = 1.5;      // Breite der Randsteine
   const WAND = 22;       // Abstand der Leitplanke von der Mittellinie
-  const MITTE = [-56, -312];
+  const STADT = Staedte.wahl.pfad ? Staedte.wahl : null, MITTE = [-56, -312];
 
   const klemme = (x, a, b) => Math.max(a, Math.min(b, x));
   const sanft = (x, a, b) => { const t = klemme((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
   // Gelaendehoehe: sanfte Huegel, Start/Ziel eben, ausserhalb der Strecke steigt es an.
   function hoehe(x, z) {
+    if (STADT) return 0;                                                     // Stadtkurse sind eben
     let h = (9 * Math.sin(x / 170) * Math.cos(z / 190) + 3.5 * Math.sin((x + z) / 210)) * sanft(Math.abs(z + 5), 65, 230);
     const r = Math.hypot(x - MITTE[0], z - MITTE[1]);
     if (r > 752) {
@@ -240,7 +279,20 @@ const Strecke = (() => {
 
   // Punkte per geschlossenem Catmull-Rom-Spline verbinden, danach gleichmaessig abtasten.
   const roh = [], n = PUNKTE.length;
-  for (let i = 0; i < n; i++) {
+  // Stadtkurs: Ecken der echten Strassen mit Kreisboegen ausrunden und so drehen, dass die Startgerade nach +x zeigt
+  let zuWelt = null, drehung = 0;
+  if (STADT) {
+    const E = STADT.pfad.map(p => STADT.meter ? p : p.map(v => (v - 966) * 3400 / 1932)), m = E.length;
+    const [a0, b0] = E, l0 = Math.hypot(b0[0] - a0[0], b0[1] - a0[1]), ux = (b0[0] - a0[0]) / l0, uz = (b0[1] - a0[1]) / l0, st = [a0[0] + ux * STADT.start, a0[1] + uz * STADT.start];
+    drehung = Math.atan2(uz, ux); zuWelt = (x, z) => { x -= st[0]; z -= st[1]; return [x * ux + z * uz, z * ux - x * uz]; };
+    roh.push([0, 0]);
+    for (let i = 1; i <= m; i++) {
+      const [a, b, c] = [i - 1, i, i + 1].map(k => zuWelt(...E[k % m])), l1 = Math.hypot(b[0] - a[0], b[1] - a[1]), l2 = Math.hypot(c[0] - b[0], c[1] - b[1]);
+      const u = [(b[0] - a[0]) / l1, (b[1] - a[1]) / l1], v = [(c[0] - b[0]) / l2, (c[1] - b[1]) / l2], w = Math.atan2(u[0] * v[1] - u[1] * v[0], u[0] * v[0] + u[1] * v[1]), tan = Math.tan(Math.abs(w) / 2);
+      const r = Math.min(Math.abs(w) > 0.9 ? 46 : 130, Math.min(l1, l2) * 0.49 / tan), s = Math.sign(w), p = [b[0] - u[0] * r * tan, b[1] - u[1] * r * tan], z = [p[0] - u[1] * r * s, p[1] + u[0] * r * s], t0 = Math.atan2(p[1] - z[1], p[0] - z[0]), k = Math.max(2, Math.ceil(Math.abs(w) * r / 2));
+      for (let j = 0; j <= k; j++) roh.push([z[0] + Math.cos(t0 + w * j / k) * r, z[1] + Math.sin(t0 + w * j / k) * r]);
+    }
+  } else for (let i = 0; i < n; i++) {
     const [a, b, c, d] = [-1, 0, 1, 2].map(k => PUNKTE[(i + k + n) % n]);
     for (let k = 0; k < 80; k++) {
       const t = k / 80;
@@ -272,17 +324,17 @@ const Strecke = (() => {
   }
   for (let i = 0; i < N; i++) P[i].k = winkel(P[um(i + 4)].th - P[um(i - 4)].th) / (8 * DS);
 
-  // ---------- Boxengasse, links neben der Startgeraden ----------
+  // ---------- Boxengasse, rechts neben der Startgeraden ----------
   const BOX = {
-    von: -345, bis: 255, inselA: -240, inselB: 150, insel: -19.5,
-    gasse: -28.5, halt: -33.2, wand: 38, tempo: 22.2,
+    von: -345, bis: 255, inselA: -240, inselB: 150, insel: 19.5,
+    gasse: 28.5, halt: 33.2, wand: 38, tempo: 22.2,
     platz: k => -130 + k * 20,
   };
-  const gassenQuer = r => -8 + (BOX.gasse + 8) * sanft(r, BOX.von, -255) * (1 - sanft(r, 165, BOX.bis));
-  const wandLinks = s => { const r = rel(s); return WAND + (BOX.wand - WAND) * sanft(r, BOX.von, -285) * (1 - sanft(r, 195, BOX.bis)); };
+  const gassenQuer = r => 8 + (BOX.gasse - 8) * sanft(r, BOX.von, -255) * (1 - sanft(r, 165, BOX.bis));
+  const wandRechts = s => { const r = rel(s); return WAND + (BOX.wand - WAND) * sanft(r, BOX.von, -285) * (1 - sanft(r, 195, BOX.bis)); };
   const inGasse = (s, quer) => {
     const r = rel(s);
-    return r > BOX.von && r < BOX.bis && quer < -HALB && (Math.abs(quer - gassenQuer(r)) < 6 || (r > -255 && r < 165 && quer < -22));
+    return r > BOX.von && r < BOX.bis && quer > HALB && (Math.abs(quer - gassenQuer(r)) < 6 || (r > -255 && r < 165 && quer > 22));
   };
 
   // ---------- Ideallinie: moeglichst wenig Kruemmung innerhalb der Fahrbahn ----------
@@ -327,7 +379,7 @@ const Strecke = (() => {
   const abstand = (x, z) => { let m = Infinity; for (let i = 0; i < N; i += 3) m = Math.min(m, (P[i].x - x) ** 2 + (P[i].z - z) ** 2); return Math.sqrt(m); };
   const ort = (s, quer) => { const p = P[um(Math.round(s / DS))], d = rel(s - p.s); return [p.x + p.tx * d + p.rx * quer, p.z + p.tz * d + p.rz * quer, p.th]; };
 
-  return { P, N, L, DS, HALB, KERB, WAND, MITTE, BOX, hoehe, finde, abstand, um, winkel, rel, ort, gassenQuer, wandLinks, inGasse, tempoProfil, klemme, sanft };
+  return { P, N, L, DS, HALB, KERB, WAND, MITTE, BOX, hoehe, finde, abstand, um, winkel, rel, ort, gassenQuer, wandRechts, inGasse, tempoProfil, klemme, sanft, STADT, zuWelt, drehung, richtzeit: P.reduce((t, p) => t + DS / p.v, 0) };
 })();
 </script>
 <script>
@@ -347,6 +399,7 @@ const Physik = (() => {
   };
   // Ab welchem Aufpralltempo (m/s, senkrecht zum Hindernis) etwas kaputtgeht
   const BRUCH = { fluegel: 5.5, heck: 8, radSeite: 8, radFront: 13, frontal: 23, wucht: 13 };
+  const lage = { crash: 1, locker: false };          // Regler: wie leicht Autos kaputtgehen (0 = nie); locker = mehr Halt fuer dich
   const G = 9.81, RADSTAND = AUTO.vorn + AUTO.hinten;
   const { klemme } = Strecke;
 
@@ -358,7 +411,7 @@ const Physik = (() => {
       x, z, th, vx: 0, vy: 0, r: 0,    // Tempo vorwaerts, seitwaerts, Drehrate
       lenk: 0, delta: 0, gang: 1, schalt: 0, drehzahl: 4000, rueckwaerts: false,
       ax: 0, ay: 0, rutsch: 0, untergrund: 'asphalt', i: f.i, s: f.s, quer: f.quer, gas: 0, bremse: 0,
-      seite: 1, schutz: 0, schaden: heil(), ereignisse: [],
+      seite: -1, schutz: 0, schaden: heil(), ereignisse: [],
     };
   }
 
@@ -368,14 +421,14 @@ const Physik = (() => {
 
   // Ein Zeitschritt. e = { lenk -1..1, gas 0..1, bremse 0..1, hand bool, hilfe bool, limit m/s }
   function schritt(c, e, dt) {
-    const A = AUTO, D = c.schaden, glatt = wetter.glatt, falsch = e.mensch ? klemme((0.95 - (c.reifen ?? 1)) / 0.33, 0, 1) : 0,      // falsch 0..1 = wie schlecht der Reifen passt
+    const A = AUTO, D = c.schaden, glatt = wetter.glatt, falsch = e.mensch ? klemme((0.95 - (c.reifen ?? 1)) / 0.33, 0, 1) * (lage.locker ? 0.3 : 1) : 0,      // falsch 0..1 = wie schlecht der Reifen passt
       // schlechte Reifen greifen ungleichmaessig: Vorder- und Hinterachse verlieren abwechselnd den Halt
       zuckV = 1 - falsch * (0.09 + 0.07 * Math.sin(c.s * 0.31)), zuckH = 1 - falsch * (0.11 + 0.08 * Math.sin(c.s * 0.23 + 2)), tempo = Math.hypot(c.vx, c.vy);
     if (c.schutz > 0) c.schutz -= dt;
 
     const q = Math.abs(c.quer), H = Strecke.HALB;
     c.untergrund = q < H + 0.3 || Strecke.inGasse(c.s, c.quer) ? 'asphalt' : q < H + Strecke.KERB + 0.4 ? 'kerb' : 'gras';
-    const mu = wetter.grip * (c.reifen ?? 1) * (c.untergrund === 'asphalt' ? A.grip : c.untergrund === 'kerb' ? A.gripKerb * (wetter.grip < 0.9 ? 0.88 : 1) : A.gripGras);
+    const mu = wetter.grip * (e.mensch && lage.locker ? 1.18 : 1) * (c.reifen ?? 1) * (c.untergrund === 'asphalt' ? A.grip : c.untergrund === 'kerb' ? A.gripKerb * (wetter.grip < 0.9 ? 0.88 : 1) : A.gripGras);
 
     // Lenkung: spricht schnell an, der Einschlag passt sich dem Tempo an
     const lenkWunsch = D.total ? 0 : e.lenk;
@@ -502,7 +555,7 @@ const Physik = (() => {
 
   function beschaedige(c, px, pz, nx, nz, v, wucht) {
     c.ereignisse.push({ typ: 'kontakt', x: px, z: pz, v });
-    const D = c.schaden;
+    const D = c.schaden; v *= lage.crash; wucht *= lage.crash;
     if (c.schutz > 0 || c.fern || v < 3) return;      // Schaeden eines Mitspielers meldet dessen Rechner
     const co = Math.cos(c.th), si = Math.sin(c.th), dx = px - c.x, dz = pz - c.z;
     const vorn = co * dx + si * dz > 0, rechts = -si * dx + co * dz > 0;
@@ -531,7 +584,7 @@ const Physik = (() => {
     const inInsel = r > B.inselA && r < B.inselB;
     if (!inInsel) c.seite = c.quer > B.insel ? 1 : -1;
     if (Math.abs(c.quer) < 16) return;
-    const links = Strecke.wandLinks(c.s);
+    const rechts = Strecke.wandRechts(c.s);
     const pruefe = (grenze, vz) => {                                         // vz: Richtung zur freien Seite
       let tief = 0, wo = null;
       for (const [x, z] of ecken(c)) {
@@ -543,7 +596,7 @@ const Physik = (() => {
       stoss(c, null, ...wo, nx, nz, 0.12, 0.28);
       c.x += nx * tief; c.z += nz * tief; c.quer += tief * vz;
     };
-    pruefe(Strecke.WAND, -1); pruefe(-links, 1);
+    pruefe(rechts, -1); pruefe(-Strecke.WAND, 1);
     if (inInsel) pruefe(B.insel + (c.seite > 0 ? 0.4 : -0.4), c.seite);
     for (const s of [B.inselA, B.inselB]) if (Math.abs(r - s) < 5) {         // Reifenstapel an den Enden der Boxenmauer
       const [ox, oz] = Strecke.ort(s, B.insel), co = Math.cos(c.th), si = Math.sin(c.th);
@@ -591,7 +644,7 @@ const Physik = (() => {
     };
   }
 
-  return { AUTO, wetter, neu, heil, schritt, autos, autopilot, klemme };
+  return { AUTO, lage, wetter, neu, heil, schritt, autos, autopilot, klemme };
 })();
 </script>
 <script>
@@ -895,9 +948,148 @@ const Auto = (() => {
 })();
 </script>
 <script>
+// Stadt: Luftbild als Boden, echte Gebaeudegrundrisse als Haeuser und einige Wahrzeichen.
+const Stadt = (() => {
+  const { P, N, DS, STADT: S, zuWelt, drehung, rel, WAND } = Strecke;
+  const geo = (lat, lon) => zuWelt((lon - S.mitte[1]) * 111319.5 * Math.cos(S.mitte[0] * Math.PI / 180), (S.mitte[0] - lat) * 111319.5);
+
+  function baue({ szene, W, himmelU, std, farbe, leinwand, textur, lage, zufall, rauschGLSL, stahl }) {
+    const bild = new Image(), tex = new THREE.Texture(bild); tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 16; bild.onload = () => { tex.needsUpdate = true; }; bild.src = STADT.bild;
+    const nacht = himmelU.abend, U = { ...W, nacht };
+    const kopf = '#include <common>\nuniform float nass,schnee,nacht;\n' + rauschGLSL;
+    // ---------- Boden ----------
+    const bodenMat = std({ map: tex, color: new THREE.Color(1.55, 1.52, 1.46), roughness: 0.95 });
+    bodenMat.onBeforeCompile = s => {
+      Object.assign(s.uniforms, U); s.fragmentShader = s.fragmentShader.replace('#include <common>', kopf).replace('#include <map_fragment>', `#include <map_fragment>
+        vec2 bm=vUv*3400.;float nahb=1.-smoothstep(60.,260.,length(vViewPosition));
+        diffuseColor.rgb*=1.+nahb*((fbm(bm*.55)-.5)*.7+(n2(bm*9.)-.5)*.35);
+        diffuseColor.rgb*=1.-.35*nass;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.74,.79,.87),smoothstep(.15,.4,schnee-fbm(bm*.05)*.45)*.9);`)
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.3,nass);');
+    };
+    const [mx, mz] = zuWelt(0, 0);
+    const boden = new THREE.Mesh(new THREE.PlaneGeometry(3400, 3400).rotateX(-Math.PI / 2), bodenMat); boden.position.set(mx, -0.25, mz); boden.rotation.y = drehung; boden.receiveShadow = true;
+    const weit = new THREE.Mesh(new THREE.PlaneGeometry(16000, 16000).rotateX(-Math.PI / 2), std({ color: farbe(S.boden), roughness: 1 })); weit.position.set(mx, -12, mz); szene.add(boden, weit);
+
+    // ---------- Freie Schneise fuer die Strecke ----------
+    const Z = 6, frei = new Set(), nr = (x, z) => Math.round(x / Z) * 4096 + Math.round(z / Z);
+    for (const p of P) { const r = rel(p.s), box = r > -375 && r < 285, l = box ? 46 : 27, re = box ? 57 : 27; for (let q = -l; q <= re; q += 3) frei.add(nr(p.x + p.rx * q, p.z + p.rz * q)); }
+    const blockiert = E => { for (let i = 0; i < E.length; i++) { const a = E[i], b = E[(i + 1) % E.length], k = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4); for (let j = 0; j < k; j++) if (frei.has(nr(a[0] + (b[0] - a[0]) * j / k, a[1] + (b[1] - a[1]) * j / k))) return true; } return false; };
+
+    // ---------- Haeuser, in Kacheln zusammengefasst ----------
+    const wandMat = std({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }), putz = S.putz.map(farbe), glasf = ['#5d7484', '#48606f', '#7b8d97', '#39505c', '#8aa0a8'].map(farbe);
+    wandMat.onBeforeCompile = s => {
+      Object.assign(s.uniforms, U);
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 haus;varying vec3 vH;varying vec2 vM;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvH=haus;vM=uv;');
+      s.vertexShader = s.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', kopf + '\nvarying vec3 vH;varying vec2 vM;')
+        .replace('#include <color_fragment>', `#include <color_fragment>
+          bool turm=vH.y>.5;vec2 fm=turm?vec2(1.7,3.6):vec2(3.1,3.5);float eg=turm?0.:4.6;vec2 g=vec2(vM.x,vM.y-eg)/fm,f=fract(g),id=floor(g);
+          vec2 w=fwidth(g)+1e-4;vec2 lo=turm?vec2(.07,.12):vec2(.30,.20),hi=turm?vec2(.93,.88):vec2(.70,.78);
+          vec2 m2=smoothstep(lo-w,lo+w,f)*(1.-smoothstep(hi-w,hi+w,f));float fen=m2.x*m2.y;float weg=smoothstep(.35,1.1,max(w.x,w.y));fen=mix(fen,turm?.62:.24,weg);
+          if(vM.y>vH.z-1.1||vM.y<eg)fen=0.;
+          float rahmen=turm?0.:smoothstep(.22,.26,f.x)*(1.-smoothstep(.74,.78,f.x))*smoothstep(.12,.16,f.y)*(1.-smoothstep(.84,.88,f.y))*(1.-weg);
+          diffuseColor.rgb*=1.+rahmen*.16*step(eg,vM.y);
+          float laden=0.;if(vM.y<eg&&!turm){vec2 lg=vec2(vM.x/4.2,vM.y/4.6),lf=fract(lg);laden=smoothstep(.10,.13,lf.x)*(1.-smoothstep(.87,.90,lf.x))*step(.10,lf.y)*(1.-step(.76,lf.y));diffuseColor.rgb*=.80;}
+          if(!turm){float sims=smoothstep(.9,.96,fract((vM.y-eg)/7.))*(1.-weg);diffuseColor.rgb*=1.+sims*.12;if(vM.y>vH.z-1.1)diffuseColor.rgb*=1.12;}
+          diffuseColor.rgb*=.86+.24*fbm(vM*.23+vH.x*40.);diffuseColor.rgb*=.72+.28*smoothstep(0.,9.,vM.y);
+          float zf=h2(id+vH.x*91.);float gl=max(fen,laden);diffuseColor.rgb=mix(diffuseColor.rgb,(turm?diffuseColor.rgb*.35:vec3(.035,.045,.055))*(.6+zf*.8),gl);diffuseColor.rgb*=1.-.22*nass;
+          float an=step(laden>0.?.3:.74,zf)*gl;vec3 schein=mix(vec3(1.,.72,.38),vec3(.85,.92,1.),step(.85,fract(zf*7.)))*an*nacht*(.45+.5*fract(zf*31.))*(laden>0.?1.2:.8);`)
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.12,gl);')
+        .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor=mix(metalnessFactor,turm?.75:.35,gl);')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=schein;');
+    };
+    const dachMat = std({ map: tex, color: new THREE.Color(1.5, 1.45, 1.4), roughness: 0.9, side: THREE.DoubleSide });
+    dachMat.onBeforeCompile = s => { Object.assign(s.uniforms, U); s.fragmentShader = s.fragmentShader.replace('#include <common>', kopf).replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb*=1.-.3*nass;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.82,.9),smoothstep(.1,.4,schnee-n2(vUv*900.)*.3)*.95);'); };
+    const kacheln = new Map(), co = Math.cos(drehung), si = Math.sin(drehung);
+    const bildUv = (x, z) => { x -= mx; z -= mz; return [0.5 + (x * co - z * si) / 3400, 0.5 - (x * si + z * co) / 3400]; };
+    function haus(E, y0, y1, art, ganz) {                // Prisma aus Grundriss E zwischen y0 und y1
+      const [cx, cz] = E[0], key = Math.floor(cx / 260) + ',' + Math.floor(cz / 260); let K = kacheln.get(key); if (!K) kacheln.set(key, K = { p: [], n: [], u: [], c: [], h: [], dp: [], du: [], dn: [] });
+      let weg = 0;
+      for (let i = 0; i < E.length; i++) {
+        const a = E[i], b = E[(i + 1) % E.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = (b[1] - a[1]) / l, nz = -(b[0] - a[0]) / l, F = art.f;
+        K.p.push(a[0], y0, a[1], b[0], y1, b[1], b[0], y0, b[1], a[0], y0, a[1], a[0], y1, a[1], b[0], y1, b[1]);
+        for (const [u, y] of [[weg, y0], [weg + l, y1], [weg + l, y0], [weg, y0], [weg, y1], [weg + l, y1]]) { K.n.push(nx, 0, nz); K.u.push(u, y); K.c.push(F.r, F.g, F.b); K.h.push(art.seed, art.turm ? 1 : 0, ganz); }
+        weg += l;
+      }
+      const v = E.map(e => new THREE.Vector2(e[0], e[1]));
+      for (const t of THREE.ShapeUtils.triangulateShape(v, [])) for (const i of t.reverse()) { K.dp.push(E[i][0], y1, E[i][1]); K.dn.push(0, 1, 0); K.du.push(...bildUv(E[i][0], E[i][1])); }
+    }
+    const kleiner = (E, f) => { const cx = E.reduce((s, e) => s + e[0], 0) / E.length, cz = E.reduce((s, e) => s + e[1], 0) / E.length; return E.map(e => [cx + (e[0] - cx) * f, cz + (e[1] - cz) * f]); };
+    let zahl = 0;
+    for (const H of STADT.haeuser) {
+      let x = 0, z = 0; let E = []; for (let i = 1; i < H.length; i += 2) { x += H[i]; z += H[i + 1]; E.push(zuWelt(x / 2, z / 2)); }
+      if (blockiert(E)) continue;
+      let f = 0; E.forEach((a, i) => { const b = E[(i + 1) % E.length]; f += a[0] * b[1] - b[0] * a[1]; }); if (f < 0) { E.reverse(); f = -f; } f /= 2;
+      const h = H[0], turm = h > 48 && zufall() < 0.75, F = (turm ? glasf : putz)[(zufall() * (turm ? glasf : putz).length) | 0], art = { f: F, seed: zufall(), turm };
+      if (Staedte.code === 'newyork' && h > 90 && f > 900) { haus(E, 0, h * 0.3, art, h * 0.3); haus(kleiner(E, 0.78), h * 0.3, h * 0.72, art, h * 0.72); haus(kleiner(E, 0.56), h * 0.72, h, art, h); }
+      else haus(E, 0, h, art, h);
+      zahl++;
+    }
+    const feld = (g, n, a, k) => g.setAttribute(n, new THREE.Float32BufferAttribute(a, k));
+    for (const K of kacheln.values()) {
+      const g = new THREE.BufferGeometry(); feld(g, 'position', K.p, 3); feld(g, 'normal', K.n, 3); feld(g, 'uv', K.u, 2); feld(g, 'color', K.c, 3); feld(g, 'haus', K.h, 3);
+      const d = new THREE.BufferGeometry(); feld(d, 'position', K.dp, 3); feld(d, 'normal', K.dn, 3); feld(d, 'uv', K.du, 2);
+      for (const m of [new THREE.Mesh(g, wandMat), new THREE.Mesh(d, dachMat)]) { m.castShadow = m.receiveShadow = true; szene.add(m); }
+    }
+
+    // ---------- Wahrzeichen ----------
+    const quadrat = (x, z, r) => [[x - r, z - r], [x + r, z - r], [x + r, z + r], [x - r, z + r]];
+    function prisma(mat, U0, O0, y0, y1, ziel, kachel = 9) {
+      const p = [], u = []; U0.forEach((a, i) => { const j = (i + 1) % U0.length, b = U0[j], c = O0[j], d = O0[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]) / kachel, h = (y1 - y0) / kachel; p.push(a[0], y0, a[1], c[0], y1, c[1], b[0], y0, b[1], a[0], y0, a[1], d[0], y1, d[1], c[0], y1, c[1]); u.push(0, 0, l, h, l, 0, 0, 0, 0, h, l, h); });
+      const g = new THREE.BufferGeometry(); feld(g, 'position', p, 3); feld(g, 'uv', u, 2); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.castShadow = true; ziel.add(m); return m;
+    }
+    const gruppe = (lat, lon, dreh = 0) => { const g = new THREE.Group(), [x, z] = geo(lat, lon); g.position.set(x, 0, z); g.rotation.y = drehung + dreh; szene.add(g); return g; };
+    const gitter = (() => { const [c, k] = leinwand(128); k.strokeStyle = '#fff'; k.lineWidth = 11; k.strokeRect(0, 0, 128, 128); k.lineWidth = 9; k.beginPath(); k.moveTo(0, 0); k.lineTo(128, 128); k.moveTo(128, 0); k.lineTo(0, 128); k.moveTo(0, 64); k.lineTo(128, 64); k.stroke(); return textur(c); })();
+    const stein = f => std({ color: farbe(f), roughness: 0.9, side: THREE.DoubleSide });
+    function eiffel(lat, lon, hoch, f) {
+      const g = gruppe(lat, lon, Math.PI / 4), m = std({ color: farbe(f), map: gitter, alphaTest: 0.35, side: THREE.DoubleSide, roughness: 0.6, metalness: 0.3 }), fest = std({ color: farbe(f), roughness: 0.7 });
+      const stufen = [[0, 62, 25], [28, 45, 20], [57, 33, 15], [86, 24, 11.5], [115, 18.5, 9]];
+      for (let i = 0; i < 4; i++) { const [y0, w0, d0] = stufen[i], [y1, w1, d1] = stufen[i + 1]; for (const a of [-1, 1]) for (const b of [-1, 1]) prisma(m, quadrat(a * (w0 - d0 / 2), b * (w0 - d0 / 2), d0 / 2), quadrat(a * (w1 - d1 / 2), b * (w1 - d1 / 2), d1 / 2), y0, y1, g, 7); }
+      for (const [y0, w0, y1, w1] of [[115, 16, 160, 11], [160, 11, 215, 7.5], [215, 7.5, 276, 4.8]]) prisma(m, quadrat(0, 0, w0), quadrat(0, 0, w1), y0, y1, g, 6);
+      for (const [y, w, h] of [[57, 36, 5], [115, 21, 4], [276, 8, 5]]) { const k = new THREE.Mesh(new THREE.BoxGeometry(w * 2, h, w * 2), fest); k.position.y = y; k.castShadow = true; g.add(k); }
+      prisma(fest, quadrat(0, 0, 3), quadrat(0, 0, 0.4), 279, 330, g);
+      for (const v of [0, 1, 2, 3]) { const b = new THREE.Mesh(new THREE.TorusGeometry(37, 1.6, 8, 32, Math.PI), fest); b.rotation.y = v * Math.PI / 2; b.position.set([0, 47, 0, -47][v], 12, [47, 0, -47, 0][v]); g.add(b); }
+      g.scale.setScalar(hoch / 330);
+    }
+    function spitzturm(lat, lon, breit, schaft, spitze, f, dach) { const g = gruppe(lat, lon); prisma(stein(f), quadrat(0, 0, breit), quadrat(0, 0, breit * 0.8), 0, schaft, g); prisma(stein(dach), quadrat(0, 0, breit * 0.8), quadrat(0, 0, 0.3), schaft, spitze, g); for (const a of [-1, 1]) for (const b of [-1, 1]) prisma(stein(f), quadrat(a * breit * 0.75, b * breit * 0.75, breit * 0.16), quadrat(a * breit * 0.75, b * breit * 0.75, 0.1), schaft * 0.8, schaft * 1.22, g); return g; }
+    const wo = Staedte.code;
+    if (wo === 'paris') eiffel(48.85837, 2.29448, 330, '#7a5f45');
+    if (wo === 'wien') {
+      const g = spitzturm(48.20825, 16.3731, 7.5, 70, 137, '#6f675a', '#4d4a43'), d = 28;       // Stephansdom: Suedturm und steiles Dach
+      const dach = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 21, 38, 4, 1).rotateY(Math.PI / 4).scale(1, 1, 1), std({ color: farbe('#8a7d45'), roughness: 0.5 })); dach.scale.set(2.5, 1, 1); dach.position.set(-4, d + 19, -22); dach.rotation.y = 0.45; dach.castShadow = true; g.add(dach);
+      spitzturm(48.21075, 16.3574, 6, 62, 98, '#b7ad97', '#5c7a6c');                              // Rathaus
+    }
+    if (wo === 'amsterdam') { spitzturm(52.37445, 4.88385, 5.5, 50, 87, '#8c5f49', '#3d5a72'); spitzturm(52.3667, 4.8932, 4.5, 26, 45, '#94674f', '#4b5a55'); }
+    if (wo === 'newyork') for (const [la, lo, a, b] of [[40.74844, -73.98566, 381, 443], [40.75162, -73.97543, 282, 319]]) prisma(stahl, quadrat(0, 0, 4.5), quadrat(0, 0, 0.4), a - 60, b, gruppe(la, lo));
+    if (wo === 'rom') {
+      const [c, k] = leinwand(128, 512); k.fillStyle = '#cdb48c'; k.fillRect(0, 0, 128, 512);
+      for (let i = 0; i < 4200; i++) { k.fillStyle = `rgba(${zufall() < 0.5 ? '70,50,30' : '255,240,210'},${zufall() * 0.16})`; k.fillRect(zufall() * 128, zufall() * 512, 2 + zufall() * 9, 2 + zufall() * 4); }
+      k.fillStyle = '#1d150e'; for (const y of [150, 278, 406]) { k.beginPath(); k.arc(64, y + 34, 31, Math.PI, 0); k.lineTo(95, y + 92); k.lineTo(33, y + 92); k.fill(); } k.fillRect(52, 62, 24, 30);
+      k.fillStyle = '#e2cda6'; for (const y of [8, 134, 262, 390]) k.fillRect(0, y, 128, 9); for (const y of [146, 274, 402]) { k.fillRect(4, y, 9, 104); k.fillRect(115, y, 9, 104); }
+      const g = gruppe(41.89021, 12.49223, 0.35), ring = (r, h, y, ab, bogen) => { const t = textur(c); t.repeat.set(Math.round(80 * bogen / (2 * Math.PI)), 1); const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 96, 1, true, ab, bogen), std({ map: t, side: THREE.DoubleSide, roughness: 0.95 })); m.scale.z = 0.83; m.position.y = y; m.castShadow = m.receiveShadow = true; g.add(m); };
+      ring(94, 48, 24, 2.2, 3.5); ring(84, 33, 16.5, 0, 2 * Math.PI); ring(66, 22, 11, 0, 2 * Math.PI);
+      const sitze = new THREE.Mesh(new THREE.CylinderGeometry(84, 40, 26, 72, 1, true), stein('#b59f7c')); sitze.scale.z = 0.83; sitze.position.y = 18; g.add(sitze);
+    }
+    if (wo === 'vegas') {
+      eiffel(36.1125, -115.17105, 165, '#9a7b58');
+      // Sphere: riesige leuchtende Kugel mit bewegtem Bild
+      const k = new THREE.Mesh(new THREE.SphereGeometry(79, 64, 48), new THREE.ShaderMaterial({ uniforms: { uhr: W.uhr, nacht }, vertexShader: 'varying vec3 n;void main(){n=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+        fragmentShader: `varying vec3 n;uniform float uhr,nacht;${rauschGLSL}void main(){float a=atan(n.z,n.x);float w=fbm(vec2(a*2.+uhr*.12,n.y*4.-uhr*.2));vec3 c=.5+.5*cos(6.28*(w*1.6+uhr*.05)+vec3(0.,2.1,4.2));c*=.55+.45*sin(n.y*30.+w*9.-uhr*2.);c*=c*(.7+nacht*.9);gl_FragColor=vec4(c+.03,1.);}` })), g = gruppe(36.1209, -115.1617); k.position.y = 34; g.add(k);
+      // High Roller: Riesenrad
+      const r = gruppe(36.1176, -115.1681, 0), licht = new THREE.MeshBasicMaterial({ color: '#d63bd0' }), rad = new THREE.Group(); rad.position.y = 88; r.add(rad);
+      rad.add(new THREE.Mesh(new THREE.TorusGeometry(76, 1.3, 8, 96), stahl), new THREE.Mesh(new THREE.TorusGeometry(74, 0.5, 6, 96), licht));
+      for (let i = 0; i < 28; i++) { const w = i / 28 * 2 * Math.PI, s = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 76, 5), stahl); s.position.set(Math.cos(w) * 38, Math.sin(w) * 38, 0); s.rotation.z = w - Math.PI / 2; const q = new THREE.Mesh(new THREE.SphereGeometry(3.4, 14, 10), std({ color: farbe('#d8e0e6'), roughness: 0.15, metalness: 0.6 })); q.position.set(Math.cos(w) * 80, Math.sin(w) * 80, 0); rad.add(s, q); }
+      for (const [x, z] of [[-34, -16], [34, -16], [-34, 16], [34, 16]]) { const s = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 2, Math.hypot(88, x, z), 10), stahl); s.position.set(x / 2, 44, z / 2); s.lookAt(r.localToWorld(new THREE.Vector3(0, 88, 0))); s.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(-x, 88, -z).normalize()); r.add(s); }
+      rad.children[0].onBeforeRender = () => { rad.rotation.z = W.uhr.value * 0.02; };
+    }
+    return zahl;
+  }
+  return { baue };
+})();</script>
+<script>
 // Welt: Himmel, Licht, Landschaft, Fahrbahn, Gebaeude und Zuschauer mit Three.js.
 const Welt = (() => {
-  const { P, N, L, DS, HALB, KERB, WAND, MITTE, BOX, hoehe, abstand, um, rel, ort, gassenQuer, wandLinks, klemme, sanft } = Strecke;
+  const { P, N, L, DS, HALB, KERB, WAND, MITTE, BOX, hoehe, abstand, um, rel, ort, gassenQuer, wandRechts, klemme, sanft, STADT, zuWelt, drehung } = Strecke;
   let saat = 7;
   const zufall = () => (saat = (saat * 16807) % 2147483647) / 2147483647;
   const szene = new THREE.Scene(), api = { himmel: null, baeume: [] };
@@ -1065,7 +1257,7 @@ const Welt = (() => {
   };
 
   // ---------- Gelaende und Berge ----------
-  {
+  if (!STADT) {
     const g = new THREE.PlaneGeometry(3700, 3700, 246, 246).rotateX(-Math.PI / 2).translate(MITTE[0], 0, MITTE[1]);
     const p = g.attributes.position, uv = g.attributes.uv, c = [];
     for (let i = 0; i < p.count; i++) {
@@ -1076,7 +1268,7 @@ const Welt = (() => {
     }
     g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.computeVertexNormals(); netz(g, grasMat);
   }
-  {
+  if (!STADT || STADT.berge) {
     const zelle = (i, j) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); };
     const rau = (x, y) => {
       const i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b);
@@ -1099,7 +1291,7 @@ const Welt = (() => {
       f.lerp(schnee, sanft(h, 520, 700) * sanft(st, 0.42, 0.66)).multiplyScalar(0.85 + u * 0.35); col.push(f.r, f.g, f.b);
     }
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-    const m = new THREE.Mesh(g, bergMat); szene.add(m);
+    const m = new THREE.Mesh(g, bergMat); if (STADT) { m.scale.set(1.5, 0.62, 1.5); bergMat.color.set("#e0a988"); } szene.add(m);
   }
 
   // ---------- Baender entlang der Strecke ----------
@@ -1130,16 +1322,18 @@ const Welt = (() => {
   band(() => dicht(-HALB, HALB, 14, 0.05), asphalt(2), {
     uvQuer: true, farbe: (i, q) => 1.05 - 0.46 * Math.exp(-(((q - P[i].ideal) / 2.3) ** 2)) - 0.1 * Math.sin(i * 0.05 + q * 0.2) ** 2 });
   // Boxengasse, gemaehter Seitenstreifen
-  const gasse = i => { const r = rel(P[i].s), q = gassenQuer(r), b = sanft(r, -235, -200) * (1 - sanft(r, 120, 150)); return [q + 5, q - 5 - b * 4.4]; };
-  band(i => { const [a, b] = gasse(i); return [[b, 0.035], [(a + b) / 2, 0.035], [a, 0.035]]; }, asphalt(1), { uvQuer: true, farbe: () => 1.12, wenn: i => { const r = rel(P[i].s); return r > BOX.von && r < BOX.bis; } });
-  for (const v of [-1, 1]) band(i => dicht(v * HALB, v * (v < 0 ? wandLinks(P[i].s) : WAND) + v, 4, 0).map(([q, y], j) => [q, j ? y - 0.02 : 0.02]).sort((a, b) => a[0] - b[0]), grasMat, {
-    uvQuer: true, kachel: 7, farbe: i => (i >> 3) % 2 ? [1.0, 1.04, 0.95] : [0.83, 0.9, 0.8] });
+  const gasse = i => { const r = rel(P[i].s), q = gassenQuer(r), b = sanft(r, -235, -200) * (1 - sanft(r, 120, 150)); return [q - 5, q + 5 + b * 4.4]; };
+  band(i => { const [a, b] = gasse(i); return [[a, 0.035], [(a + b) / 2, 0.035], [b, 0.035]]; }, asphalt(1), { uvQuer: true, farbe: () => 1.12, wenn: i => { const r = rel(P[i].s); return r > BOX.von && r < BOX.bis; } });
+  // In der Stadt liegt neben der Fahrbahn Pflaster statt Gras
+  const seitenMat = STADT ? nasserAsphalt(std({ map: T.beton, normalMap: T.asphaltN, color: farbe("#a7a49c"), roughness: 0.9, vertexColors: true, side: THREE.DoubleSide })) : grasMat;
+  for (const v of [-1, 1]) band(i => dicht(v * HALB, v * (v > 0 ? wandRechts(P[i].s) : WAND) + v, 4, 0).map(([q, y], j) => [q, j ? y - 0.02 : 0.02]).sort((a, b) => a[0] - b[0]), seitenMat, {
+    uvQuer: true, kachel: 7, farbe: i => STADT ? 0.92 + 0.05 * ((i >> 2) % 2) : (i >> 3) % 2 ? [1.0, 1.04, 0.95] : [0.83, 0.9, 0.8] });
 
   const weiss = std({ color: farbe('#e9e9e4'), roughness: 0.6, side: THREE.DoubleSide, ...lage(4) });
   for (const v of [-1, 1]) band(() => [[v * 11.9 - 0.13, 0.055], [v * 11.9 + 0.13, 0.055]], weiss);
   const inBox = (a, b) => i => { const r = rel(P[i].s); return r > a && r < b; };
-  for (const k of [0, 1]) band(i => { const q = gasse(i)[k] + (k ? 0.3 : -0.3); return [[q - 0.08, 0.042], [q + 0.08, 0.042]]; }, weiss, { wenn: inBox(-325, 235) });
-  band(() => [[-30.9, 0.042], [-30.75, 0.042]], weiss, { wenn: inBox(-215, 130) });
+  for (const k of [0, 1]) band(i => { const q = gasse(i)[k] + (k ? -0.3 : 0.3); return [[q - 0.08, 0.042], [q + 0.08, 0.042]]; }, weiss, { wenn: inBox(-325, 235) });
+  band(() => [[30.75, 0.042], [30.9, 0.042]], weiss, { wenn: inBox(-215, 130) });
 
   const kurvig = i => { for (let k = -14; k <= 14; k += 4) if (Math.abs(P[um(i + k)].k) > 1 / 210) return true; return false; };
   const hart = f => { f.geometry = f.geometry.toNonIndexed(); const c = f.geometry.attributes.color; for (let i = 0; i < c.count; i += 6) for (let k = 1; k < 6; k++) c.setXYZ(i + k, c.getX(i), c.getY(i), c.getZ(i)); return f; };
@@ -1150,18 +1344,18 @@ const Welt = (() => {
   // Leitplanken mit Wellenprofil und Pfosten, Fangzaun dahinter
   const stahl = std({ color: farbe('#a9afb3'), roughness: 0.38, metalness: 0.75, side: THREE.DoubleSide });
   const welle = q => [0.25, 0.33, 0.41, 0.5, 0.58, 0.66, 0.74, 0.83, 0.91, 0.99].map((y, k) => [q + ([0, 0.07, 0.07, 0, 0.07, 0.07, 0, 0.07, 0.07, 0][k]), y]);
-  band(() => welle(WAND + 0.02), stahl, { schatten: true });
-  band(i => welle(-wandLinks(P[i].s) - 0.1), stahl, { schatten: true, wenn: i => { const r = rel(P[i].s); return r < -262 || r > 160; } });
+  band(() => welle(-WAND - 0.1), stahl, { schatten: true });
+  band(i => welle(wandRechts(P[i].s) + 0.02), stahl, { schatten: true, wenn: i => { const r = rel(P[i].s); return r < -262 || r > 160; } });
   {
     const orte = [];
-    for (let i = 0; i < N; i += 2) for (const q of [WAND + 0.18, -wandLinks(P[i].s) - 0.18]) {
-      const r0 = rel(P[i].s); if (q < 0 && r0 > -262 && r0 < 160) continue; const [x, z] = ort(P[i].s, q); orte.push([x, hoehe(x, z), z]); }
+    for (let i = 0; i < N; i += 2) for (const q of [wandRechts(P[i].s) + 0.18, -WAND - 0.18]) {
+      const r0 = rel(P[i].s); if (q > 0 && r0 > -262 && r0 < 160) continue; const [x, z] = ort(P[i].s, q); orte.push([x, hoehe(x, z), z]); }
     const m = new THREE.InstancedMesh(new THREE.BoxGeometry(0.1, 1.05, 0.1).translate(0, 0.5, 0), std({ color: farbe('#6d7276'), roughness: 0.5, metalness: 0.6 }), orte.length), M = new THREE.Matrix4();
     orte.forEach((o, i) => m.setMatrixAt(i, M.makeTranslation(...o))); m.frustumCulled = false; szene.add(m);
     const [c, k] = leinwand(128); k.strokeStyle = 'rgba(150,156,160,1)'; k.lineWidth = 3;
     for (let i = -128; i <= 256; i += 32) { k.beginPath(); k.moveTo(i, 0); k.lineTo(i + 128, 128); k.moveTo(i, 128); k.lineTo(i + 128, 0); k.stroke(); }
     const zaun = std({ map: textur(c), transparent: true, side: THREE.DoubleSide, roughness: 0.6, metalness: 0.4, depthWrite: false });
-    band(() => [[WAND + 0.45, 0], [WAND + 0.45, 3.1], [WAND - 0.1, 3.7]], zaun, { kachel: 0.7, wenn: i => kurvig(i) || inBox(-330, 330)(i) });
+    band(() => [[-WAND - 0.45, 0], [-WAND - 0.45, 3.1], [-WAND + 0.1, 3.7]], zaun, { kachel: 0.7, wenn: i => kurvig(i) || inBox(-330, 330)(i) });
   }
   // Reifenstapel aussen in engen Kurven
   {
@@ -1173,6 +1367,8 @@ const Welt = (() => {
     orte.forEach((o, i) => { m.setMatrixAt(i, M.makeTranslation(o[0], o[1], o[2])); m.setColorAt(i, F[o[3]]); }); m.frustumCulled = false; m.receiveShadow = true; szene.add(m);
   }
 
+  // Alles seit "ab" Gebaute um die Hochachse bei x = mx, z = 0 um 180 Grad drehen
+  function drehe(ab, mx) { const g = new THREE.Group(); g.add(...szene.children.slice(ab)); g.rotation.y = Math.PI; g.position.x = 2 * mx; szene.add(g); }
   // ---------- Bauwerke an Start und Ziel ----------
   const kiste = (b, h, t, m, x, y, z, ziel = szene) => { const k = new THREE.Mesh(new THREE.BoxGeometry(b, h, t), m); k.position.set(x, y, z); k.castShadow = k.receiveShadow = true; ziel.add(k); return k; };
   function schild(text, b, h, grund, schrift) {
@@ -1188,7 +1384,7 @@ const Welt = (() => {
     for (const z of [-16.2, 16.2]) for (const d of [-0.5, 0.5]) kiste(0.18, 9.4, 0.18, stahl, x + d, 4.7, z);
     for (const y of [7.2, 9.2]) for (const d of [-0.5, 0.5]) kiste(0.16, 0.16, 32.6, stahl, x + d, y, 0);
     for (let z = -16; z < 16; z += 2) for (const d of [-0.5, 0.5]) { const s = kiste(0.09, 2.8, 0.09, stahl, x + d, 8.2, z + 1); s.rotation.x = (z / 2) % 2 ? 0.78 : -0.78; }
-    for (const v of [-1, 1]) { const t = schild('BERGRING   START / ZIEL', 24, 1.7, '#b3121b', '#ffffff'); t.position.set(x + v * 0.62, 8.2, 0); t.rotation.y = v * Math.PI / 2; szene.add(t); }
+    for (const v of [-1, 1]) { const t = schild(Staedte.wahl.name.toUpperCase() + '   START / ZIEL', 24, 1.7, '#b3121b', '#ffffff'); t.position.set(x + v * 0.62, 8.2, 0); t.rotation.y = v * Math.PI / 2; szene.add(t); }
     // Ziellinie und Startplaetze
     const [c, k] = leinwand(64, 512); for (let a = 0; a < 4; a++) for (let b = 0; b < 32; b++) { k.fillStyle = (a + b) % 2 ? '#f2f2ee' : '#121315'; k.fillRect(a * 16, b * 16, 16, 16); }
     const ziel = netz(new THREE.PlaneGeometry(3, 23.6).rotateX(-Math.PI / 2), std({ map: textur(c, true, false), roughness: 0.7, ...lage(5) })); ziel.position.set(X0, 0.056, 0);
@@ -1202,6 +1398,8 @@ const Welt = (() => {
     const a = X0 + BOX.inselA, b = X0 + BOX.inselB;
     kiste(b - a, 1.1, 0.6, beton, (a + b) / 2, 0.5, BOX.insel);
     for (const x of [a, b]) for (let y = 0; y < 3; y++) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.3, 8, 18).rotateX(Math.PI / 2), std({ color: farbe(y % 2 ? '#e6e6e2' : '#c41a1a'), roughness: 0.8 })); r.position.set(x, 0.3 + y * 0.52, BOX.insel); r.castShadow = true; szene.add(r); }
+    // Gebaut wird mit Blick nach +z, danach alles um 180 Grad auf die rechte Seite gedreht
+    const vorher = szene.children.length;
     // Boxengebaeude: Garagen unten, Glasfront und Terrasse oben
     const gx = X0 + BOX.platz(3.5), breit = 8 * 20 + 6, z0 = -38.6;
     kiste(breit, 0.5, 15, beton, gx, 4.75, z0 - 7.2); kiste(breit, 4.6, 0.4, beton, gx, 2.3, z0 - 14);
@@ -1211,25 +1409,27 @@ const Welt = (() => {
     for (let i = 0; i <= 8; i++) kiste(1.2, 4.6, 14, beton, X0 + BOX.platz(i) - 10, 2.3, z0 - 7);
     const garagen = [];
     Auto.TEAMS.forEach((t, i) => {
-      const x = X0 + BOX.platz(i), h = std({ color: farbe(t.basis), roughness: 0.5 });
+      const x = X0 + BOX.platz(7 - i), h = std({ color: farbe(t.basis), roughness: 0.5 });
       kiste(18.8, 1.1, 0.3, h, x, 4.05, z0 + 0.1);
       const s = schild(t.land.toUpperCase(), 11, 0.9, t.basis, t.code === 'BRA' ? '#14235c' : '#ffffff'); s.position.set(x, 4.05, z0 + 0.27); szene.add(s);
       kiste(18.8, 3, 0.2, h, x, 1.5, z0 - 13.6); for (const d of [-6.5, 6.5]) kiste(2.6, 1.1, 0.8, dunkel, x + d, 0.55, z0 - 11.8);
       for (let r = 0; r < 4; r++) for (let y = 0; y < 3; y++) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.36, 18), Auto.MAT.gummi); w.position.set(x - 8 + r * 0.8, 0.2 + y * 0.37, z0 - 2); w.castShadow = true; szene.add(w); }
-      const f = netz(new THREE.PlaneGeometry(5.8, 2.6).rotateX(-Math.PI / 2), std({ color: farbe(t.basis), roughness: 0.7, ...lage(5) })); f.position.set(x, 0.05, BOX.halt); garagen.push({ h, f, s });
-      const l = netz(new THREE.PlaneGeometry(0.22, 3).rotateX(-Math.PI / 2), std({ color: farbe('#f2c51a'), roughness: 0.6, ...lage(7) })); l.position.set(x + 2.9, 0.055, BOX.halt);
+      const f = netz(new THREE.PlaneGeometry(5.8, 2.6).rotateX(-Math.PI / 2), std({ color: farbe(t.basis), roughness: 0.7, ...lage(5) })); f.position.set(x, 0.05, -BOX.halt); garagen.push({ h, f, s });
+      const l = netz(new THREE.PlaneGeometry(0.22, 3).rotateX(-Math.PI / 2), std({ color: farbe('#f2c51a'), roughness: 0.6, ...lage(7) })); l.position.set(x - 2.9, 0.055, -BOX.halt);
     });
+    drehe(vorher, gx);
     // Garage auf eine andere Nation umlackieren
     api.garage = (i, t) => {
-      const g = garagen[i], s = schild(t.land.toUpperCase(), 11, 0.9, t.basis, t.hell ?? '#ffffff'); s.position.copy(g.s.position); szene.remove(g.s); szene.add(s); g.s = s;
+      const g = garagen[i], s = schild(t.land.toUpperCase(), 11, 0.9, t.basis, t.hell ?? '#ffffff'); s.position.copy(g.s.position); g.s.parent.add(s); g.s.parent.remove(g.s); g.s = s;
       g.h.color.copy(farbe(t.basis)); g.f.material.color.copy(farbe(t.basis));
     };
     // Hinweistafel vor der Boxeneinfahrt
-    const [tx, tz] = ort(BOX.von - 25, -15.5), t = schild('BOX  80 km/h', 5, 1.2, '#f2c51a', '#101214'); t.position.set(tx, 3, tz); t.rotation.y = -Math.PI / 2; szene.add(t);
+    const [tx, tz] = ort(BOX.von - 25, 15.5), t = schild('BOX  80 km/h', 5, 1.2, '#f2c51a', '#101214'); t.position.set(tx, 3, tz); t.rotation.y = -Math.PI / 2; szene.add(t);
     for (const d of [-2.2, 2.2]) kiste(0.12, 2.6, 0.12, dunkel, tx + 0.1, 1.3, tz + d);
   }
   {
     // Haupttribuene mit Publikum
+    const vorher = szene.children.length;
     const leute = [], bunt = ['#b3221d', '#dcdcd6', '#23508c', '#caa02a', '#1f2226', '#3c7a4c', '#e0e0da', '#7a3a2a', '#49545f'].map(farbe);
     const tribuene = (x0, breit, dach) => {
       for (let r = 0; r < 14; r++) {
@@ -1240,7 +1440,7 @@ const Welt = (() => {
       const d = kiste(breit + 3, 0.3, 17, std({ color: farbe('#dfe3e6'), roughness: 0.35, metalness: 0.5 }), x0, 15.2, 34); d.rotation.x = -0.09;
       for (let i = 0; i <= breit / 12; i++) { kiste(0.35, 16, 0.35, stahl, x0 - breit / 2 + i * 12, 8, 40.8); const s = kiste(0.16, 0.16, 14, stahl, x0 - breit / 2 + i * 12, 14.6, 34); s.rotation.x = -0.09; }
     };
-    tribuene(X0 - 60, 120, true); tribuene(X0 + 75, 96, false);
+    tribuene(X0 + 60, 120, true); tribuene(X0 - 75, 96, false);
     const figur = Auto.vereine([new THREE.CylinderGeometry(0.17, 0.14, 0.5, 8).scale(1.15, 1, 0.72).translate(0, 0.56, 0), new THREE.CylinderGeometry(0.06, 0.17, 0.1, 8).scale(1.15, 1, 0.72).translate(0, 0.86, 0),
       ...[-1, 1].flatMap(v => [new THREE.CylinderGeometry(0.045, 0.05, 0.36, 5).rotateZ(v * 0.22).translate(v * 0.23, 0.66, 0), new THREE.CylinderGeometry(0.035, 0.045, 0.3, 5).rotateX(1.15).translate(v * 0.24, 0.45, -0.12), new THREE.CylinderGeometry(0.075, 0.065, 0.42, 6).rotateX(1.5).translate(v * 0.09, 0.32, -0.2), new THREE.CylinderGeometry(0.055, 0.045, 0.36, 6).translate(v * 0.09, 0.14, -0.4)])]);
     const M = new THREE.Matrix4(), haut = ['#d9a988', '#c58e6c', '#8d5b3f', '#e3bb9d'].map(farbe);
@@ -1249,14 +1449,14 @@ const Welt = (() => {
     for (const o of [koerper, kopf, schopf]) o.material.onBeforeCompile = s => {      // Publikum springt und wiegt sich
       s.uniforms.uhr = W.uhr; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uhr;').replace('#include <begin_vertex>', `#include <begin_vertex>
         float pn=fract(sin(floor(instanceMatrix[3].x*2.)*12.9+floor(instanceMatrix[3].z)*78.2)*437.5);transformed.y+=step(.55,pn)*max(0.,sin(uhr*(4.+pn*3.)+pn*40.))*.16;transformed.x+=sin(uhr*1.7+pn*20.)*.035;`); };
-    koerper.frustumCulled = kopf.frustumCulled = schopf.frustumCulled = false; szene.add(koerper, kopf, schopf); api.publikum = [koerper, kopf, schopf];
+    koerper.frustumCulled = kopf.frustumCulled = schopf.frustumCulled = false; szene.add(koerper, kopf, schopf); api.publikum = [koerper, kopf, schopf]; drehe(vorher, X0);
   }
   // Werbebanden und Bremstafeln
   {
-    const texte = [['BERGRING', '#0f1a3d', '#ffffff'], ['ALPENSTROM', '#f2f2ee', '#0a6b3a'], ['GIPFELREIFEN', '#f2c51a', '#111111'], ['NORDWAND', '#b3121b', '#ffffff']].map(t => schild(t[0], 11.6, 0.95, t[1], t[2]));
+    const texte = [[Staedte.wahl.name.toUpperCase(), '#0f1a3d', '#ffffff'], ['ALPENSTROM', '#f2f2ee', '#0a6b3a'], ['GIPFELREIFEN', '#f2c51a', '#111111'], ['NORDWAND', '#b3121b', '#ffffff']].map(t => schild(t[0], 11.6, 0.95, t[1], t[2]));
     const setze = (s, q, k) => { const [x, z, th] = ort(s, q), m = texte[k % 4].clone(); m.position.set(x, hoehe(x, z) + 0.62, z); m.rotation.y = q > 0 ? -th + Math.PI : -th; szene.add(m); };
-    for (let i = 0, k = 0; i < N; i += 6) if (![0, 3, 6].some(j => Math.abs(P[um(i + j)].k) > 1 / 700)) { setze(P[i].s, WAND - 0.12, k++); }
-    for (let i = 0, k = 1; i < N; i += 12) { const r = rel(P[i].s); if (![0, 3, 6].some(j => Math.abs(P[um(i + j)].k) > 1 / 700) && (r < -380 || r > 300)) setze(P[i].s, -WAND + 0.02, k++); }
+    for (let i = 0, k = 0; i < N; i += 6) if (![0, 3, 6].some(j => Math.abs(P[um(i + j)].k) > 1 / 700)) { setze(P[i].s, -WAND + 0.12, k++); }
+    for (let i = 0, k = 1; i < N; i += 12) { const r = rel(P[i].s); if (![0, 3, 6].some(j => Math.abs(P[um(i + j)].k) > 1 / 700) && (r < -380 || r > 300)) setze(P[i].s, WAND - 0.02, k++); }
     for (let i = 0; i < N; i++) {
       if (!(P[i].v < 58 && P[um(i + 3)].v >= P[i].v - 0.5 && P[um(i - 45)].v > P[i].v + 14)) continue;
       const v = P[um(i + 14)].k > 0 ? -1 : 1;
@@ -1291,7 +1491,13 @@ const Welt = (() => {
       }
       return c;
     };
-    const arten = [[nadel(), 9, 14], [laub(), 12, 12], [nadel(), 10, 18]].map(([c, b, h]) => {
+    const palme = () => {
+      const [c, k] = leinwand(512, 1024); k.lineCap = 'round'; k.strokeStyle = '#7a6750'; k.lineWidth = 20; k.beginPath(); k.moveTo(256, 1020); k.quadraticCurveTo(236, 620, 262, 250); k.stroke();
+      k.strokeStyle = '#5b4b39'; k.lineWidth = 3; for (let y = 270; y < 1010; y += 13) { k.beginPath(); k.moveTo(236, y); k.lineTo(268, y + 5); k.stroke(); }
+      for (let i = 0; i < 24; i++) { const a = -Math.PI * 1.32 + i / 23 * Math.PI * 1.64, l = 185 + zufall() * 45; for (let t = 0.05; t < 1; t += 0.018) { const x = 262 + Math.cos(a) * l * t, y = 245 + Math.sin(a) * l * t * 0.9 + t * t * 120; for (const s of [-1, 1]) { k.strokeStyle = `hsl(${82 + zufall() * 24},${34 + zufall() * 14}%,${15 + zufall() * 15}%)`; k.lineWidth = 3.5; k.beginPath(); k.moveTo(x, y); k.lineTo(x + Math.cos(a + s * 0.9) * 34 * (1.1 - t), y + Math.sin(a + s * 0.9) * 34 * (1.1 - t) + 18); k.stroke(); } } }
+      return c;
+    };
+    const arten = (STADT ? [STADT.palmen ? [palme(), 9, 15] : [laub(), 9, 10]] : [[nadel(), 9, 14], [laub(), 12, 12], [nadel(), 10, 18]]).map(([c, b, h]) => {
       const e = new THREE.PlaneGeometry(b, h).translate(0, h / 2 - 0.2, 0), g = Auto.vereine([e, e.clone().rotateY(Math.PI / 2)]);
       const u = e.toNonIndexed().attributes.uv.array; g.setAttribute('uv', new THREE.Float32BufferAttribute([...u, ...u], 2));
       const m = new THREE.MeshBasicMaterial({ map: textur(c, true, false), alphaTest: 0.42, side: THREE.DoubleSide }); api.baeume.push(m);
@@ -1302,7 +1508,9 @@ const Welt = (() => {
       };
       return { g, m, orte: [] };
     });
-    for (let v = 0, n = 0; v < 60000 && n < 15000; v++) {
+    if (STADT) for (let i = 0; i < N; i += 7) for (const v of [-1, 1]) {       // Strassenbaeume hinter der Leitplanke
+      const r = rel(P[i].s); if (r > -380 && r < 285) continue; const [x, z] = ort(P[i].s, v * (WAND + 4 + zufall() * 1.5)); if (abstand(x, z) > WAND + 2) arten[0].orte.push([x, 0, z, 0.75 + zufall() * 0.4, zufall() * 3]);
+    } else for (let v = 0, n = 0; v < 60000 && n < 15000; v++) {
       const a = zufall() * 2 * Math.PI, r = 1650 * Math.sqrt(zufall()), x = MITTE[0] + Math.cos(a) * r, z = MITTE[1] + Math.sin(a) * r;
       const d = Math.sin(x / 96) * Math.cos(z / 88) + (r > 730 ? 1.4 : 0);
       if (d < 0.3 - zufall() * 0.4 || (z < 60 && z > -75 && x > -470 && x < 230) || abstand(x, z) < 31) continue;
@@ -1320,6 +1528,8 @@ const Welt = (() => {
     const s = new THREE.InstancedMesh(new THREE.PlaneGeometry(13, 6).rotateX(-Math.PI / 2).translate(4, 0, 0), api.baumSchatten = new THREE.MeshBasicMaterial({ map: textur(c, true, false), transparent: true, depthWrite: false, ...lage(2) }), nah.length);
     Q.setFromAxisAngle(AX, Math.atan2(SONNE.z, -SONNE.x)); nah.forEach(([x, y, z, g], i) => s.setMatrixAt(i, M.compose(new THREE.Vector3(x, y + 0.1, z), Q, new THREE.Vector3(g, 1, g)))); s.frustumCulled = false; szene.add(s);
   }
+
+  if (STADT) Stadt.baue({ szene, W, himmelU, std, farbe, textur, leinwand, lage, zufall, rauschGLSL, mitWetter, stahl });
 
   // ---------- Reifenspuren als Ringpuffer ----------
   const MAX = 2400, spurPos = new Float32Array(MAX * 18), spurGeo = new THREE.BufferGeometry();
@@ -1345,7 +1555,7 @@ const Welt = (() => {
 <script>
 // Effekte: Rauch, Staub, Funken und abgebrochene Teile, die ueber die Strecke fliegen.
 const Effekte = (() => {
-  const { hoehe, WAND, wandLinks } = Strecke;
+  const { hoehe, WAND, wandRechts } = Strecke;
 
   // Teilchen auf der Grafikkarte: Ort, Groesse und Farbe je Punkt
   function teilchen(max, funken) {
@@ -1431,7 +1641,7 @@ const Effekte = (() => {
         const w = Math.exp(-dt * (t.rad ? 0.7 : 2.6)); t.vx *= w; t.vz *= w; const d = Math.exp(-dt * (t.rad ? 1.2 : 5)); t.wx *= d; t.wy *= d; t.wz *= d;
         if (Math.hypot(t.vx, t.vz) < 0.4 && t.vy === 0) t.ruht = true;
       }
-      const f = Strecke.finde(p.x, p.z, t.i); t.i = f.i; const l = wandLinks(f.s) - 0.4, r = WAND - 0.4;
+      const f = Strecke.finde(p.x, p.z, t.i); t.i = f.i; const l = WAND - 0.4, r = wandRechts(f.s) - 0.4;
       if ((f.quer > r || f.quer < -l) && p.y < b + 1) {
         const q = Strecke.P[f.i], v = f.quer > 0 ? -1 : 1, nx = q.rx * v, nz = q.rz * v, vn = t.vx * nx + t.vz * nz, tief = f.quer > 0 ? f.quer - r : -l - f.quer;
         p.x += nx * tief; p.z += nz * tief; if (vn < 0) { t.vx -= 1.4 * vn * nx; t.vz -= 1.4 * vn * nz; }
@@ -1530,7 +1740,7 @@ const Gegner = (() => {
     const c = f.c, D = c.schaden, v = Math.max(c.vx, 0);
     if (D.total) return { lenk: 0, gas: 0, bremse: 0, hand: false, hilfe: true };
     f.willBox = beschaedigt(D) || (!f.imZiel && f.reifen && Reifen.ARTEN[f.reifen].haft[0] && c.reifen < 0.88);      // auch bei falschen Reifen
-    if (f.box || (f.willBox && !f.imZiel && rel(c.s) > BOX.von - 170 && rel(c.s) < BOX.von + 60)) return Box.steuere(f, alle);
+    if (f.box || (f.willBox && !f.imZiel && rel(c.s) > BOX.von - 110 && (rel(c.s) < BOX.von + 60 || (c.quer > 13 && rel(c.s) < BOX.inselA + 40)))) return Box.steuere(f, alle);
 
     // Verkehr voraus: vorbeifahren, sonst hinten bleiben
     const plan = P[c.i].ideal + f.versatz; let ziel = null, deckel = Infinity;
@@ -1567,17 +1777,18 @@ const Gegner = (() => {
 const Box = (() => {
   const { rel, BOX, klemme, sanft, hoehe, gassenQuer, ort } = Strecke;
 
-  const eingefahren = c => { const r = rel(c.s); return c.quer < -20.2 && c.seite < 0 && r > BOX.inselA && r < BOX.inselB - 40 && Math.abs(c.vx) < 100; };
+  const eingefahren = c => { const r = rel(c.s); return c.quer > 20.2 && c.seite > 0 && r > BOX.inselA && r < BOX.inselB - 40 && Math.abs(c.vx) < 100; };
 
   function steuere(f, alle) {
     const c = f.c, r = rel(c.s), halt = BOX.platz(f.platz), B = f.box;
     const fertig = B?.phase === 'raus' || (!B && r > halt);
     const quer = i => {
-      const q = rel(Strecke.P[i].s), n = fertig ? sanft(q, halt + 20, halt + 4) : sanft(q, halt - 24, halt - 7) * (1 - sanft(q, halt + 6, halt + 22));
+      const q = rel(Strecke.P[i].s); if (q < BOX.von) { const m = sanft(q, BOX.von - 110, BOX.von - 10), w = Strecke.P[i].ideal; return w + (gassenQuer(q) - w) * m; }      // letzte Kurve noch auf der Ideallinie
+      const n = fertig ? sanft(q, halt + 20, halt + 4) : sanft(q, halt - 24, halt - 7) * (1 - sanft(q, halt + 6, halt + 22));
       return gassenQuer(q) + (BOX.halt - BOX.gasse) * (fertig ? 1 - sanft(q, halt + 2, halt + 20) : n);
     };
     let v = BOX.tempo;
-    if (r < -262) v = Math.sqrt(v * v + 2 * 16 * (-262 - r));
+    if (r < -262) v = Math.min((r < -335 ? Math.sqrt(784 + 2 * 11 * Physik.wetter.grip * (-335 - r)) : v + 6 * (-262 - r) / 73), Strecke.P[Strecke.um(c.i + 3)].v * 0.88 * (c.schaden.front ? 1 : 0.84) * (c.schaden.heck ? 1 : 0.86) * (c.schaden.raeder.includes(false) ? 0.45 : 1) * Math.min(1, Math.sqrt(c.reifen ?? 1)));
     if (!fertig && B) v = Math.min(v, Math.sqrt(2 * 5.5 * Math.max(0, halt - r - 0.1)) + (halt - r > 0.25 ? 0.5 : 0));
     for (const o of alle) if (o !== f && o.box && o.box.phase !== 'service' && !o.raus) { const d = rel(o.c.s - c.s); if (d > 0 && d < 16 && Math.abs(o.c.quer - c.quer) < 2.5) v = Math.min(v, Math.max(0, o.c.vx - 1)); }
     if (B?.phase === 'raus' && r > 165) v = 90;
@@ -1600,7 +1811,7 @@ const Box = (() => {
     const B = f.box, D = c.schaden;
     if (B.phase === 'fahrt') {
       // Selbst gefahren: grob am Platz anhalten genuegt. Wer durchfaehrt, bekommt keinen Service.
-      if (f.selbst && !B.sofort && (r > 185 || r < BOX.inselA - 15 || c.quer > -18)) { f.box = null; return false; }
+      if (f.selbst && !B.sofort && (r > 185 || r < BOX.inselA - 15 || c.quer < 18)) { f.box = null; return false; }
       if (f.selbst && !B.sofort ? Math.abs(r - halt) < 4 && Math.abs(c.quer - BOX.halt) < 3.2 && Math.abs(c.vx) < 1.5 : B.sofort || Math.abs(r - halt) < 0.6 && c.vx < 1.2 || r > halt + 0.6) {
         Object.assign(c, { vx: 0, vy: 0, r: 0, lenk: 0, delta: 0, gas: 0, bremse: 1, drehzahl: 4000, rutsch: 0, rueckwaerts: false, gang: 1 });
         const p = ort(halt, BOX.halt); [c.x, c.z, c.th] = p;
@@ -1613,7 +1824,7 @@ const Box = (() => {
       if (!B.repariert && B.t > B.dauer * 0.8) { B.repariert = true; c.schaden = Physik.heil(); Auto.repariere(f.a); if (!f.netz) Reifen.wechsle(f); }
       if (B.t >= B.dauer) { B.phase = 'raus'; f.stopps = (f.stopps ?? 0) + 1; if (f.spieler) melde(`Boxenstopp ${B.dauer.toFixed(1).replace('.', ',')} s – los!`, 2.5); }
       return true;
-    } else if (r > 185 || r < BOX.von - 60 || (f.selbst && c.quer > -15)) { f.box = null; f.versatz = c.quer - Strecke.P[c.i].ideal; f.warte = 1.5; }
+    } else if (r > 185 || r < BOX.von - 60 || (f.selbst && c.quer < 15)) { f.box = null; f.versatz = c.quer - Strecke.P[c.i].ideal; f.warte = 1.5; }
     return false;
   }
 
@@ -1896,12 +2107,12 @@ const SafetyCar = (() => {
     }
     if (ziel && !S.los) { S.los = true; melde('Du wirst in die Box gebracht', 4); }
     if (S.gasse && r < halt) { const e = BOX.von - r; ziel = Math.min(ziel, e > 0 ? Math.sqrt(BOX.tempo ** 2 + 10 * e) : BOX.tempo, Math.sqrt(8 * Math.max(0, halt - r)) + 0.3); }
-    if (S.los && !S.ab && S.gasse && r < halt + 1 && r > halt - 0.4) { S.ab = true; S.seite = -1; S.v = 0; }
+    if (S.los && !S.ab && S.gasse && r < halt + 1 && r > halt - 0.4) { S.ab = true; S.seite = 1; S.v = 0; }
     S.v = S.ab ? 0 : S.v + klemme((ziel - S.v) * dt * 3, -7.5 * dt, (6 - S.v * 0.06) * dt); const ds = S.v * dt; S.s = (S.s + ds + L) % L; S.weg += ds; S.fs = S.s + S.vor;
     const w = sanft(S.weg, 0, 90), start = S.q0 - (S.q0 < 0 ? -1 : 1) * 4.3, q = s => start + (linie(S, s) - start) * w;
     S.tq = q(S.fs); const soll = richtung(S.fs, q); S.tth = S.tth == null || S.vor < 0 ? soll : winkel(S.tth + winkel(soll - S.tth) * (1 - Math.exp(-dt * 7)));
     // Lage des Autos: anheben, seitlich schwenken, absetzen
-    const l = S.lade, rueber = sanft(l, 0.35, 0.72), seitlich = (1 - rueber) * S.seite * (S.ab ? BOX.gasse - BOX.halt : 4.3), M0 = ort(S.s, q(S.s)), th = S.tth;
+    const l = S.lade, rueber = sanft(l, 0.35, 0.72), seitlich = (1 - rueber) * S.seite * (S.ab ? BOX.halt - BOX.gasse : 4.3), M0 = ort(S.s, q(S.s)), th = S.tth;
     S.hoch = l < 0.72 ? 2.3 * sanft(l, 0, 0.35) : 2.3 + (DECK - 2.3) * sanft(l, 0.72, 1);
     const x = M0[0] - Math.sin(th) * seitlich, z = M0[1] + Math.cos(th) * seitlich, Q = q(S.s) + seitlich;
     Object.assign(a, { x, z, th: S.ab ? th : winkel(S.th0 + winkel(th - S.th0) * rueber), s: S.s, i: Strecke.finde(x, z, a.i).i, quer: Q, vx: S.v, vy: 0, r: 0, delta: 0, lenk: 0, ax: 0, ay: 0, rutsch: 0, schutz: 1, untergrund: 'asphalt', seite: Q > BOX.insel ? 1 : -1 });
@@ -2012,7 +2223,7 @@ const Code = (() => {
   const lade = () => window.Peer ? Promise.resolve() : new Promise((ok, nein) => { const s = document.createElement('script'); s.dataset.still = 1; s.src = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'; s.onload = ok; s.onerror = () => nein(new Error('netz')); document.head.append(s); });
   const objekt = x => x && typeof x === 'object' && !Array.isArray(x) ? x : {};
   async function oeffne(code) {
-    await lade(); const hostet = !code; code ??= Array.from(crypto.getRandomValues(new Uint8Array(5)), b => ZEICHEN[b % 32]).join('');
+    await lade(); const hostet = !code; code ??= ZEICHEN[Staedte.codes.indexOf(Staedte.code)] + Array.from(crypto.getRandomValues(new Uint8Array(4)), b => ZEICHEN[b % 32]).join('');
     const peer = hostet ? new Peer(VOR + code) : new Peer(), da = new Map(), leitungen = new Map(); let ich = HOST, neu = () => {}, ende = () => {}, zu = false;
     const schluss = () => { if (!zu) { zu = true; peer.destroy(); ende(); } };
     const alle = (m, ausser) => { for (const [id, l] of leitungen) if (id !== ausser && l.open) l.send(m); };
@@ -2039,7 +2250,7 @@ const Code = (() => {
       onPeers(f, e) { neu = f; ende = e; }, zu: () => { ende = () => {}; schluss(); },
     };
   }
-  return { oeffne };
+  return { oeffne, strecke: code => Staedte.codes[ZEICHEN.indexOf(code[0])] ?? null };
 })();</script>
 <script>
 // Mehrspieler: Verbindung zu allen, die die Seite gerade offen haben (Faehigkeit "room" der Claude-Seite).
@@ -2121,9 +2332,29 @@ const Mehr = (() => {
 const Spiel = (() => {
   const $ = id => document.getElementById(id);
   const { P, L, DS, klemme, rel, BOX } = Strecke;
-  const TAKT = 1 / 240, RUNDEN = 5, TEMPO_SC = 46, SPEICHER = 'bergring-f1-bestrunde-1';
-  const ZIELE = [['Gold', 60], ['Silber', 64], ['Bronze', 70]];
+  const RICHTZEIT = 51.06;                                // Strecke.richtzeit des Bergrings
+  const TAKT = 1 / 240, RUNDEN = Staedte.wahl.runden, TEMPO_SC = 46;
+  // Rekorde gelten je Strecke und Fahrmodus
+  const speicher = () => (Staedte.code === 'bergring' ? 'bergring-f1-bestrunde-1' : 'bergring-bestrunde-' + Staedte.code) + (Physik.lage.locker ? '-locker' : '');
+  const ZIELE = [['Gold', 60], ['Silber', 64], ['Bronze', 70]].map(([n, t]) => [n, Math.round(t * Strecke.richtzeit / RICHTZEIT)]);
   const STUFEN = { leicht: 0.84, mittel: 0.91, schwer: 0.975 };
+
+  // ---------- Fahrmodus: realistisch oder locker, dazu der Crash-Regler ----------
+  { let m = {}; try { m = JSON.parse(localStorage.getItem('bergring-fahrt')) ?? {}; } catch { /* Standard */ } Physik.lage.locker = m.locker === true; Physik.lage.crash = Number.isFinite(m.crash) ? klemme(m.crash, 0, 1.5) : 1; }
+  function zeigeFahrt() {
+    const c = Math.round(Physik.lage.crash * 100), t = c === 0 ? 'geht nie kaputt' : c < 40 ? 'geht selten kaputt' : c < 80 ? 'hält etwas mehr aus' : c <= 110 ? 'realistisch' : 'geht leicht kaputt';
+    for (const k of document.querySelectorAll('.crash input')) k.value = c; for (const k of document.querySelectorAll('.crash output')) k.textContent = `${c} %, ${t}`;
+    for (const k of document.querySelectorAll('[name=fahrt]')) k.checked = (k.value === 'locker') === Physik.lage.locker;
+  }
+  function stelleFahrt(teil) { Object.assign(Physik.lage, teil); zeigeFahrt(); try { localStorage.setItem('bergring-fahrt', JSON.stringify(Physik.lage)); } catch { /* ohne Speicher weiter */ } if (teil.locker != null) { z.bestrunde = lade(); zeige(); } }
+  for (const k of document.querySelectorAll('.crash input')) k.oninput = () => stelleFahrt({ crash: k.value / 100 });
+  for (const k of document.querySelectorAll('[name=fahrt]')) k.onchange = () => stelleFahrt(k.value === 'locker' ? { locker: true, crash: 0.15 } : { locker: false, crash: 1 });
+  zeigeFahrt();
+  for (const c of Staedte.codes) {
+    const a = Staedte.LISTE[c], l = $('strecken').appendChild(document.createElement('label')); l.innerHTML = `<input type="radio" name="strecke" value="${c}"><span><b>${a.name}</b><small>${a.land}</small></span>`;
+    l.firstChild.checked = c === Staedte.code; l.firstChild.onchange = () => { $('laden').textContent = a.name + ' wird aufgebaut …'; $('laden').hidden = false; setTimeout(() => Staedte.wechsle(c), 60); };
+  }
+  $('ort').textContent = Staedte.wahl.name; $('runden').textContent = RUNDEN; $('quelle').hidden = !Strecke.STADT;
 
   const bild = new THREE.WebGLRenderer({ canvas: $('bild'), antialias: true, powerPreference: 'high-performance' });
   bild.outputEncoding = THREE.sRGBEncoding; bild.toneMapping = THREE.ACESFilmicToneMapping; bild.toneMappingExposure = 0.72;
@@ -2140,7 +2371,7 @@ const Spiel = (() => {
   let vorher = null, feld = [], rest = 0, schrittNr = 0;
 
   function lade() {
-    try { const b = JSON.parse(localStorage.getItem(SPEICHER)); return b && b.zeit > 0 && Array.isArray(b.spur) && b.spur.length > 5 ? b : null; } catch { return null; }
+    try { const b = JSON.parse(localStorage.getItem(speicher())); return b && b.zeit > 0 && Array.isArray(b.spur) && b.spur.length > 5 ? b : null; } catch { return null; }
   }
   const text = t => t == null ? '–:––,–––' : `${Math.floor(t / 60)}:${(t % 60).toFixed(3).padStart(6, '0').replace('.', ',')}`;
 
@@ -2247,7 +2478,7 @@ const Spiel = (() => {
       if (z.art === 'zeit') {
         const alt = z.bestrunde;
         if (!alt || zeit < alt.zeit) {
-          z.bestrunde = { zeit, spur: z.aufnahme }; try { localStorage.setItem(SPEICHER, JSON.stringify(z.bestrunde)); } catch { /* ohne Speicher weiter */ }
+          z.bestrunde = { zeit, spur: z.aufnahme }; try { localStorage.setItem(speicher(), JSON.stringify(z.bestrunde)); } catch { /* ohne Speicher weiter */ }
           const m = medaille(zeit); melde(`Bestzeit ${text(zeit)}${m ? ' – ' + m : ''}`, 4);
         } else melde(`${text(zeit)}  (+${(zeit - alt.zeit).toFixed(3).replace('.', ',')})`, 4);
         z.aufnahme = []; geistIndex = 0;
@@ -2364,7 +2595,7 @@ const Spiel = (() => {
     { name: 'Hubschrauber', d: 24, h: 17, fov: 42 }, { name: 'Fernsehkamera', tv: true },
   ];
   const TV = Array.from({ length: Math.round(L / 170) }, (_, i, r = Math.round(L / 170)) => {      // je Abschnitt eine, aussen in der Kurve; an der Boxengasse rechts
-    const s = (i + 0.5) * L / r, p = P[Strecke.um(Math.round(s / DS))], b = rel(s), seite = b > BOX.von - 60 && b < BOX.bis + 60 ? 1 : p.k > 0 ? -1 : 1, [x, zz] = Strecke.ort(s, seite * 20);
+    const s = (i + 0.5) * L / r, p = P[Strecke.um(Math.round(s / DS))], b = rel(s), seite = b > BOX.von - 60 && b < BOX.bis + 60 ? -1 : p.k > 0 ? -1 : 1, [x, zz] = Strecke.ort(s, seite * 20);
     return { x, z: zz, y: Strecke.hoehe(x, zz) + 4 };
   });
   let tvAlt = null;
@@ -2462,7 +2693,7 @@ const Spiel = (() => {
 
   // ---------- Anzeige ----------
   const karte = $('karte').getContext('2d'), kx = P.map(p => p.x), kz = P.map(p => p.z);
-  const rand = { x: Math.min(...kx), z: Math.min(...kz), b: Math.max(...kx) - Math.min(...kx), h: Math.max(...kz) - Math.min(...kz) }, KM = 300 / rand.b;
+  const rand = { x: Math.min(...kx), z: Math.min(...kz), b: Math.max(...kx) - Math.min(...kx), h: Math.max(...kz) - Math.min(...kz) }, KM = 300 / Math.max(rand.b, rand.h);
   const K = p => [10 + (p.x - rand.x) * KM, 10 + (p.z - rand.z) * KM], pfad = new Path2D(); P.forEach(p => pfad.lineTo(...K(p))); pfad.closePath(); $('karte').height = Math.ceil(rand.h * KM) + 20;
   const lampen = Array.from({ length: 15 }, () => $('drehzahl').appendChild(document.createElement('i')));
   const zeilen = alle.map(() => { const li = $('rang').appendChild(document.createElement('li')); li.append(...['b', 'i', 'span', 'em'].map(t => document.createElement(t))); return li; });
@@ -2485,8 +2716,8 @@ const Spiel = (() => {
     $('rufSc').disabled = !darf || S?.art === 'lkw' || !!S && D.total; $('rufSc').textContent = S?.art === 'sc' && !D.total ? 'Safety Car wegschicken' : 'Safety Car'; $('rufLkw').disabled = !darf || S?.art === 'lkw'; $('rufLkw').textContent = ich.wartetLkw ? 'Abbestellen' : 'Abschleppwagen';
     $('reifenStand').textContent = `${Reifen.ARTEN[ich.reifen].name} ${Math.round(100 - Math.min(0.16, ich.abrieb) / 0.0016)} %`; $('reifenStand').className = ich.c.reifen < 0.9 ? 'falsch' : '';
     const imB = ich.box?.phase === 'fahrt'; $('boxruf').hidden = !(z.modus === 'rennen' && !ich.imZiel && !D.total && (imB || (!ich.box && (Gegner.beschaedigt(D) || ich.c.reifen < 0.88))));
-    if (imB) { const m = BOX.platz(ich.platz) - rel(c.s); $('boxruf').textContent = m > 4 ? `Dein Platz links in ${Math.round(m)} m` : m > -4 ? 'Hier links anhalten' : 'Zu weit: zurücksetzen oder ausfahren'; }
-    else if (!$('boxruf').hidden) { const m = rel(BOX.von - c.s); $('boxruf').textContent = m > 0 && m < 900 ? `Boxeneinfahrt links in ${Math.round(m / 10) * 10} m` : Gegner.beschaedigt(D) ? 'Auto beschädigt: zur Box' : 'Falsche oder alte Reifen: zur Box'; }
+    if (imB) { const m = BOX.platz(ich.platz) - rel(c.s); $('boxruf').textContent = m > 4 ? `Dein Platz rechts in ${Math.round(m)} m` : m > -4 ? 'Hier rechts anhalten' : 'Zu weit: zurücksetzen oder ausfahren'; }
+    else if (!$('boxruf').hidden) { const m = rel(BOX.von - c.s); $('boxruf').textContent = m > 0 && m < 900 ? `Boxeneinfahrt rechts in ${Math.round(m / 10) * 10} m` : Gegner.beschaedigt(D) ? 'Auto beschädigt: zur Box' : 'Falsche oder alte Reifen: zur Box'; }
     if (z.art === 'rennen') {
       const r = rangliste(), erster = r[0]; ich.platzNr = r.indexOf(ich) + 1; $('platz').textContent = ich.platzNr;
       zeilen.forEach((li, i) => {
@@ -2604,6 +2835,8 @@ const Spiel = (() => {
     $('bereit').disabled = false; melden(); lobbyNeu();
   }
   async function mitCode(code) {
+    // Das erste Zeichen des Codes steht fuer die Strecke: notfalls erst dorthin wechseln, dann beitreten
+    if (code) { const s = Code.strecke(code); if (!s) { $('lobbyText').textContent = 'Kein Rennen mit diesem Code gefunden. Prüfe den Code.'; return; } if (s !== Staedte.code) { $('lobbyText').textContent = 'Strecke wird gewechselt …'; try { localStorage.setItem('bergring-beitritt', code); } catch { /* dann Code noch einmal eingeben */ } Staedte.wechsle(s); return; } }
     $('hosten').disabled = $('beitreten').disabled = true; $('lobbyText').textContent = 'Verbinde …';
     try { const r = await Code.oeffne(code); if (!inLobby) { r.zu(); return; } Mehr.nutze(r, lobbyNeu); $('code').textContent = r.code; await zurLobby(); }
     catch (e) { $('lobbyText').textContent = e.message === 'code' ? 'Kein Rennen mit diesem Code gefunden. Prüfe den Code.' : 'Keine Verbindung möglich. Prüfe dein Internet und versuche es noch einmal.'; }
@@ -2611,19 +2844,19 @@ const Spiel = (() => {
   }
   $('hosten').onclick = () => mitCode(); $('beitreten').onclick = () => { const c = $('codeFeld').value.trim().toUpperCase(); if (/^[A-Z2-9]{5}$/.test(c)) mitCode(c); else $('lobbyText').textContent = 'Der Code hat 5 Zeichen.'; };
   $('codeFeld').addEventListener('keydown', e => { if (e.code === 'Enter') $('beitreten').click(); });
-  function melden() { Mehr.sende({ l: true, b: bereit, n: ich.team.code, name: spielerName, r: null, s: null, d: null, box: null, sc: null, ziel: null, start: null }); }
+  function melden() { Mehr.sende({ l: true, st: Staedte.code, b: bereit, n: ich.team.code, name: spielerName, r: null, s: null, d: null, box: null, sc: null, ziel: null, start: null }); }
   const zeigeKnopf = () => { $('bereit').textContent = bereit ? 'Doch noch warten' : 'Ich bin bereit'; $('bereit').className = bereit ? '' : 'haupt'; };
   function verlasse() { inLobby = false; $('lobby').hidden = true; Mehr.sende(null); Mehr.trenne(); raeumeAuf(); if (z.modus !== 'titel') titel(); }
   function lobbyNeu() {
     if (!inLobby) return;
     if (Mehr.ende()) { $('lobbyText').textContent = Code && !window.claude?.use ? 'Der Host ist weg. Geh zurück und starte ein neues Rennen.' : 'Die Verbindung wurde beendet. Lade die Seite neu.'; $('bereit').disabled = true; return; }
     const los = bereit && Mehr.startsignal(gesehen); if (los) { starteNetz(los); return; }
-    const l = Mehr.leute(), da = l.filter(p => p.m.l).sort((a, b) => a.id < b.id ? -1 : 1), fahren = l.length - da.length;
+    const l = Mehr.leute(), woanders = l.filter(p => p.m.l && p.m.st !== Staedte.code), da = l.filter(p => p.m.l && p.m.st === Staedte.code).sort((a, b) => a.id < b.id ? -1 : 1), fahren = l.length - da.length - woanders.length;
     $('spieler').replaceChildren(...da.map(p => {
       const li = document.createElement('li'), t = (tag, s, k = '') => Object.assign(document.createElement(tag), { textContent: s, className: k });
       li.append(t('i', p.land.flagge, 'fahne'), t('span', p.name + (p.selbst ? ' (du)' : '')), t('b', p.m.b ? 'Bereit' : 'Wartet', p.m.b ? 'ja' : '')); return li;
     }));
-    $('lobbyText').textContent = (da.length < 2 ? 'Noch niemand da. Es geht los, sobald mindestens zwei Spieler bereit sind.' : da.length > 8 ? 'Es starten höchstens 8 Spieler.' : 'Das Rennen startet, sobald alle bereit sind.') + (fahren > 0 ? ` Gerade im Rennen: ${fahren}.` : '');
+    $('lobbyText').textContent = (da.length < 2 ? 'Noch niemand da. Es geht los, sobald mindestens zwei Spieler bereit sind.' : da.length > 8 ? 'Es starten höchstens 8 Spieler.' : 'Das Rennen startet, sobald alle bereit sind.') + (fahren > 0 ? ` Gerade im Rennen: ${fahren}.` : '') + (woanders.length ? ` Auf anderer Strecke: ${woanders.map(p => `${p.name} (${Staedte.LISTE[p.m.st]?.name ?? '?'})`).join(', ')}. Wählt alle dieselbe Strecke.` : '');
     // Wer in der Liste oben steht, gibt das Startsignal
     if (da.length >= 2 && da.every(p => p.m.b) && da[0].selbst && bereit) {
       const plan = da.slice(0, 8).map(p => p.id).sort(() => Math.random() - 0.5);
@@ -2664,6 +2897,7 @@ const Spiel = (() => {
   if (!stamm) Nationen.bereit.then(() => { if (z.modus === 'titel' && ich.team.code === 'AUT') waehleNation(nation); });      // braucht erst die Flaggenschrift
   if (stamm) waehleNation(nation); else { const merk = nation; waehleNation('AUT'); try { localStorage.setItem('bergring-nation', merk); } catch { /* egal */ } }
   requestAnimationFrame(schleife); $('laden').hidden = true;
+  { let b = null; try { b = localStorage.getItem('bergring-beitritt'); localStorage.removeItem('bergring-beitritt'); } catch { /* nichts gemerkt */ } if (b && Code.strecke(b) === Staedte.code) { document.querySelector('[name=art][value=freunde]').checked = true; $('start').textContent = 'Zur Lobby'; zurLobby().then(() => mitCode(b)); } }
   // "fahrer" kann fuer Tests gesetzt werden, z. B. Spiel.fahrer = Gegner.denke
   return { z, alle, ich, start, titel, takt, male, bild, kamera, rangliste, feld: () => feld, fahrer: null };
 })();
