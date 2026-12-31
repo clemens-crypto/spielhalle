@@ -7,32 +7,35 @@
 <style>
 :root{--rot:#d6122b;--tinte:#1b1012;--gelb:#ffd21f;--himmel:#a9d3ea}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
-body{color-scheme:light;margin:0;background:#fff;color:var(--tinte);font:16px/1.55 Saira,Arial,sans-serif;overflow-x:clip}
+body{color-scheme:light;margin:0;background:#100a0b;color:#fff;font:16px/1.55 Saira,Arial,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Saira Condensed","Arial Narrow",sans-serif;font-style:italic;font-weight:800;line-height:1.05;margin:0}
-h1{font-size:clamp(40px,7vw,52px)}h2{font-size:36px}h3{font-size:27px}
+h1{font-size:clamp(44px,7.5vw,92px);line-height:.95;text-wrap:balance}h2{font-size:36px}h3{font-size:27px}
 p{margin:8px 0 0;max-width:62ch}
 nav,.w{max-width:1240px;margin:auto;padding-inline:max(16px,3vw)}
-header{background:var(--rot);color:#fff}
+header{position:relative;isolation:isolate;display:flex;flex-direction:column;min-height:min(94svh,1000px);background:#100a0b;color:#fff}
+header::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#100a0bb3,#100a0b00 22%,#100a0b00 48%,#100a0be6 88%,#100a0b)}
+header nav,.held{width:100%}header nav{margin-block:0}
 nav{display:flex;gap:8px 24px;align-items:center;min-height:64px}
 nav b{font:italic 800 28px "Saira Condensed",sans-serif;margin-right:auto}
 nav a{color:#fff;padding:10px 0}
-.held{display:flex;flex-wrap:wrap;gap:16px 40px;align-items:end;justify-content:space-between;padding-block:20px 28px}
-#szene{display:block;width:100%;height:clamp(230px,40vw,440px)}
+.held{display:flex;flex-wrap:wrap;gap:16px 40px;align-items:end;justify-content:space-between;margin-block:auto 0;padding-block:120px 36px}
+#szene{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;object-position:50% 100%}
+@media(max-width:900px){header{min-height:0}#szene{height:min(92vw,560px);object-position:46% 100%}header::after{height:min(92vw,560px);background:linear-gradient(#100a0bb3,#100a0b00 30%,#100a0b00 74%,#100a0b)}.held{padding-block:calc(min(92vw,560px) - 74px) 32px}}
 button,.kn{font:700 19px "Saira Condensed",sans-serif;min-height:48px;padding:10px 26px;border:0;background:var(--gelb);color:var(--tinte);cursor:pointer}
-button:hover{background:#fff}main button:hover{background:var(--tinte);color:#fff}
+button:hover{background:#fff}
 :focus-visible{outline:3px solid #1467d8;outline-offset:3px}
 section{padding-block:48px}
 #liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:28px;margin-top:22px}
 article{display:flex;flex-direction:column}
-article .bild{height:170px;overflow:hidden;display:grid;place-items:center;color:#fff;font:italic 800 88px "Saira Condensed",sans-serif}
-.bild svg{width:100%;height:100%}
+article .bild{height:220px;overflow:hidden;display:grid;place-items:center;color:#fff;font:italic 800 88px "Saira Condensed",sans-serif}
+.bild img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 100%;transform:scale(1.15);transform-origin:50% 70%}
 article h3{margin-top:14px;overflow-wrap:anywhere}article p{flex:1;overflow-wrap:anywhere}
 .zeile{display:flex;gap:10px;margin-top:14px}.weg{background:#eee}
 #hoch{background:var(--himmel)}
 #hoch .w{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:28px 60px}
 form{display:grid;gap:14px}label{display:grid;gap:4px;font-weight:600}
 input{font:16px Saira,Arial,sans-serif;width:100%;min-height:48px;padding:10px 12px;border:2px solid var(--tinte);background:#fff;color:var(--tinte)}
-footer{background:var(--tinte);color:#fff;padding-block:24px}
+footer{border-top:1px solid #ffffff2e;padding-block:24px;font-size:15px}footer a{color:inherit}
 #spieler{position:fixed;inset:0;background:#000;color:#fff;display:flex;flex-direction:column;z-index:9}
 #spieler div{display:flex;align-items:center;gap:12px;padding:4px 10px;background:var(--rot)}
 #spieler b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -40,20 +43,10 @@ footer{background:var(--tinte);color:#fff;padding-block:24px}
 iframe{flex:1;border:0;width:100%;background:#fff}
 </style></head><body>
 <header><nav><b>Spielhalle</b><a href="#spiele">Spiele</a></nav>
-<svg id="szene" viewBox="0 0 1200 440" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Roter Rennwagen auf einer Bergstrecke">
-<path fill="#a9d3ea" d="M0 0h1200v440H0z"/><circle cx="930" cy="95" r="48" fill="#ffd21f"/>
-<path fill="#7ba6c4" d="M0 270 170 110l130 120L470 60l190 190 140-110 180 130 220-150v230H0z"/>
-<path fill="#fff" d="m470 60 72 72-38-8-26 24-26-26-40 12zM170 110l48 45-30-5-22 18-34-22zM800 140l46 33-30-3-22 14-26-16z"/>
-<path fill="#4d8a4f" d="M0 290q200-70 430-10t420-20 350 10v170H0z"/><path fill="#2f6a3c" d="M0 330q300-50 620-10t580-20v140H0z"/>
-<path fill="#3b3a40" d="M0 345h1200v95H0z"/><path stroke="#fff" stroke-width="12" d="M0 346h1200"/><path stroke="#d6122b" stroke-width="12" stroke-dasharray="44 44" d="M0 346h1200"/>
-<path stroke="#fff" stroke-width="5" stroke-dasharray="80 60" d="M0 425h1200"/>
-<g stroke="#fff" stroke-width="5" opacity=".65"><path d="M130 325h190M60 362h230M170 392h130"/></g>
-<g><path fill="#8d0b1c" d="M345 285h85v16h-85zM360 300h18v50h-18z"/><path fill="#d6122b" d="M365 345q50-45 140-45l45-22h35l22 28 120 22 125 32v22H370z"/><path fill="#fff" d="m610 322 100 16 65 22H590z"/><path fill="#1b1012" d="M500 303q35-28 88-3l18 8H500z"/><circle cx="555" cy="286" r="19" fill="#ffd21f"/><path fill="#1b1012" d="M556 279h19v11h-19zM820 378h75v11h-75z"/><path fill="#8d0b1c" d="M870 352h16v36h-16z"/>
-<g fill="#161417"><circle cx="440" cy="368" r="39"/><circle cx="765" cy="368" r="37"/></g><g fill="none" stroke="#ffd21f" stroke-width="5"><circle cx="440" cy="368" r="24"/><circle cx="765" cy="368" r="23"/></g><g fill="#ccc"><circle cx="440" cy="368" r="10"/><circle cx="765" cy="368" r="10"/></g></g>
-</svg>
+<img id="szene" src="bilder/bergring.jpg" srcset="bilder/bergring-klein.jpg 1200w, bilder/bergring.jpg 2560w" sizes="max(100vw, 130svh)" width="2560" height="1707" alt="Roter Formel-1-Wagen mit Fahrer rast vor voller Tribüne an einer Wiese vorbei" fetchpriority="high">
 <div class="w held"><div><h1>Bergring Rennsimulator</h1><p>Wähle deine Nation und fahr auf dem Bergkurs gegen sieben Gegner. Mit Tastatur, Gamepad oder Touch.</p></div><button data-spiel="bergring">Jetzt fahren</button></div></header>
 <main><section id="spiele"><div class="w"><h2>Alle Spiele</h2><div id="liste"></div><p id="stand" role="status"></p></div></section>
 </main>
-<footer><div class="w">Spielhalle: Browserspiele für Computer, Tablet und Handy</div></footer>
+<footer><div class="w">Spielhalle: Browserspiele für Computer, Tablet und Handy. Foto: <a href="https://www.pexels.com/photo/ferrari-formula-1-car-racing-at-interlagos-circuit-34722748/">Jonathan Borba, Pexels</a></div></footer>
 <div id="spieler" hidden><div><button id="zu">Zurück</button><b id="titel"></b><button id="voll">Vollbild</button></div></div>
 <script src="spiele-liste.js"></script><script src="plattform.js"></script></body></html>

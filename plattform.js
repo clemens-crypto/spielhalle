@@ -5,7 +5,7 @@ let rahmen = null, offen = null;
 function el(t, text, k) { const e = document.createElement(t); if (text) e.textContent = text; if (k) e.className = k; return e; }
 $('liste').replaceChildren(...SPIELE.map((s, i) => {
   const a = el('article'), b = el('div', '', 'bild'), z = el('div', '', 'zeile'), k = el('button', 'Spielen');
-  if (s.id === 'bergring') { const c = $('szene').cloneNode(true); c.removeAttribute('id'); c.setAttribute('viewBox', '300 130 640 310'); b.append(c); }
+  if (s.id === 'bergring') { const c = $('szene').cloneNode(true); c.removeAttribute('id'); c.removeAttribute('fetchpriority'); c.alt = ''; c.sizes = '640px'; b.append(c); }
   else { b.textContent = s.name.slice(0, 1).toUpperCase(); b.style.background = farben[i % 4]; }
   k.dataset.spiel = s.id; z.append(k); a.append(b, el('h3', s.name), el('p', s.info), z); return a;
 }));
