@@ -1921,7 +1921,7 @@ const Welt = (() => {
       s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb*=(.95+.75*vUv.y)*(1.-.3*nass);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.74,.79,.87),smoothstep(.1,.5,schnee-(1.-vUv.y)*.3)*.9);').replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz);geometryNormal=normal;'); mitWetter(s); };
     const gras = new THREE.InstancedMesh(g, gm, zahl * ZAHL), stein = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), std({ roughness: 0.95 }), zahl * 60); gras.frustumCulled = stein.frustumCulled = false; gras.receiveShadow = stein.receiveShadow = true;
     M.makeScale(0, 0, 0); for (let i = 0; i < zahl * ZAHL; i++) { gras.setMatrixAt(i, M); gras.setColorAt(i, C); } for (let i = 0; i < zahl * 60; i++) { stein.setMatrixAt(i, M); stein.setColorAt(i, C); }
-    szene.add(gras, stein);
+    szene.add(gras, stein); api.wenigerWiese = () => { g.setDrawRange(0, 6); stein.visible = false; };
     const wert = (i, j, k) => { const s = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453; return s - Math.floor(s); };
     function fuelle(n, i, j) {
       Object.assign(zellen[n], { i, j }); const mitte = Strecke.finde((i + 0.5) * Z, (j + 0.5) * Z), weg = Math.abs(mitte.quer) > 60; let s = 0;
@@ -2116,7 +2116,7 @@ const Welt = (() => {
     };
     const bunt = ['#b3221d', '#b3221d', '#e2e2dc', '#e2e2dc', '#1d3f78', '#24282c', '#24282c', '#caa02a', '#3c6a48', '#8f959a', '#6c3b2c', '#7f97ad', '#c56f2c', '#d8c9b0'].map(farbe), C = new THREE.Color();
     const winzig = (() => { const pos = [], nor = [], teil = [], stoff = [], dazu = (g, t, s) => { g = g.toNonIndexed(); pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array); for (let i = 0; i < g.attributes.position.count; i++) { teil.push(t); stoff.push(s); } }; const k = (a, b, c, d, n = 3) => new THREE.CylinderGeometry(a, b, c, n, 1, true).translate(0, d, 0); dazu(k(0.17, 0.15, 0.55, 0.24, 4), 0, 0); dazu(k(0.02, 0.1, 0.13, 0.05, 4), 1, 3); dazu(k(0.09, 0.05, 0.14, -0.05, 4), 1, 1); for (const v of [0, 1]) { dazu(k(0.08, 0.06, 0.44, -0.21), 2 + v, 2); dazu(k(0.06, 0.05, 0.42, -0.2), 4 + v, 2); dazu(k(0.05, 0.04, 0.28, -0.13), 6 + v, 0); dazu(k(0.045, 0.04, 0.3, -0.14), 8 + v, 1); } const g = new THREE.BufferGeometry(); for (const [n, a, z] of [['position', pos, 3], ['normal', nor, 3], ['teil', teil, 1], ['stoff', stoff, 1]]) g.setAttribute(n, new THREE.Float32BufferAttribute(a, z)); return g; })();
-    const stufen3 = [...[0, 1, 2].map(mensch), winzig]; api.reihen = [];
+    const stufen3 = [...[0, 1, 2].map(mensch), winzig]; api.reihen = []; api.weitLeute = [];
     for (const nr of [0, 1]) for (let ab = 0; ab < 4; ab++) for (const vorn of [true, false]) {
       const alle = leute.filter(q => q[4] === nr), x0 = Math.min(...alle.map(q => q[0])), br = Math.max(...alle.map(q => q[0])) - x0 + 0.01, l = alle.filter(q => Math.floor((q[0] - x0) / br * 4) === ab && (q[3] < 6) === vorn), wer = new Float32Array(l.length * 4);
       l.forEach((q, i) => wer.set([zufall(), zufall(), zufall(), nr], i * 4)); const wa = new THREE.InstancedBufferAttribute(wer, 4), mx = l.reduce((s, q) => s + q[0], 0) / l.length, mz = l.reduce((s, q) => s + q[2], 0) / l.length;
@@ -2126,8 +2126,8 @@ const Welt = (() => {
     }
     // Einzelne Menschen fuer andere Bauwerke: { x, y, z, th, farbe, steht, feiert }
     api.menschen = (l, ziel) => {
-      const wer = new Float32Array(l.length * 4); l.forEach((q, i) => wer.set([Math.random(), Math.random(), q.steht ? 0.97 + Math.random() * 0.029 : Math.random() * 0.94, q.w ?? (q.feiert ? 0 : 2)], i * 4)); const g = new THREE.BufferGeometry(); for (const n in stufen3[1].attributes) g.setAttribute(n, stufen3[1].attributes[n]); g.setAttribute('wer', new THREE.InstancedBufferAttribute(wer, 4));
-      const o = new THREE.InstancedMesh(g, pm, l.length); l.forEach((q, i) => { o.setMatrixAt(i, M.makeRotationY(q.th ?? 0).setPosition(q.x, q.y, q.z)); o.setColorAt(i, C.copy(farbe(q.farbe))); }); { const k = new THREE.Box3(); l.forEach(q => k.expandByPoint(new THREE.Vector3(q.x, q.y + 1, q.z))); g.boundingSphere = k.getBoundingSphere(new THREE.Sphere()); g.boundingSphere.radius += 1.5; o.frustumCulled = true; } o.receiveShadow = true; ziel.add(o); api.leute.push({ o, wer });
+      const wer = new Float32Array(l.length * 4); l.forEach((q, i) => wer.set([Math.random(), Math.random(), q.steht ? 0.97 + Math.random() * 0.029 : Math.random() * 0.94, q.w ?? (q.feiert ? 0 : 2)], i * 4)); const wa = new THREE.InstancedBufferAttribute(wer, 4), geo = [1, 0, 3].map(s => { const g = new THREE.BufferGeometry(); for (const n in stufen3[s].attributes) g.setAttribute(n, stufen3[s].attributes[n]); g.setAttribute('wer', wa); return g; }), g = geo[0];
+      const o = new THREE.InstancedMesh(g, pm, l.length); l.forEach((q, i) => { o.setMatrixAt(i, M.makeRotationY(q.th ?? 0).setPosition(q.x, q.y, q.z)); o.setColorAt(i, C.copy(farbe(q.farbe))); }); { const k = new THREE.Box3(); l.forEach(q => k.expandByPoint(new THREE.Vector3(q.x, q.y + 1, q.z))); g.boundingSphere = k.getBoundingSphere(new THREE.Sphere()); g.boundingSphere.radius += 1.5; geo[1].boundingSphere = geo[2].boundingSphere = g.boundingSphere; o.frustumCulled = true; api.weitLeute.push({ o, geo }); } o.receiveShadow = true; ziel.add(o); api.leute.push({ o, wer });
       return { o, farbe(i, f) { o.setColorAt(i, C.copy(farbe(f))); o.instanceColor.needsUpdate = true; } };
     };
     // Fahnen auf den Masten und in der Menge, alle Nationen
@@ -2144,7 +2144,9 @@ const Welt = (() => {
     api.tribuenen = [[X0 - 60, -35], [X0 + 75, -35]];
   }
   // Jubel: sobald ein Auto auf eine neue Runde zufaehrt, stehen die Zuschauer auf und feiern, danach setzen sie sich nach und nach
-  api.publikumStufe = (x, y, z) => { for (const q of api.reihen) { const d = Math.hypot(Math.max(0, Math.abs(x - q.x) - q.b), y - 5, z - q.z), g = q.geo[d < 17 ? 2 : d < 48 ? 1 : d < 120 ? 0 : 3]; if (q.o.geometry !== g) q.o.geometry = g; } };
+  api.sparen = 1;
+  api.publikumStufe = (x, y, z) => { const weit = api.sparen; for (const q of api.reihen) { const d = weit * Math.hypot(Math.max(0, Math.abs(x - q.x) - q.b), y - 5, z - q.z), g = q.geo[d < 17 ? 2 : d < 40 ? 1 : d < 100 ? 0 : 3]; if (q.o.geometry !== g) q.o.geometry = g; }
+    for (const q of api.weitLeute) { if (!q.m) { q.o.updateWorldMatrix(true, false); q.m = q.geo[0].boundingSphere.center.clone().applyMatrix4(q.o.matrixWorld); } const d = weit * (Math.hypot(x - q.m.x, y - q.m.y, z - q.m.z) - q.geo[0].boundingSphere.radius), g = q.geo[d < 25 ? 0 : d < 70 ? 1 : 2]; if (q.o.geometry !== g) q.o.geometry = g; } };
   api.jubel = 0; let feier = 0;
   api.feiere = (dt, feld, extra) => {
     if (extra || feld.some(f => { if (f.raus || f.box || f.c.vx < 12) return false; const r = rel(f.c.s); return r > -190 && r < 130 && f.c.quer < 14; })) feier = Math.max(feier, 3.6);
@@ -5672,9 +5674,9 @@ const Spiel = (() => {
   let spiegelTakt = 0, breite = 0, hoehe = 0, vorherZeit = null, schaerfe = Math.min(devicePixelRatio, 1.25), mittel = 1 / 60, geprueft = 0, sparsam = false;
   function schleife(jetzt) {
     requestAnimationFrame(schleife); if (!Lenkrad.offen()) Lenkrad.schritt();
-    const dt = Math.min(0.1, vorherZeit == null ? 0 : (jetzt - vorherZeit) / 1000); vorherZeit = jetzt;
-    if (dt > 0 && dt < 0.1) mittel += (dt - mittel) * 0.03;     // Ruckelt es laenger, sinkt die Aufloesung schrittweise
-    if (jetzt - geprueft > 1500) { geprueft = jetzt; if (mittel > 0.0195 && schaerfe <= 1 && Nachbild.an) Nachbild.aus(); else if (mittel > 0.0195 && schaerfe > 0.7) { schaerfe = Math.max(0.7, schaerfe * 0.86); breite = 0; } else if (mittel > 0.0215 && !sparsam) { sparsam = true; Wald.spar(); Publikum.spar(); if (Welt.sonne.shadow.mapSize.x > 1024) { Welt.sonne.shadow.mapSize.set(1024, 1024); Welt.sonne.shadow.map?.dispose(); Welt.sonne.shadow.map = null; } } }
+    const roh = vorherZeit == null ? 0 : (jetzt - vorherZeit) / 1000, dt = Math.min(0.1, roh); vorherZeit = jetzt;
+    if (roh > 0 && roh < 0.8) mittel += (dt - mittel) * (roh > 0.05 ? 0.12 : 0.03);     // Ruckelt es laenger, sinkt die Aufloesung schrittweise
+    if (jetzt - geprueft > 1500) { geprueft = jetzt; if (mittel > 0.0195 && schaerfe <= 1 && Nachbild.an) Nachbild.aus(); else if (mittel > 0.0195 && schaerfe > (sparsam ? 0.7 : 1)) { schaerfe = Math.max(0.7, schaerfe * 0.86); breite = 0; } else if (mittel > 0.0195 && !sparsam) { sparsam = true; Wald.spar(); Publikum.spar(); Welt.sparen = 2.2; Welt.wenigerWiese?.(); if (Welt.sonne.shadow.mapSize.x > 1024) { Welt.sonne.shadow.mapSize.set(1024, 1024); Welt.sonne.shadow.map?.dispose(); Welt.sonne.shadow.map = null; } } }
     male(dt, jetzt / 1000);
   }
   function male(dt, uhr) {
