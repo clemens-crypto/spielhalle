@@ -1693,6 +1693,11 @@ const Welt = (() => {
             float fl=step(.955,fh)*step(fr.x,.5)*step(fr.y,.34);diffuseColor.rgb*=mix(1.,.74+.12*h2(fz),fl);diffuseColor.rgb*=1.-.5*fl*(1.-smoothstep(.0,.006,.34-fr.y));
             float cv=mq.x*.34+mq.y*.012+n2(mq*vec2(.25,.14)+3.)*.62+n2(mq*vec2(1.1,.8))*.11+n2(mq*4.3)*.02,ri=abs(fract(cv)-.5)*length(fwidth(mq))/(fwidth(cv)+1e-5),rm=smoothstep(.62,.76,n2(mq*vec2(.07,.025)+21.))*step(.45,h2(vec2(floor(cv),floor(mq.y/60.))));diffuseColor.rgb*=1.-.5*(1.-smoothstep(.008,.03,ri))*rm;       // verfuellte Risse
           }
+          if(alt>0.){                                        // alte Bremsspuren: zwei Reifenstriche nebeneinander, leicht verzogen
+            for(int l=0;l<2;l++){ float fl=float(l),zy=mq.y/52.+fl*.5,zi=floor(zy),t=fract(zy),q1=h2(vec2(zi,fl+3.)),q2=h2(vec2(zi,fl+17.)),q3=h2(vec2(zi,fl+29.)),lang=.35+.45*q2;
+              float x=mq.x-(q1-.5)*17.-(q3-.5)*3.*t*t,d=min(abs(x-.78),abs(x+.78)*(1.+.25*q3)),px=fwidth(mq.x);
+              float sp=(1.-smoothstep(.10,.17+px,d))*smoothstep(0.,.05,t-.04)*(1.-smoothstep(lang*.6,lang,t))*step(.42,q3)*step(abs(mq.x),11.6);diffuseColor.rgb*=1.-sp*(.30+.22*q2)*(.6+.55*n2(vec2(mq.x*26.,mq.y*.7))); }
+          }
           if(alt>1.5){                                       // Stadtkurs: abgefahrene Strassenmarkierung und Kanaldeckel des Alltags
             float px=max(fwidth(mq.x),.004),py=max(fwidth(mq.y),.004),weg=smoothstep(150.,190.,abs(mod(mq.y-zielS+laenge*.5,laenge)-laenge*.5));
             float sp=abs(fract(mq.x/3.6+.5)-.5)*3.6,li=(1.-smoothstep(.055,.055+px*1.5,sp))*min(1.,.11/px)*step(abs(mq.x),9.)*step(fract(mq.y/9.),.34);
