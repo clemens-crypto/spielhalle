@@ -1620,16 +1620,17 @@ const Welt = (() => {
           gl_FragColor=vec4(c,1.);}`,
     })));
     const kuppel = new THREE.Mesh(new THREE.SphereGeometry(8000, 48, 32), new THREE.ShaderMaterial({
-      uniforms: { t: { value: ziel.texture }, rand: randU, dunst: dunstU }, side: THREE.BackSide, depthWrite: false,
+      uniforms: { t: { value: ziel.texture }, rand: randU, dunst: dunstU, neutral: { value: 0 } }, side: THREE.BackSide, depthWrite: false,
       vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: `varying vec3 d;uniform sampler2D t;uniform vec3 rand;uniform float dunst;
+      fragmentShader: `varying vec3 d;uniform sampler2D t;uniform vec3 rand;uniform float dunst,neutral;
         void main(){vec3 n=normalize(d);float e=asin(clamp(n.y,0.,1.))/1.5707963;
           float a=atan(n.z,n.x)/6.2831853;float b=fract(a);
           vec2 q=vec2(abs(fwidth(a))<abs(fwidth(b))?a:b,sqrt(e));
           gl_FragColor=vec4(texture2D(t,q).rgb,1.);
           #include <tonemapping_fragment>
           #include <encodings_fragment>
-          gl_FragColor.rgb=mix(rand,gl_FragColor.rgb,smoothstep(-.01,dunst,n.y));}`,
+          gl_FragColor.rgb=mix(rand,gl_FragColor.rgb,smoothstep(-.01,dunst,n.y));
+          gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(dot(gl_FragColor.rgb,vec3(.26,.62,.12)))*vec3(1.05,1.05,1.07),neutral);}`,
     }));
     kuppel.renderOrder = -1; kuppel.frustumCulled = false;
     // Umgebungslicht und Spiegelungen aus demselben Himmel
@@ -1641,7 +1642,7 @@ const Welt = (() => {
       bild.setRenderTarget(ziel); bild.render(s, k); bild.setRenderTarget(null); const h = himmelU.hell.value * (1 - himmelU.abend.value * 0.45), w = W.schnee.value, m = (a, b) => (a + (b - a) * w) * h;
       boden.material.color.setRGB(m(0.13, 0.62), m(0.15, 0.66), m(0.09, 0.72)); wald.material.color.setRGB(m(0.035, 0.22), m(0.055, 0.25), m(0.03, 0.28)); { const n = STADT ? 1 : himmelU.decke.value * 0.8; wald.material.color.lerp(new THREE.Color(0.2 * h, 0.22 * h, 0.25 * h), n * (himmelU.decke.value * 0.6 + 0.4)); boden.material.color.lerp(new THREE.Color(0.17 * h, 0.18 * h, 0.19 * h), n * 0.8); }
       { const d = himmelU.decke.value, q = (0.34 - 0.2 * d) * h * (1 - 0.4 * W.nass.value); bahn.material.color.setRGB(m(0, 0.6) + q * (1 - w), m(0, 0.63) + q * 0.97 * (1 - w), m(0, 0.7) + q * 0.92 * (1 - w)); }
-      kuppel.position.set(0, 0, 0); u.add(kuppel); const pm = new THREE.PMREMGenerator(bild), neu = pm.fromScene(u, 0, 1, 9000); pm.dispose();
+      kuppel.position.set(0, 0, 0); kuppel.material.uniforms.neutral.value = 0.5 * (1 - himmelU.abend.value * 0.5); u.add(kuppel); const pm = new THREE.PMREMGenerator(bild), neu = pm.fromScene(u, 0, 1, 9000); pm.dispose(); kuppel.material.uniforms.neutral.value = 0;      // Schattenlicht: echte Kameras gleichen das Blau des Himmels zum Teil aus
       szene.environment = neu.texture; alt?.dispose(); alt = neu; szene.add(kuppel);
     };
     api.himmel = kuppel;
