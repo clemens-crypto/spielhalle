@@ -798,7 +798,7 @@ const Auto = (() => {
       const p = g.attributes.position.array, n = g.attributes.normal.array;
       for (let i = 0; i < p.length; i++) { pos.push(p[i]); nor.push(n[i]); }
       for (let i = 0; i < p.length; i += 9) {                   // Seitenansicht als Lackvorlage, links und rechts getrennt
-        const rechts = p[i + 2] + p[i + 5] + p[i + 8] >= 0;
+        const platte = Math.max(p[i], p[i + 3], p[i + 6]) < -2.05 && Math.min(p[i + 1], p[i + 4], p[i + 7]) > 0.3 && Math.abs(n[i + 2]) > 0.5, rechts = platte ? n[i + 2] > 0 : p[i + 2] + p[i + 5] + p[i + 8] >= 0;      // Endplatten: Innenseite nicht spiegelverkehrt
         for (let k = 0; k < 9; k += 3) uv.push((p[i + k] + 3) / 6.2, klemme(p[i + k + 1] / 1.15, 0.01, 0.99) * 0.5 + (rechts ? 0 : 0.5));
       }
     }
