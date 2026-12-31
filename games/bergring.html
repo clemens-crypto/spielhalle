@@ -1647,34 +1647,9 @@ const Welt = (() => {
   }
   {
     // Boxenmauer mit Reifenstapeln, Kommandostaende
-    const a = X0 + BOX.inselA, b = X0 + BOX.inselB;
-    kiste(b - a, 1.1, 0.6, beton, (a + b) / 2, 0.5, BOX.insel);
-    for (const x of [a, b]) for (let y = 0; y < 3; y++) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.3, 8, 18).rotateX(Math.PI / 2), std({ color: farbe(y % 2 ? '#e6e6e2' : '#c41a1a'), roughness: 0.8 })); r.position.set(x, 0.3 + y * 0.52, BOX.insel); r.castShadow = true; szene.add(r); }
-    // Gebaut wird mit Blick nach +z, danach alles um 180 Grad auf die rechte Seite gedreht
-    const vorher = szene.children.length;
-    // Boxengebaeude: Garagen unten, Glasfront und Terrasse oben
-    const gx = X0 + BOX.platz(3.5), breit = 8 * 20 + 6, z0 = -38.6;
-    kiste(breit, 0.5, 15, beton, gx, 4.75, z0 - 7.2); kiste(breit, 4.6, 0.4, beton, gx, 2.3, z0 - 14);
-    kiste(breit, 3.4, 11, glas, gx, 6.7, z0 - 8.6); kiste(breit + 3, 0.35, 17, std({ color: farbe('#e4e6e8'), roughness: 0.4, metalness: 0.3 }), gx, 8.6, z0 - 6.4);
-    for (let i = 0; i <= 32; i++) kiste(0.1, 3.4, 0.12, stahl, gx - 80 + i * 5, 6.7, z0 - 3.05);
-    const boden = netz(new THREE.PlaneGeometry(breit, 14.5).rotateX(-Math.PI / 2), std({ color: farbe('#8d9296'), roughness: 0.25 })); boden.position.set(gx, 0.045, z0 - 7);
-    for (let i = 0; i <= 8; i++) kiste(1.2, 4.6, 14, beton, X0 + BOX.platz(i) - 10, 2.3, z0 - 7);
-    const garagen = [];
-    Auto.TEAMS.forEach((t, i) => {
-      const x = X0 + BOX.platz(7 - i), h = std({ color: farbe(t.basis), roughness: 0.5 });
-      kiste(18.8, 1.1, 0.3, h, x, 4.05, z0 + 0.1);
-      const s = schild(t.land.toUpperCase(), 11, 0.9, t.basis, t.code === 'BRA' ? '#14235c' : '#ffffff'); s.position.set(x, 4.05, z0 + 0.27); szene.add(s);
-      kiste(18.8, 3, 0.2, h, x, 1.5, z0 - 13.6); for (const d of [-6.5, 6.5]) kiste(2.6, 1.1, 0.8, dunkel, x + d, 0.55, z0 - 11.8);
-      for (let r = 0; r < 4; r++) for (let y = 0; y < 3; y++) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.36, 18), Auto.MAT.gummi); w.position.set(x - 8 + r * 0.8, 0.2 + y * 0.37, z0 - 2); w.castShadow = true; szene.add(w); }
-      const f = netz(new THREE.PlaneGeometry(5.8, 2.6).rotateX(-Math.PI / 2), std({ color: farbe(t.basis), roughness: 0.7, ...lage(5) })); f.position.set(x, 0.05, -BOX.halt); garagen.push({ h, f, s });
-      const l = netz(new THREE.PlaneGeometry(0.22, 3).rotateX(-Math.PI / 2), std({ color: farbe('#f2c51a'), roughness: 0.6, ...lage(7) })); l.position.set(x - 2.9, 0.055, -BOX.halt);
-    });
-    drehe(vorher, gx);
-    // Garage auf eine andere Nation umlackieren
-    api.garage = (i, t) => {
-      const g = garagen[i], s = schild(t.land.toUpperCase(), 11, 0.9, t.basis, t.hell ?? '#ffffff'); s.position.copy(g.s.position); g.s.parent.add(s); g.s.parent.remove(g.s); g.s = s;
-      g.h.color.copy(farbe(t.basis)); g.f.material.color.copy(farbe(t.basis));
-    };
+    // Reifenstapel an den Enden der Boxenmauer; Mauer, Garagen und Turm baut das Modul Boxenhaus
+    const a = X0 + BOX.inselA, b = X0 + BOX.inselB, rg = new THREE.LatheGeometry([[0.3, -0.13], [0.52, -0.15], [0.6, -0.08], [0.6, 0.08], [0.52, 0.15], [0.3, 0.13]].map(p => new THREE.Vector2(...p)), 22);
+    for (const x of [a, b]) for (const [dx, dz] of [[0, 0], [x === a ? -1.1 : 1.1, 0], [x === a ? -0.55 : 0.55, 0.95], [x === a ? -0.55 : 0.55, -0.95]]) for (let y = 0; y < 4; y++) { const r = new THREE.Mesh(rg, std({ color: farbe(y % 2 ? '#d8d8d2' : '#a51a1c'), roughness: 0.85, side: THREE.DoubleSide })); r.position.set(x + dx, 0.16 + y * 0.3, BOX.insel + dz); r.castShadow = r.receiveShadow = true; szene.add(r); }
     // Hinweistafel vor der Boxeneinfahrt
     const [tx, tz] = ort(BOX.von - 25, 15.5), t = schild('BOX  80 km/h', 5, 1.2, '#f2c51a', '#101214'); t.position.set(tx, 3, tz); t.rotation.y = -Math.PI / 2; szene.add(t);
     for (const d of [-2.2, 2.2]) kiste(0.12, 2.6, 0.12, dunkel, tx + 0.1, 1.3, tz + d);
@@ -1754,7 +1729,7 @@ const Welt = (() => {
         mat3 dy(float a){float c=cos(a),s=sin(a);return mat3(c,0.,-s,0.,1.,0.,s,0.,c);}
         mat3 mR;vec3 mT;
         void koerper(){
-          float a=wer.x,b=wer.y,c=wer.z,J=wer.w<.5?jubel.x:jubel.y;
+          float a=wer.x,b=wer.y,c=wer.z,J=wer.w<.5?jubel.x:wer.w<1.5?jubel.y:0.;
           float st=smoothstep(a*.62,a*.62+.34,J);st=max(st,step(.965,c)*.96);                 // jeder steht zu seiner Zeit auf
           float ju=smoothstep(.55,1.,st)*smoothstep(a*.62+.1,a*.62+.45,J),t=uhr*(5.4+b*3.4)+a*40.,ru=uhr*(.5+b*.5)+c*30.;
           float art=fract(b*7.13+c*3.7),huepf=ju*step(.62,fract(c*9.7))*max(0.,sin(t))*.13;
@@ -1808,6 +1783,12 @@ const Welt = (() => {
       l.forEach((q, i) => { o.setMatrixAt(i, M.makeRotationY((zufall() - 0.5) * 0.3).setPosition(q[0], q[1], q[2])); o.setColorAt(i, C.copy(bunt[(zufall() * bunt.length) | 0]).multiplyScalar(0.7 + zufall() * 0.4)); });
       o.receiveShadow = true; szene.add(o); api.publikum.push(o); api.reihen.push({ o, geo, x: 2 * X0 - mx, z: -mz, b: br / 8 });
     }
+    // Einzelne Menschen fuer andere Bauwerke: { x, y, z, th, farbe, steht, feiert }
+    api.menschen = (l, ziel) => {
+      const wer = new Float32Array(l.length * 4); l.forEach((q, i) => wer.set([Math.random(), Math.random(), q.steht ? 0.97 + Math.random() * 0.029 : Math.random() * 0.94, q.feiert ? 0 : 2], i * 4)); const g = new THREE.BufferGeometry(); for (const n in stufen3[1].attributes) g.setAttribute(n, stufen3[1].attributes[n]); g.setAttribute('wer', new THREE.InstancedBufferAttribute(wer, 4));
+      const o = new THREE.InstancedMesh(g, pm, l.length); l.forEach((q, i) => { o.setMatrixAt(i, M.makeRotationY(q.th ?? 0).setPosition(q.x, q.y, q.z)); o.setColorAt(i, C.copy(farbe(q.farbe))); }); o.frustumCulled = false; o.receiveShadow = true; ziel.add(o);
+      return { o, farbe(i, f) { o.setColorAt(i, C.copy(farbe(f))); o.instanceColor.needsUpdate = true; } };
+    };
     // Fahnen auf den Masten und in der Menge, alle Nationen
     const TRI = { AUT: ['#c8102e', '#ffffff', '#c8102e'], GER: ['#111111', '#c8102e', '#f2c21a'], ITA: ['#0a8a46', '#ffffff', '#c8202e', 1], FRA: ['#1f3f94', '#ffffff', '#d8202e', 1], ESP: ['#c21a22', '#f2c21a', '#c21a22'], NED: ['#ae1c28', '#ffffff', '#21468b'], BEL: ['#111111', '#f2c21a', '#d8202e', 1], HUN: ['#c8303a', '#ffffff', '#3f6f4d'] }, FN = Object.values(TRI);
     const fm = std({ roughness: 0.75, side: THREE.DoubleSide }); fm.onBeforeCompile = s => {
@@ -2788,6 +2769,132 @@ const Leute = (() => {
     decke() { const g = new THREE.Mesh(Auto.loft([[-0.1, 0.05, 0.05, 0.22, 0, 3], [0.3, 0.08, 0.09, 0.26, 0, 3], [0.9, 0.07, 0.08, 0.22, 0, 3], [1.1, 0.06, 0.05, 0.18, 0, 3]], 4, 18), Auto.std('#c9b24a', 0.25, 0.7)); g.castShadow = true; return g; },
   };
   return { neu, mensch, stoff, tuch, flaggenStoff, G, n, schwarz, rot, POSEN, umweg, schneidet, geraet: Ge };
+})();
+</script>
+<script>
+// Boxengebaeude: acht Garagen mit Werkstatt, Lounge und Dachterrasse, Rennleitung im Turm, Kommandostaende an der Boxenmauer und Anzeigeturm.
+// Gebaut wird mit Blick nach +z, die Gruppe steht um 180 Grad gedreht auf der rechten Seite.
+const Boxenhaus = (() => {
+  const { P, BOX, ort } = Strecke, { M } = Flotte, bau = () => { const B = Flotte.bau(), k = B.kiste; B.kiste = (m, b, h, t, x, y, z, rz = 0, r = 0, ry = 0) => k(m, b, h, t, x, y, z, rz, 0, ry); return B; }, F2 = { side: THREE.DoubleSide }, X0 = P[0].x, gx = X0 + BOX.platz(3.5), breit = 166, z0 = -38.6, zh = -53.2, H1 = 4.5;
+  const G = new THREE.Group(); G.rotation.y = Math.PI; G.position.x = 2 * gx; Welt.szene.add(G);
+  const leinwand = (b, h) => { const c = document.createElement('canvas'); c.width = b; c.height = h; return [c, c.getContext('2d')]; }, bildTex = c => { const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; return t; };
+  const S = '"Saira Condensed","Arial Narrow",Arial,sans-serif';
+  // Quader mit Bildkoordinaten in Metern, nach Material zusammengefasst
+  const topf = new Map();
+  function platte(m, b, h, t, x, y, z, mass = 5, ry = 0) {
+    const g = new THREE.BoxGeometry(b, h, t).toNonIndexed(); if (ry) g.rotateY(ry); g.translate(x, y, z); const p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv;
+    for (let i = 0; i < p.count; i++) { const a = Math.abs(n.getX(i)) > 0.7, o = Math.abs(n.getY(i)) > 0.7; u.setXY(i, (a ? p.getZ(i) : p.getX(i)) / mass, (o ? p.getZ(i) : p.getY(i)) / mass); }
+    topf.has(m) || topf.set(m, []); topf.get(m).push(g);
+  }
+  function leere() { for (const [m, l] of topf) { const zus = (n, k) => { const f = new Float32Array(l.reduce((s, g) => s + g.attributes[n].array.length, 0)); let i = 0; for (const g of l) { f.set(g.attributes[n].array, i); i += g.attributes[n].array.length; } return new THREE.BufferAttribute(f, k); }, g = new THREE.BufferGeometry(); g.setAttribute('position', zus('position', 3)); g.setAttribute('normal', zus('normal', 3)); g.setAttribute('uv', zus('uv', 2)); const o = new THREE.Mesh(g, m); o.castShadow = !m.transparent && !m.isMeshBasicMaterial; o.receiveShadow = true; G.add(o); } topf.clear(); }
+  const bild = (c, b, h, x, y, z, ry = 0, extra = {}) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(b, h), extra.leucht ? new THREE.MeshBasicMaterial({ map: bildTex(c), toneMapped: true }) : new THREE.MeshStandardMaterial({ map: bildTex(c), roughness: extra.rau ?? 0.5 })); if (extra.hell) { m.material.emissive.set('#ffffff'); m.material.emissiveMap = m.material.map; m.material.emissiveIntensity = extra.hell; } m.position.set(x, y, z); m.rotation.y = ry; m.receiveShadow = true; G.add(m); return m; };
+
+  // ---------- Werkstoffe ----------
+  // Sichtbeton-Fertigteile mit Fugen und Ankerloechern
+  const betonM = (() => { const [c, k] = leinwand(512, 512); k.fillStyle = '#a9aba9'; k.fillRect(0, 0, 512, 512); for (let i = 0; i < 9000; i++) { const v = Math.random(); k.fillStyle = `rgba(${v < 0.5 ? '70,72,72' : '225,226,222'},${Math.random() * 0.09})`; const s = 1 + Math.random() * 7; k.fillRect(Math.random() * 512, Math.random() * 512, s, s * (0.4 + Math.random())); } for (let i = 0; i < 40; i++) { const x = Math.random() * 512, l = 60 + Math.random() * 300, g = k.createLinearGradient(0, 0, 0, l); g.addColorStop(0, `rgba(50,48,44,${0.05 + Math.random() * 0.1})`); g.addColorStop(1, 'rgba(50,48,44,0)'); k.fillStyle = g; k.fillRect(x, 0, 2 + Math.random() * 14, l); }
+    k.fillStyle = 'rgba(40,42,42,.75)'; k.fillRect(0, 0, 512, 4); k.fillRect(0, 0, 4, 512); k.fillStyle = 'rgba(255,255,255,.2)'; k.fillRect(0, 4, 512, 2); k.fillStyle = 'rgba(45,45,45,.6)'; for (const x of [130, 382]) for (const y of [130, 382]) { k.beginPath(); k.arc(x, y, 6, 0, 7); k.fill(); } const t = bildTex(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return new THREE.MeshStandardMaterial({ map: t, color: '#c4c4c0', roughness: 0.92, envMapIntensity: 0.6, ...F2 }); })();
+  const weissP = Auto.std('#e6e8e8', 0.42, 0.05), grauP = Auto.std('#3a3e42', 0.6, 0.2), blech = Auto.std('#c9ced2', 0.35, 0.6), innenW = Auto.std('#e2e5e6', 0.5, 0, { emissive: new THREE.Color('#dfe6ea'), emissiveIntensity: 0.34 }), holzdeck = Auto.std('#7a614a', 0.75), epoxy = new THREE.MeshStandardMaterial({ color: '#5d6266', roughness: 0.38, metalness: 0, envMapIntensity: 0.45, emissive: new THREE.Color('#9aa2a8'), emissiveIntensity: 0.13 });
+  const glasM = new THREE.MeshPhysicalMaterial({ color: '#20303a', roughness: 0.04, metalness: 0.75, clearcoat: 1, transparent: true, opacity: 0.78 }), klar = new THREE.MeshPhysicalMaterial({ color: '#cfe0e8', roughness: 0.03, metalness: 0.1, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide });
+  const ledM = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.52, 1.55) }), warmM = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.2, 1.02, 0.74) });
+  // Bildschirme: Zeiten, Kurven, Streckenplan
+  const schirm = (() => { const [c, k] = leinwand(512, 256); k.fillStyle = '#04070b'; k.fillRect(0, 0, 512, 256); const T = Auto.TEAMS;
+    for (let q = 0; q < 4; q++) { const x = (q % 2) * 256, y = (q >> 1) * 128; k.save(); k.translate(x, y); k.beginPath(); k.rect(2, 2, 252, 124); k.clip(); k.fillStyle = '#0a1018'; k.fillRect(2, 2, 252, 124); if (q === 0) { k.font = `600 12px ${S}`; T.forEach((t, i) => { k.fillStyle = i % 2 ? '#101a26' : '#0c141e'; k.fillRect(4, 6 + i * 15, 248, 14); k.fillStyle = t.basis; k.fillRect(6, 7 + i * 15, 5, 12); k.fillStyle = '#e9eef2'; k.fillText(`${i + 1}  ${t.code}`, 16, 17 + i * 15); k.fillStyle = i ? '#f1d02a' : '#c65ae0'; k.fillText(`1:${(12.3 + i * 0.31).toFixed(3)}`, 110, 17 + i * 15); k.fillStyle = '#3fe06a'; k.fillText(`+${(i * 1.27).toFixed(1)}`, 200, 17 + i * 15); }); }
+      else if (q === 1 || q === 3) { for (const [f, a] of [['#35c8ff', 24], ['#ff4a3a', 60], ['#46e06c', 96]]) { k.strokeStyle = f; k.lineWidth = 1.6; k.beginPath(); let v = 0; for (let i = 4; i < 252; i += 3) { v = v * 0.8 + (Math.random() - 0.5) * 14; k.lineTo(i, a + v); } k.stroke(); k.strokeStyle = 'rgba(120,150,170,.25)'; k.beginPath(); k.moveTo(4, a); k.lineTo(252, a); k.stroke(); } }
+      else { k.strokeStyle = '#e8eef2'; k.lineWidth = 4; let a = 1e9, b = -1e9, d = 1e9, e = -1e9; for (const p of P) { a = Math.min(a, p.x); b = Math.max(b, p.x); d = Math.min(d, p.z); e = Math.max(e, p.z); } const m = Math.min(230 / (b - a), 104 / (e - d)); k.beginPath(); P.forEach((p, i) => { if (i % 6 === 0) k.lineTo(12 + (p.x - a) * m, 12 + (p.z - d) * m); }); k.closePath(); k.stroke(); T.forEach((t, i) => { const p = P[(i * 97) % P.length]; k.fillStyle = t.nase; k.beginPath(); k.arc(12 + (p.x - a) * m, 12 + (p.z - d) * m, 5, 0, 7); k.fill(); }); } k.restore(); }
+    return new THREE.MeshBasicMaterial({ map: bildTex(c), color: new THREE.Color(1.15, 1.15, 1.15) }); })();
+  // Monitor: Rahmen plus Bild aus einem der vier Felder
+  const monis = []; function monitor(B, b, x, y, z, ry, feld, kipp = 0) { const h = b * 0.56; const r = new THREE.BoxGeometry(b + 0.05, h + 0.05, 0.05).translate(0, 0, -0.03).rotateX(kipp).rotateY(ry); B.add('schwarz', r, x, y, z); const g = new THREE.PlaneGeometry(b, h).toNonIndexed(), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * 0.5 + (feld % 2) * 0.5, u.getY(i) * 0.5 + (feld > 1 ? 0 : 0.5)); g.rotateX(kipp).rotateY(ry).translate(x, y, z); monis.push(g); }
+
+  // ---------- Baukoerper ----------
+  platte(betonM, breit, 0.5, 14.8, gx, H1 + 0.2, z0 - 7.2); platte(betonM, breit, H1, 0.35, gx, H1 / 2, zh + 0.1); for (const v of [-1, 1]) platte(betonM, 0.4, 8.4, 14.8, gx + v * (breit / 2 + 0.1), 4.2, z0 - 7.2);
+  platte(epoxy, breit, 0.06, 14.6, gx, 0.03, z0 - 7.2); platte(innenW, breit, 0.05, 14, gx, H1 - 0.07, z0 - 7);
+  // Obergeschoss: zurueckgesetzte Glasfront, Balkon mit Glasgelaender, Innenraum mit Licht
+  const zg = z0 - 2.4, H2 = 8.2; platte(holzdeck, breit, 0.05, 2.5, gx, H1 + 0.48, z0 - 1.2); platte(glasM, breit - 0.8, 3.3, 0.06, gx, 6.55, zg); platte(grauP, breit - 0.8, 0.05, 11, gx, H1 + 0.5, zg - 5.6); platte(weissP, breit - 0.8, 0.05, 11, gx, H2 - 0.12, zg - 5.6); platte(grauP, breit - 0.8, 3.3, 0.1, gx, 6.5, zg - 6);
+  for (let i = 0; i <= 66; i++) platte(blech, i % 4 ? 0.05 : 0.12, 3.3, i % 4 ? 0.1 : 0.2, gx - 82.5 + i * 2.5, 6.55, zg + 0.05); platte(blech, breit, 0.1, 0.16, gx, 5.95, zg + 0.05); platte(blech, breit, 0.14, 0.2, gx, H2 - 0.05, zg + 0.05);
+  for (let i = 0; i < 16; i++) { platte(warmM, 5, 0.03, 0.25, gx - 77 + i * 10.3, H2 - 0.17, zg - 2.4); platte(grauP, 2.4, 0.75, 0.9, gx - 77 + i * 10.3, H1 + 0.9, zg - 2.6); }
+  platte(klar, breit - 0.6, 0.95, 0.03, gx, H1 + 1.0, z0 + 0.12); platte(blech, breit - 0.4, 0.05, 0.08, gx, H1 + 1.5, z0 + 0.12); for (let i = 0; i <= 83; i++) platte(blech, 0.04, 1.05, 0.05, gx - 82.6 + i * 1.99, H1 + 0.97, z0 + 0.16);
+  // Dach mit weitem Ueberstand, Untersicht aus Holz, Lichtlinie an der Kante; darueber Terrasse
+  platte(weissP, breit + 3, 0.34, 17.6, gx, H2 + 0.3, z0 - 5.6); platte(holzdeck, breit + 2.6, 0.03, 5.2, gx, H2 + 0.11, z0 + 0.4); platte(ledM, breit + 2, 0.05, 0.08, gx, H2 + 0.1, z0 + 2.9); platte(grauP, breit + 3, 0.12, 0.1, gx, H2 + 0.52, z0 + 3.12);
+  for (let i = 0; i < 28; i++) platte(warmM, 0.3, 0.02, 0.3, gx - 80 + i * 5.93, H2 + 0.085, z0 - 0.6);
+  platte(holzdeck, 100, 0.05, 11, gx - 20, H2 + 0.5, z0 - 6); platte(klar, 100, 1.0, 0.03, gx - 20, H2 + 1.02, z0 - 0.4); platte(blech, 100, 0.05, 0.07, gx - 20, H2 + 1.55, z0 - 0.4); for (let i = 0; i <= 50; i++) platte(blech, 0.04, 1.1, 0.05, gx - 70 + i * 2, H2 + 1, z0 - 0.4);
+  const D = bau(); for (let i = 0; i < 9; i++) { const x = gx - 62 + i * 11; D.zylY('blech', 0.03, 2.5, x, H2 + 1.7, z0 - 4.4, 10); D.add(i % 2 ? 'rot' : 'weiss', new THREE.ConeGeometry(1.75, 0.6, 8, 1, true), x, H2 + 3, z0 - 4.4); D.zylY('weiss', 0.42, 0.05, x, H2 + 1.55, z0 - 4.4, 20); D.zylY('stahl', 0.25, 0.04, x, H2 + 0.55, z0 - 4.4, 16); }
+  // Technik auf dem Dach: Klimageraete, Schuesseln, Masten
+  for (let i = 0; i < 5; i++) { const x = gx + 38 + i * 9; platte(blech, 3.4, 1.5, 2.2, x, H2 + 1.25, z0 - 8); for (const d of [-0.85, 0.85]) { D.zylY('dunkel', 0.62, 0.12, x + d, H2 + 2.05, z0 - 8, 24); D.zylY('schwarz', 0.16, 0.15, x + d, H2 + 2.07, z0 - 8, 12); } for (let q = 0; q < 7; q++) platte(grauP, 3.1, 0.05, 0.02, x, H2 + 0.75 + q * 0.16, z0 - 6.89); }
+  for (const [x, r] of [[gx + 34, 1.1], [gx + 74, 0.8], [gx - 78, 0.9]]) { D.zylY('stahl', 0.06, 1.6, x, H2 + 1.2, z0 - 9, 10); D.add('weiss', new THREE.SphereGeometry(r, 24, 8, 0, 7, 0, 0.75).scale(1, 0.55, 1).rotateX(-0.9), x, H2 + 2.4, z0 - 9); }
+  // Endwaende: Tor, Treppe, grosse Aufschrift
+  const [wc, wk] = leinwand(1024, 512); wk.fillStyle = '#12161b'; wk.fillRect(0, 0, 1024, 512); wk.fillStyle = '#c5151f'; wk.beginPath(); wk.moveTo(0, 512); wk.lineTo(300, 0); wk.lineTo(390, 0); wk.lineTo(90, 512); wk.fill(); wk.fillStyle = '#fff'; wk.font = `italic 800 190px ${S}`; wk.textBaseline = 'middle'; wk.fillText(Staedte.wahl.name.toUpperCase(), 330, 200, 660); wk.font = `600 78px ${S}`; wk.fillStyle = '#c9ced3'; wk.fillText('PADDOCK · BOXENGASSE', 330, 350, 640);
+  for (const v of [-1, 1]) { bild(wc, 9.6, 4.8, gx + v * (breit / 2 + 0.33), 5.2, z0 - 6.4, v * Math.PI / 2); platte(grauP, 0.06, 2.3, 1.1, gx + v * (breit / 2 + 0.32), 1.15, z0 - 1.8); platte(warmM, 0.08, 0.1, 0.5, gx + v * (breit / 2 + 0.34), 2.6, z0 - 1.8); }
+
+  // ---------- Garagen ----------
+  const garagen = [], leute = [], reifenG = [], TL = Auto.TEAMS;
+  const rueckwand = t => { const [c, k] = leinwand(1024, 220), hell = t.code === 'BRA' ? '#14235c' : '#ffffff'; k.fillStyle = t.basis; k.fillRect(0, 0, 1024, 220); (t.band ?? [t.nase]).forEach((f, i) => { k.fillStyle = f; k.beginPath(); k.moveTo(700 + i * 40, 0); k.lineTo(740 + i * 40, 0); k.lineTo(640 + i * 40, 220); k.lineTo(600 + i * 40, 220); k.fill(); }); k.fillStyle = 'rgba(0,0,0,.16)'; for (let x = 0; x < 1024; x += 128) k.fillRect(x, 0, 2, 220); k.fillStyle = hell; k.textBaseline = 'middle'; k.font = `italic 800 120px ${S}`; k.fillText(t.land.toUpperCase(), 40, 88, 540); k.font = `600 40px ${S}`; k.globalAlpha = 0.85; k.fillText('RACING TEAM', 44, 172); k.globalAlpha = 1; k.font = `italic 800 190px ${S}`; k.textAlign = 'right'; k.fillText(String(t.nr ?? ''), 985, 116); return c; };
+  const blende = t => { const [c, k] = leinwand(1024, 72); k.fillStyle = t.basis; k.fillRect(0, 0, 1024, 72); (t.band ?? [t.nase]).forEach((f, i) => { k.fillStyle = f; k.fillRect(0, 62 + i * 3.4, 1024, 3.4); }); k.fillStyle = t.code === 'BRA' ? '#14235c' : '#fff'; k.textBaseline = 'middle'; k.textAlign = 'center'; k.font = `italic 800 52px ${S}`; k.fillText(t.land.toUpperCase(), 512, 34, 700); k.textAlign = 'left'; k.font = `800 40px ${S}`; k.globalAlpha = 0.75; k.fillText(String(t.nr ?? ''), 24, 34); k.textAlign = 'right'; k.fillText(String(t.nr ?? ''), 1000, 34); return c; };
+  const boxenplatz = t => { const [c, k] = leinwand(512, 256); k.fillStyle = t.basis; k.fillRect(0, 0, 512, 256); for (let i = 0; i < 1500; i++) { k.fillStyle = `rgba(0,0,0,${Math.random() * 0.12})`; k.fillRect(Math.random() * 512, Math.random() * 256, 2 + Math.random() * 20, 1.5); } k.strokeStyle = '#fff'; k.lineWidth = 7; k.strokeRect(6, 6, 500, 244); k.setLineDash([24, 18]); k.lineWidth = 4; k.beginPath(); k.moveTo(0, 128); k.lineTo(512, 128); k.stroke(); k.setLineDash([]); k.fillStyle = 'rgba(10,10,12,.75)'; for (const x of [70, 395]) for (const y of [38, 178]) k.fillRect(x, y, 66, 40); k.fillStyle = 'rgba(255,255,255,.92)'; k.save(); k.translate(258, 128); k.rotate(-Math.PI / 2); k.textAlign = 'center'; k.textBaseline = 'middle'; k.font = `italic 800 96px ${S}`; k.fillText(t.code, 0, 0, 220); k.restore(); return c; };
+  for (let i = 0; i < 8; i++) {
+    const t = TL[i], x = X0 + BOX.platz(7 - i) - 0; const h = Auto.std(t.basis, 0.4, 0.1), n2 = Auto.std(t.nase, 0.4, 0.1), B = bau();
+    // Trennwaende mit weissen Paneelen, Pfeiler, Rolltorkasten mit halb sichtbaren Lamellen
+    for (const v of [-1, 1]) { platte(innenW, 0.12, 3.6, 13.2, x + v * 9.7, 1.8, z0 - 7.2); B.add(h, new THREE.BoxGeometry(0.02, 0.9, 13), x + v * 9.62, 0.55, z0 - 7.2); B.add(n2, new THREE.BoxGeometry(0.022, 0.07, 13), x + v * 9.615, 1.04, z0 - 7.2); platte(betonM, 0.7, H1, 0.7, x + v * 9.9, H1 / 2, z0 - 0.25); }
+    B.kiste(h, 0.42, 3.4, 0.5, x, 1.7, z0 - 0.3, 0, 0.03); platte(blech, 19.2, 0.5, 0.45, x, 3.72, z0 - 0.45); for (let q = 0; q < 5; q++) platte(blech, 19, 0.085, 0.05, x, 3.42 - q * 0.1, z0 - 0.42);
+    const s = bild(blende(t), 19.6, 1.35, x, H1 + 0.02, z0 + 0.3); platte(grauP, 19.6, 1.35, 0.1, x, H1 + 0.02, z0 + 0.24); platte(ledM, 19.4, 0.04, 0.05, x, H1 - 0.7, z0 + 0.28);
+    const w = bild(rueckwand(t), 19.2, 4.1, x, 2.1, zh + 0.4, 0, { hell: 0.32 });
+    // Deckenlicht: Sechseck-Linien wie in echten Garagen
+    for (const v of [-1, 1]) { for (const zz of [-3, -7.4, -11.6]) platte(ledM, 7.2, 0.04, 0.09, x + v * 4.8, H1 - 0.14, z0 + zz); for (const xx of [1.2, 8.4]) platte(ledM, 0.09, 0.04, 8.6, x + v * xx, H1 - 0.14, z0 - 7.3); }
+    for (const v of [-1, 1]) {
+      // Werkzeugschraenke mit Schubladen, Arbeitsplatte, Monitore
+      for (let q = 0; q < 5; q++) { const zz = z0 - 3.4 - q * 1.55; B.kiste(h, 0.72, 0.92, 1.48, x + v * 9.18, 0.56, zz, 0, 0.03); for (let y = 0; y < 5; y++) { B.kiste('schwarz', 0.015, 0.012, 1.38, x + v * 8.815, 0.24 + y * 0.165, zz, 0, 0); B.kiste('alu', 0.03, 0.018, 0.9, x + v * 8.81, 0.33 + y * 0.165, zz, 0, 0); } B.kiste('riffel', 0.76, 0.04, 1.52, x + v * 9.18, 1.04, zz, 0, 0.01); for (const a of [-0.5, 0.5]) B.zylY('schwarz', 0.06, 0.09, x + v * 8.95, 0.05, zz + a, 10); if (q % 2 === 0) { monitor(B, 0.86, x + v * 9.5, 1.62, zz, -v * Math.PI / 2, (q + i) % 4); B.kiste('schwarz', 0.3, 0.02, 0.45, x + v * 9.0, 1.075, zz, 0, 0.005); } else { B.kiste('rot', 0.35, 0.22, 0.5, x + v * 9.2, 1.17, zz - 0.3, 0, 0.03); B.zylY('gelb', 0.06, 0.24, x + v * 9.1, 1.18, zz + 0.3, 14); B.zylY('blau', 0.045, 0.2, x + v * 9.25, 1.16, zz + 0.48, 14); } }
+      // Reifenstapel mit Heizdecken und Karre
+      for (let r = 0; r < 3; r++) for (let y = 0; y < 3; y++) reifenG.push([x + v * (3.6 + r * 0.82), 0.3 + y * 0.375, z0 - 12.2, (i + r) % 3]); B.kiste('stahl', 2.6, 0.05, 0.8, x + v * 4.42, 0.11, z0 - 12.2, 0, 0.01);
+      for (let y = 0; y < 3; y++) B.zylY(h, 0.378, 0.3, x + v * 6.2, 0.3 + y * 0.375, z0 - 12.2, 24);
+      // Ausleger ueber dem Boxenplatz mit Schlaeuchen, Schlagschraubern und Lampen
+      const a = x + v * 4.1; B.kiste(h, 0.16, 0.22, 5.4, a, 3.35, z0 + 2.9, 0, 0.03); B.kiste('stahl', 0.1, 0.1, 5.2, a, 3.55, z0 + 2.8, 0, 0.01); for (let q = 0; q < 6; q++) B.rohr('stahl', [[a, 3.42, z0 + 0.4 + q * 0.9], [a, 3.54, z0 + 0.85 + q * 0.9]], 0.018, 6); for (const zz of [1.9, 4.9]) { B.rohr('orange', [[a, 3.25, z0 + zz], [a + v * 0.12, 2.6, z0 + zz + 0.1], [a - v * 0.08, 2.1, z0 + zz], [a, 1.85, z0 + zz + 0.05]], 0.014, 7); B.zylZ('dunkel', 0.05, 0.22, a, 1.8, z0 + zz, 14); B.kiste('rot', 0.05, 0.16, 0.05, a, 1.7, z0 + zz - 0.06, 0.1, 0.01); } platte(ledM, 0.1, 0.03, 4.6, a, 3.23, z0 + 2.9);
+    }
+    // Bruecke mit Monitoren in der Mitte, Buehne mit Motorhaubenhalter, Trennwand mit Logo
+    B.kiste('dunkel', 0.12, 0.12, 7, x, 3.6, z0 - 6.6, 0, 0.01); for (const v of [-1, 1]) { monitor(B, 1.1, x + v * 0.35, 3.05, z0 - 3.2, v > 0 ? 0.35 : -0.35, (i + (v > 0 ? 1 : 2)) % 4, 0.12); B.zylY('stahl', 0.02, 0.5, x + v * 0.35, 3.45, z0 - 3.25, 8); }
+    for (const v of [-1, 1]) { B.kiste('stahl', 0.06, 0.62, 0.06, x + v * 4.8 - 0.5, 0.35, z0 - 5.4, 0, 0.01); B.kiste('stahl', 0.06, 0.62, 0.06, x + v * 4.8 + 0.5, 0.35, z0 - 5.4, 0, 0.01); B.kiste('gelb', 1.3, 0.06, 0.2, x + v * 4.8, 0.68, z0 - 5.4, 0, 0.02); }
+    // Ampel am Boxenplatz
+    B.kiste('schwarz', 0.5, 0.2, 0.12, x + 0.0, 3.2, z0 + 1.2, 0, 0.03); B.kiste('stahl', 0.06, 0.06, 1.3, x, 3.33, z0 + 0.7, 0, 0.01); const am = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.13, 0.02), new THREE.MeshBasicMaterial({ color: '#30080a' })); am.position.set(x, 3.2, z0 + 1.27); G.add(am);
+    // Feuerloescher, Schild mit Garagennummer
+    for (const v of [-1, 1]) { B.zylY('rot', 0.085, 0.5, x + v * 9.25, 0.35, z0 - 0.9, 14); B.zylY('schwarz', 0.03, 0.1, x + v * 9.25, 0.65, z0 - 0.9, 8); }
+    B.fertig(G);
+    const f = bild(boxenplatz(t), 6.2, 2.9, x, 0.07, -BOX.halt); f.rotation.set(-Math.PI / 2, 0, 0); f.material.polygonOffset = true; f.material.polygonOffsetFactor = f.material.polygonOffsetUnits = -5; garagen.push({ h, n2, s, w, f, am, t });
+    for (let q = 0; q < 6; q++) { const v = q % 2 ? 1 : -1; leute.push([x + v * (1.6 + q * 1.05 + Math.random() * 0.5), 0.07, z0 - 1.6 - Math.random() * 6 * (q > 1 ? 1 : 0), (Math.random() - 0.5) * 1.6, i, 1]); }
+  }
+  // Reifen als Instanzen, drei Mischungen
+  { const prof = [[0.17, -0.17], [0.24, -0.18], [0.345, -0.165], [0.36, -0.13], [0.36, 0.13], [0.345, 0.165], [0.24, 0.18], [0.17, 0.17]].map(p => new THREE.Vector2(...p)), g = new THREE.LatheGeometry(prof, 26), ring = new THREE.RingGeometry(0.275, 0.3, 28).rotateX(-Math.PI / 2).translate(0, 0.186, 0), felge = new THREE.CylinderGeometry(0.2, 0.2, 0.28, 20), Mx = new THREE.Matrix4();
+    for (const [geo, m, farb] of [[g, Auto.std('#131315', 0.85, 0, F2)], [felge, Auto.std('#2b2d31', 0.4, 0.7)], [ring, new THREE.MeshStandardMaterial({ roughness: 0.7, side: THREE.DoubleSide }), 1]]) { const o = new THREE.InstancedMesh(geo, m, reifenG.length); reifenG.forEach((q, i) => { o.setMatrixAt(i, Mx.makeTranslation(q[0], q[1], q[2])); if (farb) o.setColorAt(i, new THREE.Color(['#d3202a', '#e6b800', '#e8e8e8'][q[3]]).convertSRGBToLinear()); }); o.frustumCulled = false; o.receiveShadow = true; G.add(o); } }
+
+  // ---------- Rennleitung: Turm am Ende ----------
+  { const x = gx + breit / 2 + 6.2, B = bau(), z = z0 - 5.5; platte(betonM, 9.6, 12.6, 11, x, 6.3, z); for (let e = 0; e < 3; e++) for (let q = 0; q < 4; q++) { platte(glasM, 1.7, 2.2, 0.1, x - 3.3 + q * 2.2, 2.1 + e * 3.7, z + 5.52); platte(blech, 1.84, 0.08, 0.2, x - 3.3 + q * 2.2, 0.96 + e * 3.7, z + 5.56); platte(glasM, 0.1, 2.2, 1.7, x + 4.82, 2.1 + e * 3.7, z - 3.3 + q * 2.2); }
+    platte(grauP, 12, 0.4, 13.4, x, 12.7, z + 0.6); platte(glasM, 11.4, 2.6, 12.8, x, 14.2, z + 0.6); for (let q = 0; q <= 6; q++) { platte(blech, 0.1, 2.6, 0.14, x - 5.7 + q * 1.9, 14.2, z + 7.03); platte(blech, 0.14, 2.6, 0.1, x + 5.72, 14.2, z - 5.8 + q * 2.13); platte(blech, 0.14, 2.6, 0.1, x - 5.72, 14.2, z - 5.8 + q * 2.13); } platte(weissP, 12.8, 0.4, 14.2, x, 15.7, z + 0.6); platte(ledM, 12.4, 0.05, 0.08, x, 15.5, z + 7.66);
+    const [c, k] = leinwand(1024, 128); k.fillStyle = '#0f1418'; k.fillRect(0, 0, 1024, 128); k.fillStyle = '#fff'; k.font = `italic 800 92px ${S}`; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillText('RACE CONTROL', 512, 68); bild(c, 9.4, 1.18, x, 12.72, z + 7.36);
+    for (const [a, l] of [[-3, 7], [0, 10], [3, 5.5]]) { B.zylY('stahl', 0.07, l, x + a, 15.9 + l / 2, z - 2, 10, 0.03); for (let q = 1; q < 4; q++) B.zylX('stahl', 0.018, 1.2, x + a, 15.9 + l * (0.5 + q * 0.13), z - 2, 6); } B.kugel('weiss', 0.8, x + 3.8, 16.6, z + 3); B.kugel('weiss', 0.55, x - 4, 16.4, z + 2);
+    B.fertig(G); G.updateMatrix(); }
+
+  // ---------- Kommandostaende an der Boxenmauer ----------
+  const staende = []; { const zi = -BOX.insel; platte(betonM, BOX.inselB - BOX.inselA, 1.15, 0.6, 2 * gx - (X0 + (BOX.inselA + BOX.inselB) / 2), 0.55, zi, 3);
+    const xa = 2 * gx - (X0 + BOX.inselB), xe = 2 * gx - (X0 + BOX.inselA), B0 = bau(); for (let x = xa + 1.5; x < xe; x += 3) B0.zylY('stahl', 0.025, 1.5, x, 1.85, zi, 8); for (const y of [1.5, 2.05, 2.58]) B0.zylX('stahl', 0.014, xe - xa - 2, (xa + xe) / 2, y, zi, 6); B0.fertig(G);
+    for (let i = 0; i < 8; i++) { const t = TL[i], x = X0 + BOX.platz(7 - i), h = Auto.std(t.basis, 0.35, 0.1), B = bau(), zz = zi - 1.0;
+      B.kiste('riffel', 4.6, 0.08, 1.5, x, 0.32, zz, 0, 0.01); for (const a of [-2.1, 0, 2.1]) B.kiste('dunkel', 0.08, 0.3, 1.3, x + a, 0.15, zz, 0, 0.01); B.kiste(h, 4.6, 0.5, 0.05, x, 0.42, zz - 0.76, 0, 0.01);
+      B.kiste('weiss', 4.4, 0.06, 0.62, x, 1.24, zi - 0.28, 0, 0.02); for (let q = 0; q < 5; q++) { monitor(B, 0.76, x - 1.68 + q * 0.84, 1.68, zi - 0.02, Math.PI, (q + i) % 4, 0.1); monitor(B, 0.76, x - 1.68 + q * 0.84, 2.18, zi + 0.04, Math.PI, (q + i + 1) % 4, 0.16); } B.kiste(h, 4.5, 1.05, 0.05, x, 1.95, zi + 0.12, 0, 0.02);
+      B.kiste(h, 4.9, 0.1, 2.1, x, 2.78, zi - 0.72, 0, 0.05); B.kiste('weiss', 4.92, 0.16, 0.04, x, 2.76, zi + 0.35, 0, 0.01); for (const a of [-2.3, 2.3]) { B.kiste('dunkel', 0.09, 2.2, 0.09, x + a, 1.7, zi + 0.05, 0, 0.01); B.rohr('dunkel', [[x + a, 2.7, zi - 1.6], [x + a, 1.2, zi - 1.75], [x + a, 0.36, zi - 1.7]], 0.025, 8); } for (const a of [-1.8, 1.4]) B.zylY('schwarz', 0.012, 1.3, x + a, 3.45, zi - 0.4, 6);
+      for (let q = 0; q < 4; q++) { const xx = x - 1.5 + q; B.zylY('stahl', 0.035, 0.5, xx, 0.58, zz - 0.12, 10); B.kiste('leder', 0.42, 0.08, 0.4, xx, 0.84, zz - 0.12, 0, 0.03); B.kiste('leder', 0.42, 0.34, 0.06, xx, 1.12, zz - 0.36, 0, 0.03); leute.push([xx, 0.4, zz - 0.16, 0, i, 0]); } B.fertig(G); staende.push(h); }
+  }
+  // Leute auf der Terrasse und am Balkon jubeln beim Zieldurchgang mit
+  for (let i = 0; i < 74; i++) leute.push(i < 46 ? [gx - 69 + i * 2.1 + Math.random(), H2 + 0.53, z0 - 0.95 - Math.random() * 1.1, (Math.random() - 0.5), -1, 1] : [gx - 80 + (i - 46) * 5.7 + Math.random() * 2, H1 + 0.51, z0 - 0.6 - Math.random() * 0.5, (Math.random() - 0.5) * 0.8, -1, 1]);
+  leere(); { const g = Auto.vereine(monis), u = new Float32Array(monis.reduce((s, q) => s + q.attributes.uv.array.length, 0)); let i = 0; for (const q of monis) { u.set(q.attributes.uv.array, i); i += q.attributes.uv.array.length; } g.setAttribute('uv', new THREE.BufferAttribute(u, 2)); G.add(new THREE.Mesh(g, schirm)); } D.fertig(G);
+  const bunt = ['#b3221d', '#e2e2dc', '#1d3f78', '#24282c', '#caa02a', '#8f959a', '#d8c9b0', '#ffffff'], teamLeute = Welt.menschen(leute.map(q => ({ x: q[0], y: q[1], z: q[2], th: Math.PI + q[3], farbe: q[4] < 0 ? bunt[(Math.random() * 8) | 0] : TL[q[4]].basis, steht: q[5], feiert: q[4] < 0 })), G);
+
+  // ---------- Anzeigeturm mit den Positionen ----------
+  const turm = (() => { const [c, k] = leinwand(256, 1024), tex = bildTex(c), [x, z, th] = ort(BOX.inselB + 32, 17.3), g = new THREE.Group(), B = bau(); g.position.set(x, 0, z); g.rotation.y = -th; B.kiste('dunkel', 1.0, 0.4, 3.6, 0, 0.2, 0, 0, 0.03); B.kiste('schwarz', 0.6, 12.4, 3.2, 0, 7.6, 0, 0, 0.05); for (const a of [-1.2, 1.2]) B.kiste('stahl', 0.3, 1.8, 0.3, 0, 0.9, a, 0, 0.02); B.kiste('rot', 0.7, 0.3, 3.3, 0, 13.95, 0, 0, 0.03); B.fertig(g); const m = new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(1.2, 1.2, 1.2) }); for (const v of [-1, 1]) { const q = new THREE.Mesh(new THREE.PlaneGeometry(3, 12), m); q.position.set(v * 0.32, 7.65, 0); q.rotation.y = v * Math.PI / 2; g.add(q); } Welt.szene.add(g);
+    const male = (l, runde, von) => { k.fillStyle = '#020304'; k.fillRect(0, 0, 256, 1024); k.fillStyle = '#c4141e'; k.fillRect(0, 0, 256, 92); k.fillStyle = '#fff'; k.textBaseline = 'middle'; k.textAlign = 'center'; k.font = `italic 800 60px ${S}`; k.fillText(runde ? `${runde}/${von}` : 'BERGRING', 128, 50, 240); l.slice(0, 8).forEach((f, i) => { const y = 104 + i * 115; k.fillStyle = '#0c1014'; k.fillRect(6, y, 244, 106); k.fillStyle = f.farbe; k.fillRect(6, y, 16, 106); k.fillStyle = '#ffc414'; k.textAlign = 'left'; k.font = `800 78px ${S}`; k.fillText(String(i + 1), 34, y + 58); k.fillStyle = f.aus ? '#777' : '#fff'; k.font = `800 74px ${S}`; k.fillText(f.code, 98, y + 58, 146); }); tex.needsUpdate = true; }; male([], 0, 0); return { male, g }; })();
+  let uhr2 = 0, alt = '';
+  function schritt(dt, feld, liste, runde, von) {
+    uhr2 += dt; if (uhr2 > 0.7) { uhr2 = 0; const s = runde + liste.map(f => f.team.code + (f.raus || f.c.schaden.total ? 'x' : '')).join(); if (s !== alt) { alt = s; turm.male(liste.map(f => ({ code: f.team.code, farbe: f.team.basis, aus: f.raus || f.c.schaden.total })), runde, von); } }
+    for (const g of garagen) { const f = feld.find(f => f.box && f.team.code === g.t.code), B = f?.box; g.am.material.color.set(!B ? '#30080a' : B.phase === 'raus' ? '#1eff4a' : '#ff1c10'); }
+  }
+  // Garage auf eine andere Nation umlackieren
+  Welt.garage = (i, t) => { const g = garagen[i]; if (!g || g.t === t) return; g.t = t; for (const [o, m] of [[g.s, blende], [g.w, rueckwand], [g.f, boxenplatz]]) { o.material.map.dispose(); o.material.map = bildTex(m(t)); if (o.material.emissiveMap) o.material.emissiveMap = o.material.map; } const f = new THREE.Color(t.basis).convertSRGBToLinear(); g.h.color.copy(f); staende[i].color.copy(f); g.n2.color.copy(new THREE.Color(t.nase ?? t.basis).convertSRGBToLinear()); leute.forEach((q, k) => { if (q[4] === i) teamLeute.farbe(k, t.basis); }); };
+  return { schritt, G, garagen };
 })();
 </script>
 <script>
@@ -4444,7 +4551,7 @@ const Spiel = (() => {
       rest += dt; while (rest >= TAKT) { takt(TAKT); rest -= TAKT; }
       for (const f of feld) if (!f.raus) { ereignisse(f, dt); brand(f, dt); Auto.stelle(f.a, f.c, dt, !!f.schlepp || f.hoch > 0.02); if (f.schlepp) Einsatz.richteAuto(f); else if (f.hoch > 0) f.a.g.position.y += f.hoch; Signale.schritt(f, uhr); if (Wetter.w().nass < 0.5 && !Wetter.w().schnee) Welt.spuren(f); }
       Lenkrad.kraft(ich.c, z.modus === 'rennen' && Einsatz.ich.art === 'auto' && imFeld(), dt, z.stoss); z.stoss = (z.stoss ?? 0) * Math.exp(-dt * 12);
-      Box.schritt(feld, dt, uhr); maus.links = maus.druck && maus.fest; Einsatz.ich.mausAktiv = maus.fest; Einsatz.setzeEingabe(Einsatz.ich.art === 'auto' ? LEER : eingabe(), t => tasten.has(t) || !!finger[t], maus); Einsatz.schritt(z.modus === 'rennen' || z.modus === 'titel' ? dt : 0, uhr, kamera.position); maus.x = maus.y = maus.rad = 0; if (netz ? netz.mitCrew : z.art === 'rettung') rettungsLage(dt); Posten.schritt(z.modus === 'rennen' || z.modus === 'titel' ? dt : 0, uhr, kamera.position, feld, z.modus === 'rennen'); Effekte.schritt(dt); zeigeGeist(); stelleKamera(dt, uhr); Wetter.schritt(dt, kamera, ton.donner); Effekte.bildhoehe(hoehe * schaerfe / (2 * Math.tan(kamera.fov * Math.PI / 360)));
+      Box.schritt(feld, dt, uhr); maus.links = maus.druck && maus.fest; Einsatz.ich.mausAktiv = maus.fest; Einsatz.setzeEingabe(Einsatz.ich.art === 'auto' ? LEER : eingabe(), t => tasten.has(t) || !!finger[t], maus); Einsatz.schritt(z.modus === 'rennen' || z.modus === 'titel' ? dt : 0, uhr, kamera.position); maus.x = maus.y = maus.rad = 0; if (netz ? netz.mitCrew : z.art === 'rettung') rettungsLage(dt); Boxenhaus.schritt(dt, feld, rangliste(), z.modus === 'rennen' && z.art === 'rennen' ? Math.min(RUNDEN, Math.max(1, ...feld.map(f => f.runde))) : 0, RUNDEN); Posten.schritt(z.modus === 'rennen' || z.modus === 'titel' ? dt : 0, uhr, kamera.position, feld, z.modus === 'rennen'); Effekte.schritt(dt); zeigeGeist(); stelleKamera(dt, uhr); Wetter.schritt(dt, kamera, ton.donner); Effekte.bildhoehe(hoehe * schaerfe / (2 * Math.tan(kamera.fov * Math.PI / 360)));
     }
     klang(dt); anzeige(dt); bild.render(Welt.szene, kamera);
   }
