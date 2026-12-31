@@ -1844,12 +1844,12 @@ const Welt = (() => {
         uniform vec4 beulen[8];uniform vec2 beulR[8];varying float vBeul;varying vec3 vBort;
         float bh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
         vec3 beule(vec3 w,out vec3 kipp){vec3 d=vec3(0.);kipp=vec3(0.);vBeul=0.;for(int i=0;i<8;i++){if(beulen[i].z<=0.)continue;vec2 e=w.xz-beulen[i].xy;float q=dot(e,e)/(beulen[i].w*beulen[i].w),f=exp(-q);if(f<.01)continue;
-          float a=beulen[i].z*f*(.75+.5*bh(floor(w.xz*.7)+float(i)));d+=vec3(beulR[i].x*a,-a*.3,beulR[i].y*a);vec2 t=-2.*e/(beulen[i].w*beulen[i].w)*a;kipp+=vec3(t.x,0.,t.y)*dot(beulR[i],beulR[i]);vBeul=max(vBeul,f*min(1.,beulen[i].z*2.4));}return d;}`)
+          float a=beulen[i].z*f*(.9+.2*bh(floor(w.xz*.7)+float(i)));d+=vec3(beulR[i].x*a,-a*.3,beulR[i].y*a);vec2 t=-2.*e/(beulen[i].w*beulen[i].w)*a;kipp+=vec3(t.x,0.,t.y)*dot(beulR[i],beulR[i]);vBeul=max(vBeul,f*min(1.,beulen[i].z*2.4));}return d;}`)
         .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
         #ifdef USE_INSTANCING
           vec3 bw=instanceMatrix[3].xyz,bk,bd=beule(bw,bk);bd=bd*mat3(instanceMatrix);
         #else
-          vec3 bw=position,bk,bd=beule(bw,bk);{float nd=0.;for(int i=0;i<8;i++)if(beulen[i].z>0.){vec2 e=bw.xz-beulen[i].xy;if(dot(e,e)<9.*beulen[i].w*beulen[i].w)nd=dot(objectNormal.xz,beulR[i]);}objectNormal=normalize(objectNormal-bk*nd*1.6);}
+          vec3 bw=position,bk,bd=beule(bw,bk);{float nd=0.;for(int i=0;i<8;i++)if(beulen[i].z>0.){vec2 e=bw.xz-beulen[i].xy;if(dot(e,e)<9.*beulen[i].w*beulen[i].w)nd=dot(objectNormal.xz,beulR[i]);}objectNormal=normalize(objectNormal-bk*nd*1.1);}
         #endif
         vBort=bw;`)
         .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed+=bd;');
@@ -2255,7 +2255,9 @@ const Effekte = (() => {
       fragmentShader: funken
         ? 'varying vec4 f;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(f.rgb,f.a*smoothstep(.5,.05,d));}'.replace('varying vec4 f;void main(){float d=length(gl_PointCoord-.5);', funken === 'feuer' ? `varying vec4 f;varying float n;
            float h(vec2 p){return fract(sin(dot(p,vec2(12.98,78.2)))*43758.5);}float r(vec2 p){vec2 i=floor(p),q=fract(p);q=q*q*(3.-2.*q);return mix(mix(h(i),h(i+vec2(1,0)),q.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),q.x),q.y);}
-           void main(){vec2 p=gl_PointCoord;float w=r(vec2(p.x*5.,p.y*3.)+f.a*9.+n*40.)*.65+r(p*11.+n*70.)*.35;float d=length((p-vec2(.5,.56))*vec2(1.35,1.))+(w-.5)*.55;` : 'varying vec4 f;void main(){float d=length(gl_PointCoord-.5);')
+           void main(){vec2 p=gl_PointCoord;float z=1.-p.y,w=r(vec2(p.x*6.,p.y*2.2+f.a*7.)+n*40.)*.6+r(vec2(p.x*13.,p.y*6.+f.a*16.)+n*70.)*.4;                 // Zungen: unten breit, oben spitz und verwirbelt
+           p.x+=(r(vec2(p.y*3.+f.a*6.,n*50.))-.5)*.34*z;float br=mix(1.25,2.7,z*z);float d=length((p-vec2(.5,.62))*vec2(br,.95))+(w-.5)*.62;float k=smoothstep(.34,.02,d);
+           gl_FragColor=vec4(vec3(1.75,.30+.95*k*k,.03+.42*k*k*k)*(f.r*.55),f.a*smoothstep(.47,.2,d));return;` : 'varying vec4 f;void main(){float d=length(gl_PointCoord-.5);')
         : `varying vec4 f;varying vec2 bo;varying float n;varying vec2 w;varying vec2 so;
            float h(vec2 p){return fract(sin(dot(p,vec2(12.98,78.2)))*43758.5);}
            float r(vec2 p){vec2 i=floor(p),q=fract(p);q=q*q*(3.-2.*q);return mix(mix(h(i),h(i+vec2(1,0)),q.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),q.x),q.y);}
@@ -2302,7 +2304,7 @@ const Effekte = (() => {
 
   // Offene Flammen, w = Staerke 0..1
   function feuer(x, y, zz, w, breit = 1) {
-    flammen.neu({ x: x + z(1.5 * breit), y: y + 0.1 + Math.random() * 0.3, z: zz + z(1.1 * breit), vx: z(0.7), vy: 1.4 + Math.random() * 2.2 * w, vz: z(0.7), a: 0.42, g0: 0.7 + 0.8 * w, g1: 0.25, dauer: 0.35 + Math.random() * 0.55 * (0.5 + w) });
+    flammen.neu({ x: x + z(1.5 * breit), y: y + 0.1 + Math.random() * 0.3, z: zz + z(1.1 * breit), vx: z(0.7), vy: 1.4 + Math.random() * 2.2 * w, vz: z(0.7), a: 0.5, g0: 0.8 + 0.9 * w, g1: 0.35, dauer: 0.35 + Math.random() * 0.55 * (0.5 + w) });
     if (Math.random() < 0.12) blitze.neu({ x, y: y + 0.6, z: zz, vx: z(2), vy: 3 + Math.random() * 3, vz: z(2), f: [1, 0.55, 0.15], a: 1, g0: 0.05, g1: 0.02, dauer: 0.9 });
     if (Math.random() < 0.05) flammen.neu({ x, y: y + 0.7, z: zz, vx: 0, vy: 0.2, vz: 0, a: 0.16 * w, g0: 6, g1: 6, dauer: 0.25 });      // Lichtschein
   }
