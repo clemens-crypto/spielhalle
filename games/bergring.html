@@ -95,6 +95,7 @@ dl div{display:flex;gap:7px}dt{font-weight:700}dd{margin:0}
 #lobby{background:var(--blau);overflow-y:auto}#lobby p{max-width:46ch}#lobby label{display:flex;gap:10px;align-items:center;font-weight:700}
 #lobby input{font:inherit;min-height:44px;width:180px;padding:8px 12px;border:0;background:#fff;color:var(--tinte)}#lobby button:disabled{opacity:.45;cursor:default}
 #codeWahl{display:grid;gap:12px;justify-items:center}#codeWahl div{display:flex;gap:8px}#lobby #codeFeld{width:110px;text-transform:uppercase}#beitreten{width:142px!important}#code{display:block;font-size:54px;line-height:1.1;letter-spacing:.12em;user-select:text;-webkit-user-select:text}
+#rolle{border:0;margin:0;padding:0;display:flex!important;flex-wrap:wrap;justify-content:center;gap:4px;max-width:94vw}#rolle legend{padding:0;margin:0 auto 4px}#rolle label{flex:0 0 auto;width:auto}#rolle span{width:auto;display:block;padding:10px 14px;white-space:nowrap}
 #spieler{list-style:none;margin:0;padding:0;width:min(420px,90vw);display:grid;gap:3px}
 #spieler li{display:flex;align-items:center;gap:12px;background:#26345f;padding:6px 12px;text-align:left}#spieler b{margin-left:auto}#spieler .ja{color:#5fe08d}
 #rang span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -160,6 +161,7 @@ dl div{display:flex;gap:7px}dt{font-weight:700}dd{margin:0}
   <p id="lobbyText" role="status"></p>
   <ol id="spieler"></ol>
   <label>Dein Name <input id="spielerName" maxlength="14" autocomplete="off"></label>
+  <fieldset id="rolle"><legend>Deine Aufgabe</legend><label><input type="radio" name="rolle" value="fahrer" checked><span>Rennfahrer</span></label><label><input type="radio" name="rolle" value="feuer"><span>Feuerwehr</span></label><label><input type="radio" name="rolle" value="rtw"><span>Rettungswagen</span></label><label><input type="radio" name="rolle" value="lkw"><span>Abschleppwagen</span></label><label><input type="radio" name="rolle" value="sc"><span>Safety Car</span></label></fieldset>
   <div id="codeWahl" hidden><button id="hosten" class="haupt">Hosten</button><div><input id="codeFeld" maxlength="5" placeholder="Code" aria-label="Spielercode" autocomplete="off" autocapitalize="characters"><button id="beitreten">Beitreten</button></div></div>
   <p id="codeZeile" hidden>Spielercode <b id="code"></b></p>
   <button id="bereit" class="haupt">Ich bin bereit</button><button id="lobbyZu">Zurück</button>
@@ -3062,7 +3064,7 @@ const Mehr = (() => {
     const id = ichId();
     for (const p of leute()) {
       const s = p.m.start; if (!s || typeof s.id !== 'string' || gesehen.has(s.id) || !Array.isArray(s.plan) || s.plan.length > 8 || !s.plan.includes(id) || !s.plan.includes(p.id)) continue;
-      return { id: s.id, plan: [...new Set(s.plan.map(String))], los: zahl(s.los, 5, 7, 6), wetter: Object.hasOwn(Wetter.ARTEN, String(s.wetter)) ? String(s.wetter) : 'sonne' };
+      return { id: s.id, plan: [...new Set(s.plan.map(String))], wirt: p.id, ki: (Array.isArray(s.ki) ? s.ki : []).slice(0, 7).map(String).filter(c => Nationen.finde(c)), rolle: s.rolle && typeof s.rolle === 'object' ? s.rolle : {}, los: zahl(s.los, 5, 7, 6), wetter: Object.hasOwn(Wetter.ARTEN, String(s.wetter)) ? String(s.wetter) : 'sonne' };
     }
     return null;
   }
@@ -3091,9 +3093,9 @@ g: [f.licht, f.hupe, f.blinkt || 0].map(Number), u: [kurz(f.feuer ?? 0), f.verle
     Object.assign(D, { raeder: neu.slice(0, 4), front: neu[4], heck: neu[5], total, struktur: zahl(m.k, 0, 1, 1) });
     if (Array.isArray(m.box) && ['fahrt', 'service', 'raus'].includes(m.box[0])) f.box = Object.assign(f.box ?? {}, { phase: m.box[0], t: zahl(m.box[1], 0, 60), dauer: zahl(m.box[2], 1, 60, 5), nase: !!m.box[3], heck: !!m.box[4] }); else f.box = null;
     const g = Array.isArray(m.g) ? m.g : []; f.licht = !!g[0]; f.hupe = !!g[1]; f.blink = [-1, 0, 1, 2].includes(g[2]) ? g[2] : 0;
-    const u = Array.isArray(m.u) ? m.u : []; f.feuer = zahl(u[0], 0, 1); if (f.feuer) f.brennt = Math.max(f.brennt || 0, 1); f.hoch = zahl(u[3], 0, 9); f.verletzt = u[1] === 1; f.behandelt = Math.max(f.behandelt ?? 0, zahl(u[2], 0, 4)); if (!f.verletzt) f.behandelt = 0;
-    if (u.length > 6 && !f.aussen) Einsatz.fahrerRaus(f, true); else if (u.length < 7 && f.aussen && !f.aussen.liegtAuf) Einsatz.fahrerRein(f); if (u.length > 6 && f.aussen) f.aussen.fz = [zahl(u[4], -3000, 3000), zahl(u[5], -3000, 3000), zahl(u[6], -99, 99)];
-    if (erst || Math.hypot(n.x - c.x, n.z - c.z) > 15) Object.assign(c, { x: n.x, z: n.z, th: n.th });
+    const u = Array.isArray(m.u) ? m.u : []; f.feuer = zahl(u[0], 0, 1); if (f.feuer) f.brennt = Math.max(f.brennt || 0, 1); if (!f.schlepp) f.hoch = zahl(u[3], 0, 9); f.verletzt = u[1] === 1; f.behandelt = Math.max(f.behandelt ?? 0, zahl(u[2], 0, 4)); if (!f.verletzt) { f.behandelt = 0; }
+    if (u.length > 6 && !f.aussen) Einsatz.fahrerRaus(f, true); else if (u.length < 7 && f.aussen && !f.aussen.liegtAuf) Einsatz.fahrerRein(f); if (u.length > 6 && f.aussen) { f.aussen.fz = [zahl(u[4], -3000, 3000), zahl(u[5], -3000, 3000), zahl(u[6], -99, 99)]; if (!f.aussen.liegtAuf) { f.aussen.pose = f.verletzt ? 'benommen' : 'steh'; f.aussen.fahrt = Math.min(6, Math.hypot(f.aussen.fz[0] - f.aussen.x, f.aussen.fz[1] - f.aussen.z) * 4); } }
+    if (erst || (!f.schlepp && Math.hypot(n.x - c.x, n.z - c.z) > 15)) Object.assign(c, { x: n.x, z: n.z, th: n.th });
   }
   // Zwischen zwei Nachrichten weiterrechnen und sanft angleichen
   function schritt(f, dt) {
@@ -3300,16 +3302,17 @@ const Einsatz = (() => {
   function inDieBox(f) { f.c.schaden.total = false; f.totalSeit = null; f.feuer = 0; f.box = { phase: 'fahrt', t: 0, dauer: 0, schiebt: true }; f.c.seite = 1; f.geborgen = true; }
 
   // ---------- Loeschen ----------
-  function trifft(x, z, staerke, dt) { for (const f of feld) if (f.feuer > 0 && hyp(f.c.x - x, f.c.z - z) < 3.6) { f.feuer = Math.max(0, f.feuer - staerke * dt); f.nassUhr = 1; if (Math.random() < dt * 14) Effekte.rauch(f.c.x + zahl(-1.5, 1.5), hoehe(x, z) + 0.7, f.c.z + zahl(-1.5, 1.5), 0.6, 0.3, 'dampf', 0.8); if (!f.feuer) { f.brennt = 0; f.geloescht = true; return f; } } return null; }
+  function trifft(x, z, staerke, dt) { for (const f of feld) if (f.feuer > 0 && hyp(f.c.x - x, f.c.z - z) < 3.6) { f.feuer = Math.max(0, f.feuer - staerke * dt); f.nassUhr = 1; if (f.netz) f.wasserSumme = (f.wasserSumme ?? 0) + staerke * dt; if (Math.random() < dt * 14) Effekte.rauch(f.c.x + zahl(-1.5, 1.5), hoehe(x, z) + 0.7, f.c.z + zahl(-1.5, 1.5), 0.6, 0.3, 'dampf', 0.8); if (!f.feuer) { f.brennt = 0; f.geloescht = true; return f; } } return null; }
   // Wurfwinkel fuer einen Strahl mit Tempo v ueber Entfernung d und Hoehenunterschied h
   const wurf = (d, h, v) => { const g = 9.81, w = v ** 4 - g * (g * d * d + 2 * h * v * v); return w > 0 ? Math.atan((v * v - Math.sqrt(w)) / (g * d)) : 0.75; };
   const RICHT = V(0, 0, 0), MAUL = V(0, 0, 0);
   function strahle(pos, r, v, dt, menge, art2, wer) {           // Strahl aus einem Rohr; der Auftreffpunkt loescht
     wer.rest = (wer.rest ?? 0) + dt * menge; while (wer.rest > 1) { wer.rest--; const t = Math.random() * dt; Effekte.tropfen(pos.x + r.x * v * t, pos.y + r.y * v * t, pos.z + r.z * v * t, r.x * v, r.y * v, r.z * v, art2 === 'pulver' ? 1.6 : 0.9, art2); }
+    if (wer.fern || wer.peer) return null;                                  // Strahl eines Mitspielers: seine Seite rechnet das Loeschen
     if (art2 === 'pulver') return trifft(pos.x + r.x * 4, pos.z + r.z * 4, 0.1, dt); const h = pos.y - hoehe(pos.x, pos.z) - 0.4, vy = r.y * v, T = (vy + Math.sqrt(Math.max(0, vy * vy + 19.62 * h))) / 9.81; return trifft(pos.x + r.x * v * T, pos.z + r.z * v * T, menge > 200 ? 0.17 : 0.12, dt);
   }
   function werferZeichne(F, dt) {
-    const W = F.werfer, T = F.m.teile, z = (n, q, v) => { W[n] += klemme(W[q] - W[n], -v * dt, v * dt); }; W.zh = klemme(W.zh, 0, 1.15); W.zaus = klemme(W.zaus, 0, 1); z('a', 'za', 0.6); z('h', 'zh', 0.38); z('aus', 'zaus', 0.4);
+    const W = F.werfer, T = F.m.teile; W.fern = !!F.fern; const z = (n, q, v) => { W[n] += klemme(W[q] - W[n], -v * dt, v * dt); }; W.zh = klemme(W.zh, 0, 1.15); W.zaus = klemme(W.zaus, 0, 1); z('a', 'za', 0.6); z('h', 'zh', 0.38); z('aus', 'zaus', 0.4);
     T.wDreh.rotation.y = -W.a; T.wArm.rotation.z = W.h; T.wAus0.position.x = W.aus * WERFER.aus; T.wAus1.position.x = W.aus * WERFER.aus; T.wKopf.rotation.order = 'YZX'; T.wKopf.rotation.set(0, -W.ka, W.kh - W.h);
     if (W.an) { F.m.g.updateMatrixWorld(true); T.wMaul.getWorldPosition(MAUL); RICHT.set(1, 0, 0).transformDirection(T.wMaul.matrixWorld); const f = strahle(MAUL, RICHT, 25, dt, 260, 'wasser', W); F.wasser = 1; if (f && F.wer === 'ich') geloescht(f); } else F.wasser = 0;
   }
@@ -3408,11 +3411,12 @@ const Einsatz = (() => {
   const unfallOffen = () => feld.some(f => offen(f) || f.schlepp?.job?.stufe && /hin|haken|heben|schwenk|senken|loesen|einsteigen/.test(f.schlepp.job.stufe));
   // Rennleitung: schickt nach Unfaellen von Computergegnern selbst Hilfe. Fuer dein Auto rufst du sie (Tasten oder Knoepfe).
   function unfall(f, v) { f.unfallUhr = 0; f.unfallV = v; if (v > 25 || (v > 18 && Math.random() < 0.4)) f.verletzt = true; f.behandelt = null; f.geborgen = false; f.geloescht = false; }
+  let crewDa = false;                                       // Freunde fahren die Rettungscrew: dann ruft die Rennleitung keine KI
   function rennleitung(dt) {
     for (const f of feld) {
       if (f.raus || !f.c.schaden.total && !(f.unfallUhr != null)) continue; if (!f.c.schaden.total || f.schlepp || f.box) { if (f.box) f.unfallUhr = null; continue; } f.unfallUhr = (f.unfallUhr ?? 0) + dt; const t = f.unfallUhr, selbst = f.spieler && modus !== 'rettung';
       if (t > 2.4 && !f.aussen && !(selbst && ich.art !== 'auto') && !(selbst && !f.verletzt && f.feuer <= 0)) { fahrerRaus(f); if (selbst) melde(f.verletzt ? 'Du bist verletzt: ruf den Rettungswagen (I)' : 'Raus aus dem Auto: es brennt!', 4); }
-      if (selbst || modus === 'rettung' || f.netz) { if (selbst && f.feuer > 0 && t > 22) rufe('feuer', f); continue; }
+      if (selbst || modus === 'rettung' || crewDa || f.netz) { if (selbst && f.feuer > 0 && t > 22) rufe('feuer', f); continue; }
       if (t > 3 && f.feuer > 0) rufe('feuer', f); if (t > 4 && f.verletzt && !wagen.some(F => F.patient === f)) rufe('rtw', f); if (t > 5) rufe('lkw', f); if (t > 3.5 && Math.abs(f.c.quer) < 13 && !unterwegs('sc') && modus !== 'zeit') { const F = rufe('sc', feld.find(o => o.spieler) ?? f); if (F && F.job && !F.job.auto) { F.job.auto = true; melde('Unfall auf der Strecke: Safety Car kommt', 3.5); } }
     }
   }
@@ -3538,8 +3542,8 @@ const Einsatz = (() => {
   }
 
   // ---------- Anfang und Ende ----------
-  function start(f, m, sag) {
-    feld = f; modus = m; melde = sag; for (let i = wagen.length - 1; i >= 0; i--) { const F = wagen[i]; if (F.fern || F.extra) { weg2(F); wagen.splice(i, 1); } else { F.wer = 'ki'; F.versteckt = false; heim(F); } } for (const p of leute) { p.zeig(false); p.wer = null; p.sitzt = false; p.lieg = 0; p.y = null; p.liegtAuf = null; p.beh = false; p.fest = false; p.wohin = null; if (p.geraet) p.geraet.visible = true; }
+  function start(f, m, sag, crew = false) {
+    crewDa = crew; tragen.forEach(T => { T.g.visible = false; }); feld = f; modus = m; melde = sag; for (let i = wagen.length - 1; i >= 0; i--) { const F = wagen[i]; if (F.fern || F.extra) { weg2(F); wagen.splice(i, 1); } else { F.wer = 'ki'; F.versteckt = false; heim(F); } } for (const p of leute) { p.zeig(false); p.wer = null; p.sitzt = false; p.lieg = 0; p.y = null; p.liegtAuf = null; p.beh = false; p.fest = false; p.wohin = null; if (p.geraet) p.geraet.visible = true; }
     if (ich.trage) { ich.trage.g.visible = false; ich.trage = null; } Object.assign(ich, { art: 'auto', F: null, fig: null, arm: false, geraet: null, spritzt: false, renn: null }); for (const f2 of feld) { f2.schlepp = f2.begleit = f2.aussen = f2.mitfahrt = null; f2.hoch = 0; f2.verletzt = f2.hinterSC = false; f2.behandelt = null; f2.unfallUhr = null; f2.a.helm.visible = f2.a.fahrer.visible = true; }
     for (const t of TYPEN) hole(t); zeichne(0, 0);
   }
@@ -3551,28 +3555,46 @@ const Einsatz = (() => {
   const kurz = x => Math.round(x * 100) / 100, r4 = x => Math.round(x * 1000) / 1000;
   function packe(peerVon) {
     const aus = []; for (const F of wagen) if (F.wer !== 'fern' && F.wo === 'einsatz') { const b = F.licht, K = F.kran, W = F.werfer; aus.push([F.id, F.typ, [F.x, F.z, r4(F.th), F.v, r4(F.lenk)].map(kurz), [b.vorn, b.brems, b.rueck, b.sonder, b.such, F.hupe].map(Number).join(''), b.blink, F.sirene, K ? [K.a, K.r, K.h, K.seil].map(kurz) : W ? [W.a, W.h, W.aus, W.ka, W.kh, +W.an].map(kurz) : [kurz(F.tuer)], F.last ? [peerVon(F.last.f) ?? '', F.last.an === 'bett' ? 1 : 0, kurz(F.last.f.c.x), kurz(F.last.f.c.z), kurz(F.last.f.c.th), kurz(F.last.f.hoch)] : 0, F.leute.filter(p => p?.H.visible).map(p => [kurz(p.x), kurz(p.z), kurz(p.th), p.pose, kurz(p.v)]), F.patient ? peerVon(F.patient) ?? '' : '', F.typ === 'sc' && scAktiv() === F ? 1 : 0]); }
-    const p = ich.art === 'fuss' && modus === 'rettung' ? ich.fig : null; return { w: aus.slice(0, 6), f: p ? [p.art, kurz(p.x), kurz(p.z), kurz(p.th), p.pose, kurz(p.v), ich.spritzt ? (ich.geraet === 'schlauch' ? 1 : 2) : 0, kurz(ich.yaw), kurz(ich.nick)] : 0, h: loeschHilfe.splice(0) };
+    const p = ich.art === 'fuss' && modus === 'rettung' ? ich.fig : null, hilfe = {}, t = [];
+    for (const f of feld) if (f.netz && (f.wasserSumme > 0 || f.behandelt > 0)) hilfe[peerVon(f)] = [r4(f.wasserSumme ?? 0), f.behandelt ?? 0];
+    if (ich.trage?.g.visible) t.push([ich.trage.x, ich.trage.z, ich.trage.th, ich.trage.f ? peerVon(ich.trage.f) : '']);
+    for (const F of wagen) if (F.wer !== 'fern' && F.trage?.g.visible && F.trage !== ich.trage) t.push([F.trage.x, F.trage.z, F.trage.th, F.job?.f?.aussen?.liegtAuf === F.trage ? peerVon(F.job.f) : '']); return { w: aus.slice(0, 6), f: p ? [p.art, kurz(p.x), kurz(p.z), kurz(p.th), p.pose, kurz(p.v), ich.spritzt ? (ich.geraet === 'schlauch' ? 1 : 2) : 0, kurz(ich.yaw), kurz(ich.nick)] : 0, h: hilfe, t: t.slice(0, 3).map(q => [kurz(q[0]), kurz(q[1]), kurz(q[2]), q[3]]) };
   }
-  const loeschHilfe = [], z = (x, a, b, s = 0) => typeof x === 'number' && Number.isFinite(x) ? klemme(x, a, b) : s, POSEN = Object.keys(Leute.POSEN);
-  function empfange(peer, d, meinePeer, eigen) {
+  const tragen = new Map(), z = (x, a, b, s = 0) => typeof x === 'number' && Number.isFinite(x) ? klemme(x, a, b) : s, POSEN = Object.keys(Leute.POSEN);
+  // Mein Auto haengt nicht mehr am Kran eines Mitspielers: in der Box beginnt die Reparatur, sonst steht es wieder auf der Strasse
+  function losgelassen(f) {
+    const c = f.c; f.fernSchlepp = null; f.hoch = 0; const box = rel(c.s) > BOX.inselA && rel(c.s) < BOX.inselB + 60 && c.quer > 22; f.c = Object.assign(Physik.neu(c.s, c.quer), { x: c.x, z: c.z, th: c.th, schaden: c.schaden, schutz: 2, motorAus: c.motorAus });
+    if (box) { if (!f.verletzt) fahrerRein(f); inDieBox(f); }
+  }
+  // von(id) liefert das Auto zu einer Kennung; eigene Autos haben kein f.netz
+  function empfange(peer, d, von) {
     if (!d || typeof d !== 'object' || !Array.isArray(d.w)) return; const da = new Set();
     for (const q of d.w.slice(0, 6)) {
       if (!Array.isArray(q) || !TYPEN.includes(q[1]) || !Array.isArray(q[2])) continue; const id = peer + '|' + String(q[0]).slice(0, 12); da.add(id); let F = wagen.find(w => w.id === id); if (!F) { if (wagen.length > 14) continue; F = neu(q[1]); F.id = id; F.fern = true; F.wer = 'fern'; F.peer = peer; F.wo = 'einsatz'; F.n = null; }
       const [x, zz, th, v, l] = q[2], n = { x: z(x, -3000, 3000), z: z(zz, -3000, 3000), th: z(th, -99, 99), v: z(v, -9, 80), lenk: z(l, -0.7, 0.7) }; if (!F.n || hyp(F.n.x - n.x, F.n.z - n.z) > 25) Object.assign(F, n); F.n = n; F.alter = 0; const b = String(q[3]).padEnd(6, '0'); Object.assign(F.licht, { vorn: b[0] === '1', rueck: b[2] === '1', sonder: b[3] === '1', such: b[4] === '1', blink: [-1, 0, 1, 2].includes(q[4]) ? q[4] : 0 }); F.bremse = +(b[1] === '1'); F.hupe = b[5] === '1'; F.sirene = [0, 1, 2, 3, 4].includes(q[5]) ? q[5] : -1;
       const a = Array.isArray(q[6]) ? q[6] : []; if (F.kran) { F.kran.za = z(a[0], -30, 30); F.kran.zr = z(a[1], 1, 8, 2); F.kran.zh = z(a[2], -2, 4); F.kran.zs = z(a[3], 0.3, 7, 0.5); } else if (F.werfer) { Object.assign(F.werfer, { za: z(a[0], -4, 4), zh: z(a[1], 0, 1.2), zaus: z(a[2], 0, 1), ka: z(a[3], -2, 2), kh: z(a[4], -1.5, 1.5), an: a[5] === 1 }); } else F.ztuer = z(a[0], 0, 1); F.fuehrt = q[10] === 1; F.job = F.fuehrt ? { art: 'fuehre' } : null;
       // Haengt mein Auto an diesem Kran oder steht auf dieser Ladeflaeche?
-      const t = q[7]; if (Array.isArray(t) && t[0] === meinePeer && eigen) { F.fremd = [z(t[2], -3000, 3000), z(t[3], -3000, 3000), z(t[4], -9, 9), z(t[5], 0, 6), t[1]]; eigen.fernSchlepp = F; eigen.fernUhr = 0.6; } else if (eigen?.fernSchlepp === F) { eigen.fernSchlepp = null; F.fremd = null; } if (q[9] && q[9] === meinePeer && eigen?.verletzt) { eigen.imRtw = F; } else if (eigen?.imRtw === F) { eigen.imRtw = null; fahrerRein(eigen); melde('Du bist wieder fit', 3); }
+      const t = q[7], eigen = Array.isArray(t) ? von(t[0]) : null, pat = q[9] ? von(q[9]) : null; for (const f of feld) if (!f.netz) { if (f.fernSchlepp === F && f !== eigen) { F.fremd = null; losgelassen(f); } if (f.imRtw === F && f !== pat) { f.imRtw = null; if (f.aussen) { f.aussen.liegtAuf = null; f.aussen.lieg = 0; f.aussen.y = null; } fahrerRein(f); if (f.spieler) melde('Du bist wieder fit', 3); } }
+      if (eigen && !eigen.netz) { F.fremd = [z(t[2], -3000, 3000), z(t[3], -3000, 3000), z(t[4], -9, 9), z(t[5], 0, 6), t[1]]; if (!eigen.fernSchlepp && eigen.box) eigen.box = null; eigen.fernSchlepp = F; } if (pat && !pat.netz && pat.verletzt && pat.imRtw !== F) { pat.imRtw = F; pat.aussen?.zeig(false); }
       (Array.isArray(q[8]) ? q[8] : []).slice(0, 3).forEach((p, i) => { if (!Array.isArray(p)) return; const g = person(F, i); g.zeig(true); g.fz = [z(p[0], -3000, 3000), z(p[1], -3000, 3000), z(p[2], -9, 9)]; if (hyp(g.x - g.fz[0], g.z - g.fz[1]) > 8) g.setze(...g.fz); g.pose = POSEN.includes(p[3]) ? p[3] : 'steh'; g.fahrt = z(p[4], 0, 6); }); const nl = Array.isArray(q[8]) ? q[8].length : 0; F.leute.forEach((p, i) => { if (i >= nl) p.zeig(false); });
     }
-    for (let i = wagen.length - 1; i >= 0; i--) { const F = wagen[i]; if (F.fern && F.peer === peer && !da.has(F.id)) { if (eigen?.fernSchlepp === F) eigen.fernSchlepp = null; weg2(F); wagen.splice(i, 1); } }
+    for (let i = wagen.length - 1; i >= 0; i--) { const F = wagen[i]; if (F.fern && F.peer === peer && !da.has(F.id)) { for (const f of feld) if (!f.netz) { if (f.fernSchlepp === F) losgelassen(f); if (f.imRtw === F) { f.imRtw = null; fahrerRein(f); } } weg2(F); wagen.splice(i, 1); } }
     if (Array.isArray(d.f)) { const [a, x, zz, th, po, v, sp, yaw, nick] = d.f, A2 = ['feuer', 'sani', 'lkw', 'sc'].includes(a) ? a : 'feuer'; let g = leute.find(p => p.peer === peer && p.art === A2); if (!g) { g = Leute.neu(A2, 5); g.peer = peer; leute.push(g); } leute.forEach(p => { if (p.peer === peer && p !== g) p.zeig(false); }); g.zeig(true); g.fz = [z(x, -3000, 3000), z(zz, -3000, 3000), z(th, -9, 9)]; if (hyp(g.x - g.fz[0], g.z - g.fz[1]) > 8) g.setze(...g.fz); g.pose = POSEN.includes(po) ? po : 'steh'; g.fahrt = z(v, 0, 6); g.sp = [sp, z(yaw, -99, 99), z(nick, -1, 1)]; } else leute.forEach(p => { if (p.peer === peer) p.zeig(false); });
-    if (Array.isArray(d.h)) for (const h of d.h.slice(0, 8)) if (Array.isArray(h) && h[1] === meinePeer && eigen) { if (h[0] === 'heil') eigen.behandelt = z(h[2], 0, 4); }
+    // Loeschen und Versorgen meiner Autos durch Mitspieler: laufende Summen, damit nichts verloren geht
+    if (d.h && typeof d.h === 'object') for (const id in d.h) { const f = von(id), h = d.h[id]; if (!f || f.netz || !Array.isArray(h)) continue; f.nassVon ??= {}; const w = z(h[0], 0, 1e4), v = f.nassVon[peer]; f.nassVon[peer] = w; if (v != null && w > v && f.feuer > 0) { f.feuer = Math.max(0, f.feuer - (w - v)); f.nassUhr = 1; if (!f.feuer) { f.brennt = 0; f.geloescht = true; } } else if (v == null && f.feuer > 0) f.feuer = Math.max(0, f.feuer - Math.min(w, 0.2));
+      const b = z(h[1], 0, 4); if (f.verletzt && b > (f.behandelt ?? 0)) { f.behandelt = b; if (f.aussen) f.aussen.beh = true; if (f.spieler) melde(['', 'Wunde wird desinfiziert', 'Salbe wird aufgetragen', 'Pflaster wird geklebt', 'Verband wird angelegt'][b], 2); } }
+    // Tragen der Mitspieler, eventuell mit einem Verletzten darauf
+    const tl = Array.isArray(d.t) ? d.t.slice(0, 3) : []; for (let i = 0; i < 3; i++) {
+      const id = peer + '|' + i, q = tl[i]; let T = tragen.get(id); if (!Array.isArray(q)) { if (T) { T.g.visible = false; for (const f of feld) if (f.aussen?.liegtAuf === T) { f.aussen.liegtAuf = null; f.aussen.lieg = 0; f.aussen.y = null; if (f.imRtw || f.netz) f.aussen.zeig(false); } } continue; }
+      if (!T) { T = Leute.geraet.trage(); T.hoch = 1; Welt.szene.add(T.g); tragen.set(id, T); } const n = [z(q[0], -3000, 3000), z(q[1], -3000, 3000), z(q[2], -99, 99)]; if (!T.g.visible || hyp(T.x - n[0], T.z - n[1]) > 8) Object.assign(T, { x: n[0], z: n[1], th: n[2] }); T.fz = n; T.g.visible = true; const f = q[3] ? von(q[3]) : null; T.pat = f; if (f?.aussen) { f.aussen.liegtAuf = T; f.aussen.beh = true; }
+    }
   }
   function fernSchritt(F, dt) {
     const n = F.n; if (!n) return; F.alter += dt; if (F.alter < 1.5) { n.x += co(n.th) * n.v * dt; n.z += si(n.th) * n.v * dt; } const w = 1 - Math.exp(-dt * 10); F.x += (n.x - F.x) * w; F.z += (n.z - F.z) * w; F.r = winkel(n.th - F.th) * 6; F.th += winkel(n.th - F.th) * w; F.acc = (n.v - F.v) * 4; F.v += (n.v - F.v) * w; F.lenk += (n.lenk - F.lenk) * w; F.gas = F.v > 1 ? 0.5 : 0; orte(F); if (F.kran) kranSchritt(F, dt);
     F.leute.forEach(p => { if (p.H.visible && p.fz) { p.x += (p.fz[0] - p.x) * w; p.z += (p.fz[1] - p.z) * w; p.th += winkel(p.fz[2] - p.th) * w; p.schritt(dt); } });
   }
-  function fernLeute(dt) { const w = 1 - Math.exp(-dt * 10); for (const p of leute) if ((p.peer || (p.f?.netz && !p.liegtAuf)) && p.H.visible && p.fz) { p.x += (p.fz[0] - p.x) * w; p.z += (p.fz[1] - p.z) * w; p.th += winkel(p.fz[2] - p.th) * w; p.schritt(dt); if (p.sp?.[0]) { const ny = klemme(0.25 - p.sp[2], -0.35, 0.8); strahle(V(p.x + co(p.th) * 0.6, hoehe(p.x, p.z) + 1.08, p.z + si(p.th) * 0.6), V(co(p.sp[1]) * co(ny), si(ny), si(p.sp[1]) * co(ny)), p.sp[0] === 1 ? 16 : 9, dt, p.sp[0] === 1 ? 130 : 70, p.sp[0] === 1 ? 'wasser' : 'pulver', p); } } }
+  function fernLeute(dt) { const w = 1 - Math.exp(-dt * 10); for (const T of tragen.values()) if (T.g.visible && T.fz) { T.x += (T.fz[0] - T.x) * w; T.z += (T.fz[1] - T.z) * w; T.th += winkel(T.fz[2] - T.th) * w; T.stelle(); const p = T.pat?.aussen; if (p?.liegtAuf === T) { p.x = T.x; p.z = T.z; p.th = T.th; p.y = T.g.position.y + T.liegeY(); p.lieg = 1; p.pose = 'lieg'; p.schritt(dt); } }
+    for (const p of leute) if ((p.peer || (p.f?.netz && !p.liegtAuf)) && p.H.visible && p.fz) { p.x += (p.fz[0] - p.x) * w; p.z += (p.fz[1] - p.z) * w; p.th += winkel(p.fz[2] - p.th) * w; p.schritt(dt); if (p.sp?.[0]) { const ny = klemme(0.25 - p.sp[2], -0.35, 0.8); strahle(V(p.x + co(p.th) * 0.6, hoehe(p.x, p.z) + 1.08, p.z + si(p.th) * 0.6), V(co(p.sp[1]) * co(ny), si(ny), si(p.sp[1]) * co(ny)), p.sp[0] === 1 ? 16 : 9, dt, p.sp[0] === 1 ? 130 : 70, p.sp[0] === 1 ? 'wasser' : 'pulver', p); } } }
 
   return { TYPEN, NAMEN, HEIM, wagen, leute, ich, start, bereite, rufe, entlasse, unterwegs, gelb: () => gelb, unfall, unfallOffen, offen, schritt(dt, uhr, kam) { auge.copy(kam); fernLeute(dt); schritt(dt, uhr); }, grenze, sperre, hindernisse, richteAuto, scAktiv, aktionen, verlasse, dienst, einsteigen, fahrerRaus, fahrerRein, inDieBox, vergissFigur, inBox, hakenOrt, welt, packe, empfange, hole,
     setzeEingabe(e, t, m) { eing = e; taste = t; maus = m; }, name, feldListe: () => feld, innen: (x, z, rand = 0.35) => wagen.some(F => { if (!F.m.g.visible) return false; const [a, b] = lokal(F, x, z), I = F.m.info; return Math.abs(a - (I.mitte ?? 0)) < I.laenge + rand && Math.abs(b) < I.breite + rand; }),
@@ -3999,14 +4021,14 @@ const Spiel = (() => {
     start.forEach((f, i) => {
       const s = -9 - i * 9, quer = art === 'zeit' ? -5 : i % 2 ? 5 : -5;
       Object.assign(f, {
-        c: Physik.neu(s, quer), weg: s, runde: 1, beginn: 0, beste: null, ziel: null, imZiel: false, box: null, raus: false, wartet: null, schlepp: null, hoch: 0, fernSchlepp: null, imRtw: null, panne: 0, licht: false, blink: 0, hupe: false, totalSeit: null, steckt: 0, stopps: 0, feuer: 0, brennt: 0, totalUhr: 0, spur: null, warte: 2, e: null,
+        c: Physik.neu(s, quer), weg: s, runde: 1, beginn: 0, beste: null, ziel: null, imZiel: false, box: null, raus: false, wartet: null, wasserSumme: 0, nassVon: null, schlepp: null, hoch: 0, fernSchlepp: null, imRtw: null, panne: 0, licht: false, blink: 0, hupe: false, totalSeit: null, steckt: 0, stopps: 0, feuer: 0, brennt: 0, totalUhr: 0, spur: null, warte: 2, e: null,
         koennen: f.spieler ? 0.9 : STUFEN[z.stufe] * (1 - i * 0.006),
       });
       if (f.netz) { f.c.fern = true; f.netz = { alter: 0, da: false }; }
       f.versatz = quer - P[f.c.i].ideal; Auto.repariere(f.a); f.a.hub = 0; Reifen.wechsle(f);
     });
     if (!feld.includes(ich)) { ich.c = Physik.neu(-9, 0); Object.assign(ich, { box: null, raus: false, runde: 1, beginn: 0, feuer: 0, schlepp: null, fernSchlepp: null, wartet: null }); ich.a.g.visible = false; }
-    Einsatz.start(feld, art, melde); z.unfall = 25;
+    Einsatz.start(feld, art, melde, !!netz?.mitCrew); z.unfall = 25;
     Object.assign(z, { zeit: 0, ampel: 0, los: netz?.los ?? 5.4 + Math.random() * 0.9, ende: null, gezeigt: false, letzte: null, aufnahme: [], imZiel: 0 });
     kameraWinkel = ich.c.th; rest = 0; geistIndex = 0; ich.platzNr = feld.length;
   }
@@ -4015,7 +4037,7 @@ const Spiel = (() => {
     z.art = document.querySelector('[name=art]:checked').value; z.stufe = document.querySelector('[name=stufe]:checked').value;
     stelleAuf(z.art); z.modus = z.art === 'rettung' ? 'rennen' : 'ampel'; if (z.art === 'rettung') { feld.forEach((f, i) => { const s = 700 + i * 60; f.c = Physik.neu(s, 0); f.weg = s; f.c.vx = 45; }); Einsatz.dienst(document.querySelector('[name=dienst]:checked').value); melde('Du bist im Dienst. Warte auf den ersten Funkspruch oder fahr schon los.', 5); eWinkel = null; } tasten.clear(); zeige(); document.activeElement?.blur(); $('meldung').textContent = '';
   }
-  function titel() { z.stufe = 'mittel'; stelleAuf('rennen'); feld.forEach(f => { f.c.vx = 20; }); z.modus = 'titel'; zeige(); }
+  function titel() { z.stufe = 'mittel'; z.art = 'rennen'; stelleAuf('rennen'); feld.forEach(f => { f.c.vx = 20; }); z.modus = 'titel'; zeige(); }
   // Safety Car (F), Abschleppwagen (G), Feuerwehr (U) und Rettungswagen (I) kommen, wenn du sie rufst, auch alle gleichzeitig.
   const imFeld = () => feld.includes(ich), darfRufen = () => z.modus === 'rennen' && !ich.imZiel && (rettung() || (!ich.box && !ich.fernSchlepp)), rettung = () => z.art === 'rettung' || !!netz?.crew;
   const RUFE = { sc: 'Safety Car', lkw: 'Abschleppwagen', feuer: 'Feuerwehr', rtw: 'Rettungswagen' };
@@ -4071,7 +4093,7 @@ const Spiel = (() => {
         z.aufnahme = []; geistIndex = 0;
       } else if (f.runde === RUNDEN) melde('Letzte Runde', 3);
     }
-    if (z.art === 'rennen' && z.modus !== 'titel' && f.runde > RUNDEN) { f.ziel = t; f.imZiel = true; z.imZiel++; if (f.spieler) beende('ziel'); }
+    if (z.art === 'rennen' && z.modus !== 'titel' && f.runde > RUNDEN && (!netz?.mitCrew || f.ki == null)) { f.ziel = t; f.imZiel = true; z.imZiel++; if (f.spieler) beende('ziel'); }
     zeige();
   }
   function beende(wie) {
@@ -4120,7 +4142,7 @@ const Spiel = (() => {
       if (f.weg >= f.runde * L) rundeFertig(f, z.zeit - klemme((f.weg - f.runde * L) / Math.max(ds / dt, 1), 0, dt));
       // Gestrandete Gegner: zurueck auf die Strecke oder nach einem Totalschaden abtransportieren
       if (!selbst && !f.box && !f.aussen && !f.panne && !(f.e.limit < 4) && !f.wartet) {
-        if (c.schaden.total) { f.totalSeit ??= z.zeit; if (z.zeit - f.totalSeit > 90 && !f.spieler) { f.raus = true; f.a.g.visible = false; } }
+        if (c.schaden.total) { f.totalSeit ??= z.zeit; if (z.zeit - f.totalSeit > (rettung() || netz?.mitCrew ? 400 : 90) && !f.spieler) { f.raus = true; f.a.g.visible = false; } }
         else if (Math.abs(c.vx) < 2) { if ((f.steckt += dt) > 3) { f.c = Object.assign(Physik.neu(c.s, klemme(c.quer, -9, 9)), { schaden: c.schaden, schutz: 2 }); f.versatz = f.c.quer - P[f.c.i].ideal; f.steckt = 0; f.weg += rel(f.c.s - c.s); } } else f.steckt = 0;
       } else f.steckt = 0; f.panne = Math.max(0, f.panne);
     }
@@ -4287,9 +4309,9 @@ const Spiel = (() => {
   }
   // Rettungscrew: immer wieder passiert irgendwo ein Unfall
   function rettungsLage(dt) {
-    if (z.modus !== 'rennen') return; const offen = feld.filter(f => Einsatz.offen(f) || f.panne > 0); for (const f of feld) if (f.panneZeit && z.zeit > f.panneZeit) { f.panneZeit = 0; if (!f.c.schaden.total && !f.box) { const D = f.c.schaden, v = 18 + Math.random() * 16; D.total = true; D.struktur = 0; f.c.ereignisse.push({ typ: 'total', v }); } }
+    if (z.modus !== 'rennen') return; const offen = feld.filter(f => Einsatz.offen(f) || f.panne > 0); for (const f of feld) if (!f.netz && f.panneZeit && z.zeit > f.panneZeit) { f.panneZeit = 0; if (!f.c.schaden.total && !f.box) { const D = f.c.schaden, v = 18 + Math.random() * 16; D.total = true; D.struktur = 0; f.c.ereignisse.push({ typ: 'total', v }); } }
     for (const f of feld) if (f.c.schaden.total && !f.gemeldet && Math.abs(f.c.vx) < 4) { f.gemeldet = true; const s = ((f.c.s % L) + L) % L; ton.spiele('funk'); melde(`Unfall bei ${(s / 1000).toFixed(1).replace('.', ',')} km: ${Einsatz.name(f)}${f.feuer > 0 ? ', es brennt' : ''}${f.verletzt ? ', Fahrer verletzt' : ''}`, 6); } else if (!f.c.schaden.total) f.gemeldet = false;
-    if ((z.unfall -= dt) > 0) return; z.unfall = 35 + Math.random() * 25; if (offen.length > 1) return; const l = feld.filter(f => !f.raus && !f.box && !f.schlepp && !f.c.schaden.total && f.c.vx > 35 && !f.hinterSC && Math.abs(rel(f.c.s)) > 320); const f = l[Math.floor(Math.random() * l.length)]; if (!f) { z.unfall = 6; return; } f.panne = 1.3; f.panneR = Math.random() < 0.5 ? -1 : 1; f.panneZeit = z.zeit + 4.5;
+    if (netz && !netz.wirt) return; if ((z.unfall -= dt) > 0) return; z.unfall = 35 + Math.random() * 25; if (offen.length > 1) return; const l = feld.filter(f => !f.netz && !(netz && f.spieler) && !f.raus && !f.box && !f.schlepp && !f.c.schaden.total && f.c.vx > 35 && !f.hinterSC && Math.abs(rel(f.c.s)) > 320); const f = l[Math.floor(Math.random() * l.length)]; if (!f) { z.unfall = 6; return; } f.panne = 1.3; f.panneR = Math.random() < 0.5 ? -1 : 1; f.panneZeit = z.zeit + 4.5;
   }
   function anzeige(dt) {
     if (meldeUhr > 0 && (meldeUhr -= dt) <= 0) $('meldung').textContent = '';
@@ -4344,7 +4366,7 @@ const Spiel = (() => {
       rest += dt; while (rest >= TAKT) { takt(TAKT); rest -= TAKT; }
       for (const f of feld) if (!f.raus) { ereignisse(f, dt); brand(f, dt); Auto.stelle(f.a, f.c, dt, !!f.schlepp || f.hoch > 0.02); if (f.schlepp) Einsatz.richteAuto(f); else if (f.hoch > 0) f.a.g.position.y += f.hoch; Signale.schritt(f, uhr); if (Wetter.w().nass < 0.5 && !Wetter.w().schnee) Welt.spuren(f); }
       Lenkrad.kraft(ich.c, z.modus === 'rennen' && Einsatz.ich.art === 'auto' && imFeld(), dt, z.stoss); z.stoss = (z.stoss ?? 0) * Math.exp(-dt * 12);
-      Box.schritt(feld, dt, uhr); maus.links = maus.druck && maus.fest; Einsatz.ich.mausAktiv = maus.fest; Einsatz.setzeEingabe(Einsatz.ich.art === 'auto' ? LEER : eingabe(), t => tasten.has(t) || !!finger[t], maus); Einsatz.schritt(z.modus === 'rennen' || z.modus === 'titel' ? dt : 0, uhr, kamera.position); maus.x = maus.y = maus.rad = 0; if (z.art === 'rettung') rettungsLage(dt); Effekte.schritt(dt); zeigeGeist(); stelleKamera(dt, uhr); Wetter.schritt(dt, kamera, ton.donner); Effekte.bildhoehe(hoehe * schaerfe / (2 * Math.tan(kamera.fov * Math.PI / 360)));
+      Box.schritt(feld, dt, uhr); maus.links = maus.druck && maus.fest; Einsatz.ich.mausAktiv = maus.fest; Einsatz.setzeEingabe(Einsatz.ich.art === 'auto' ? LEER : eingabe(), t => tasten.has(t) || !!finger[t], maus); Einsatz.schritt(z.modus === 'rennen' || z.modus === 'titel' ? dt : 0, uhr, kamera.position); maus.x = maus.y = maus.rad = 0; if (netz ? netz.mitCrew : z.art === 'rettung') rettungsLage(dt); Effekte.schritt(dt); zeigeGeist(); stelleKamera(dt, uhr); Wetter.schritt(dt, kamera, ton.donner); Effekte.bildhoehe(hoehe * schaerfe / (2 * Math.tan(kamera.fov * Math.PI / 360)));
     }
     klang(dt); anzeige(dt); bild.render(Welt.szene, kamera);
   }
@@ -4411,11 +4433,13 @@ for (const [typ, id] of [['sc', 'rufSc'], ['lkw', 'rufLkw'], ['feuer', 'rufFeuer
     if (e.code === 'Enter' && e.target === $('suche')) { const da = [...$('liste').children].filter(k => !k.hidden); if (da.length && $('suche').value.trim()) da[0].click(); e.preventDefault(); }
   });
   // ---------- Mehrspieler ----------
-  let bereit = false, inLobby = false; const gesehen = new Set();
+  let bereit = false, inLobby = false, rolle = 'fahrer'; const ROLLEN = { feuer: 'Feuerwehr', rtw: 'Rettungswagen', lkw: 'Abschleppwagen', sc: 'Safety Car' };
+  for (const k of document.querySelectorAll('[name=rolle]')) k.onchange = () => { rolle = k.value; if (!$('bereit').disabled) { melden(); lobbyNeu(); } };
+  const gesehen = new Set();
   let spielerName = ''; try { spielerName = (localStorage.getItem('bergring-name') ?? '').slice(0, 14); } catch { /* leer */ }
   $('spielerName').value = spielerName;
   function raeumeAuf() {                                // Autos der Mitspieler weg, eigene Garagen zurueck
-    if (netz) for (const f of netz.fahrer) if (f.netz) { Einsatz.vergissFigur(f); Welt.szene.remove(f.a.g); Box.vergiss(f.team); if (f.eigen) { f.team.lack.map.dispose(); f.team.lack.dispose(); } }
+    if (netz) for (const f of netz.fahrer) if (f.netz || f.ki != null) { Einsatz.vergissFigur(f); Welt.szene.remove(f.a.g); Box.vergiss(f.team); if (f.eigen) { f.team.lack.map.dispose(); f.team.lack.dispose(); } }
     const war = !!netz; netz = null; Wetter.setze(wetterWahl); z.menue = false; delete ich.name;
     if (war) { STAMM.forEach((q, i) => Welt.garage(i, q.team)); waehleNation(ich.team.code); }
   }
@@ -4439,7 +4463,7 @@ for (const [typ, id] of [['sc', 'rufSc'], ['lkw', 'rufLkw'], ['feuer', 'rufFeuer
   }
   $('hosten').onclick = () => mitCode(); $('beitreten').onclick = () => { const c = $('codeFeld').value.trim().toUpperCase(); if (/^[A-Z2-9]{5}$/.test(c)) mitCode(c); else $('lobbyText').textContent = 'Der Code hat 5 Zeichen.'; };
   $('codeFeld').addEventListener('keydown', e => { if (e.code === 'Enter') $('beitreten').click(); });
-  function melden() { Mehr.sende({ l: true, st: Staedte.code, b: bereit, n: ich.team.code, name: spielerName, r: null, s: null, d: null, box: null, sc: null, ziel: null, start: null }); }
+  function melden() { Mehr.sende({ l: true, st: Staedte.code, b: bereit, n: ich.team.code, name: spielerName, ro: rolle, ki: null, ei: null, r: null, s: null, d: null, box: null, sc: null, ziel: null, start: null }); }
   const zeigeKnopf = () => { $('bereit').textContent = bereit ? 'Doch noch warten' : 'Ich bin bereit'; $('bereit').className = bereit ? '' : 'haupt'; };
   function verlasse() { inLobby = false; $('lobby').hidden = true; Mehr.sende(null); Mehr.trenne(); raeumeAuf(); if (z.modus !== 'titel') titel(); }
   function lobbyNeu() {
@@ -4449,38 +4473,51 @@ for (const [typ, id] of [['sc', 'rufSc'], ['lkw', 'rufLkw'], ['feuer', 'rufFeuer
     const l = Mehr.leute(), woanders = l.filter(p => p.m.l && p.m.st !== Staedte.code), da = l.filter(p => p.m.l && p.m.st === Staedte.code).sort((a, b) => a.id < b.id ? -1 : 1), fahren = l.length - da.length - woanders.length;
     $('spieler').replaceChildren(...da.map(p => {
       const li = document.createElement('li'), t = (tag, s, k = '') => Object.assign(document.createElement(tag), { textContent: s, className: k });
-      li.append(t('i', p.land.flagge, 'fahne'), t('span', p.name + (p.selbst ? ' (du)' : '')), t('b', p.m.b ? 'Bereit' : 'Wartet', p.m.b ? 'ja' : '')); return li;
+      li.append(t('i', p.land.flagge, 'fahne'), t('span', p.name + (p.selbst ? ' (du)' : '') + (Object.hasOwn(ROLLEN, String(p.m.ro)) ? ' · ' + ROLLEN[p.m.ro] : '')), t('b', p.m.b ? 'Bereit' : 'Wartet', p.m.b ? 'ja' : '')); return li;
     }));
     $('lobbyText').textContent = (da.length < 2 ? 'Noch niemand da. Es geht los, sobald mindestens zwei Spieler bereit sind.' : da.length > 8 ? 'Es starten höchstens 8 Spieler.' : 'Das Rennen startet, sobald alle bereit sind.') + (fahren > 0 ? ` Gerade im Rennen: ${fahren}.` : '') + (woanders.length ? ` Auf anderer Strecke: ${woanders.map(p => `${p.name} (${Staedte.LISTE[p.m.st]?.name ?? '?'})`).join(', ')}. Wählt alle dieselbe Strecke.` : '');
     // Wer in der Liste oben steht, gibt das Startsignal
     if (da.length >= 2 && da.every(p => p.m.b) && da[0].selbst && bereit) {
       const plan = da.slice(0, 8).map(p => p.id).sort(() => Math.random() - 0.5);
-      if (plan.includes(da[0].id)) { const s = { id: Math.random().toString(36).slice(2, 12), plan, los: +(5.4 + Math.random() * 0.9).toFixed(2), wetter: wetterWahl }; Mehr.sende({ start: s }); starteNetz(s); }
+      if (plan.includes(da[0].id)) { const s = { id: Math.random().toString(36).slice(2, 12), plan, los: +(5.4 + Math.random() * 0.9).toFixed(2), wetter: wetterWahl, wirt: da[0].id, rolle: {}, ki: [] };
+        for (const p of da) if (plan.includes(p.id) && Object.hasOwn(ROLLEN, String(p.m.ro))) s.rolle[p.id] = p.m.ro;
+        const rennt = da.filter(p => plan.includes(p.id) && !s.rolle[p.id]); if (rennt.length < plan.length) s.ki = STAMM.map(q => q.team.code).filter(c => !rennt.some(p => p.land.code === c)).slice(0, Math.max(0, 6 - rennt.length));     // mit Rettungscrew fahren KI-Autos mit
+        Mehr.sende({ start: s }); starteNetz(s); }
     }
   }
   function starteNetz(s) {
     gesehen.add(s.id); inLobby = false; $('lobby').hidden = true; const l = Mehr.leute(), id = Mehr.ichId(), fahrer = [];
+    const dienst = Object.hasOwn(ROLLEN, String(s.rolle?.[id])) ? s.rolle[id] : null, mitCrew = s.plan.some(p => s.rolle?.[p]), dazu = (land, rest) => { const st = STAMM.find(q => q.team.code === land.code), team = st ? { ...st.team } : Nationen.team(land), a = Auto.baue(team); Welt.szene.add(a.g); fahrer.push({ team, a, eigen: !st, spieler: false, ...rest }); };
     s.plan.forEach(pid => {
+      if (s.rolle?.[pid]) return;
       if (pid === id) { ich.name = spielerName || ich.team.code; fahrer.push(ich); return; }
       const p = l.find(q => q.id === pid); if (!p) return;
-      const st = STAMM.find(q => q.team.code === p.land.code), team = st ? { ...st.team } : Nationen.team(p.land), a = Auto.baue(team);
-      Welt.szene.add(a.g); fahrer.push({ team, a, eigen: !st, spieler: false, peer: pid, name: p.name, netz: {} });
+      dazu(p.land, { peer: pid, kennung: pid, name: p.name, netz: {} });
     });
+    (s.ki ?? []).forEach((c, i) => dazu(Nationen.finde(c), { ki: i, kennung: s.wirt + '#' + i, peer: s.wirt, ...(s.wirt === id ? {} : { netz: {} }) }));       // KI-Autos rechnet die Person, die startet
     Wetter.setze(s.wetter);                             // alle fahren im Wetter der Person, die startet
-    netz = { id: s.id, los: s.los, fahrer, uhr: 0 }; fahrer.forEach((f, i) => { f.platz = i; Welt.garage(i, f.team); });
-    z.art = 'rennen'; stelleAuf('rennen'); STAMM.forEach(q => { if (q.a !== ich.a) q.a.g.visible = false; });
+    netz = { id: s.id, los: s.los, fahrer, uhr: 0, crew: dienst, mitCrew, wirt: s.wirt === id, ich: id }; fahrer.forEach((f, i) => { f.platz = i; Welt.garage(i, f.team); });
+    z.art = dienst ? 'rettung' : 'rennen'; stelleAuf(z.art); if (dienst) { Einsatz.dienst(dienst); eWinkel = null; } STAMM.forEach(q => { if (q.a !== ich.a || dienst) q.a.g.visible = false; });
     z.modus = 'ampel'; tasten.clear(); zeige(); document.activeElement?.blur(); $('meldung').textContent = '';
-    Mehr.sende({ l: false, b: false, r: netz.id, ...Mehr.packe(ich) });
+    Mehr.sende({ l: false, b: false, r: netz.id, ...paket(true) });
+  }
+  const kennung = f => f === ich ? netz.ich : f.kennung ?? '', zuKennung = id => feld.find(f => kennung(f) === id) ?? null;
+  // Was ich verschicke: mein Auto (wenn ich fahre), meine Einsatzfahrzeuge und als Gastgeber die KI-Autos
+  function paket(alles) {
+    const p = netz.crew ? { crew: 1 } : Mehr.packe(ich); p.ei = Einsatz.packe(kennung); if (netz.wirt && (alles || (netz.takt = (netz.takt ?? 0) + 1) % 2 === 0)) p.ki = netz.fahrer.filter(f => f.ki != null).map(f => ({ ...Mehr.packe(f), x: f.raus ? 1 : 0 })); return p;
   }
   function netzSchritt(dt) {
     const l = Mehr.leute();
+    for (const p of l) if (!p.selbst && p.m.r === netz.id && p.m.ei && p.m.ei !== netz['ei' + p.id]) { netz['ei' + p.id] = p.m.ei; if (z.modus === 'rennen') Einsatz.empfange(p.id, p.m.ei, zuKennung); }
+    for (const F of [...Einsatz.wagen]) if (F.fern && !l.some(p => p.id === F.peer && p.m.r === netz.id)) Einsatz.empfange(F.peer, { w: [] }, zuKennung);
     for (const f of netz.fahrer) if (f.netz) {
-      const m = l.find(p => p.id === f.peer)?.m; f.netz.alter += dt;
-      if (m && m.r === netz.id && m !== f.roh) { f.roh = m; if (z.modus === 'rennen' || m.s?.[3] === 0) Mehr.empfange(f, m); else f.netz.alter = 0; if (f.raus) { f.raus = false; f.a.g.visible = true; } }
-      if (!f.raus && f.netz.alter > (f.ziel ? 1e9 : 8)) { f.raus = true; f.a.g.visible = false; if (z.modus === 'rennen') melde(`${f.name} ist weg`, 2.5); }
+      const ganz = l.find(p => p.id === f.peer)?.m, m = f.ki == null ? ganz : ganz?.ki?.[f.ki] && { ...ganz.ki[f.ki], r: ganz.r, von: ganz.ki }; f.netz.alter += dt;
+      if (f.ki != null && m?.x === 1) { f.raus = true; f.a.g.visible = false; continue; }
+      if (m && m.r === netz.id && (f.ki == null ? m !== f.roh : m.von !== f.roh?.von)) { f.roh = m; if (z.modus === 'rennen' || m.s?.[3] === 0) Mehr.empfange(f, m); else f.netz.alter = 0; if (f.raus) { f.raus = false; f.a.g.visible = true; } }
+      if (!f.raus && f.netz.alter > (f.ziel ? 1e9 : 8)) { f.raus = true; f.a.g.visible = false; if (z.modus === 'rennen' && f.name) melde(`${f.name} ist weg`, 2.5); }
       if (f.ziel && !m) f.a.g.visible = false;
     }
-    if ((netz.uhr += dt) > 0.05) { netz.uhr = 0; Mehr.sende(Mehr.packe(ich)); }
+    if ((netz.uhr += dt) > (netz.mitCrew ? 0.07 : 0.05)) { netz.uhr = 0; Mehr.sende(paket()); }
   }
   $('bereit').onclick = () => { bereit = !bereit; ton.an(); zeigeKnopf(); melden(); lobbyNeu(); }; $('lobbyZu').onclick = verlasse;
   $('spielerName').oninput = e => { spielerName = e.target.value.trim().slice(0, 14); try { localStorage.setItem('bergring-name', spielerName); } catch { /* egal */ } if (!$('bereit').disabled) { melden(); lobbyNeu(); } };
