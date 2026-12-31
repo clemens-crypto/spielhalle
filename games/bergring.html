@@ -4645,7 +4645,8 @@ const Einsatz = (() => {
   }
 
   // ---------- Regeln fuer Rennautos ----------
-  const scAktiv = () => { const F = wagen.find(q => q.typ === 'sc' && !q.versteckt && q.wo !== 'heim' && !inBox(q) && (q.job?.art === 'fuehre' || (q.wer !== 'ki' && q.licht.sonder) || (q.job?.art === 'heim' && q.job.zeig))); return F ?? null; };
+  // Auf der Strecke gilt immer Ueberholverbot, egal wer faehrt und ob das Gelblicht an ist
+  const scAktiv = () => { const F = wagen.find(q => q.typ === 'sc' && !q.versteckt && q.wo !== 'heim' && q.wo !== 'weg' && !inBox(q) && (q.job?.art === 'fuehre' || (q.job?.art === 'heim' && q.job.zeig) || Math.abs(q.quer) < WAND)); return F ?? null; };
   // Vor dem Fahrschritt: Tempo begrenzen. Das Safety Car darf niemand ueberholen, vor Menschen wird gebremst.
   function grenze(f, e) {
     const c = f.c, F = scAktiv(); f.scGrenze = null; if (e.gas === undefined) return; let lim = e.limit || Infinity;
@@ -4669,7 +4670,8 @@ const Einsatz = (() => {
   // ---------- Schritt je Bild ----------
   const LETZT = V(0, 0, 0);
   function schritt(dt, uhr) {
-    if (dt <= 0) { zeichne(0, uhr); return; } kerneWeg(dt); wagenSC = scAktiv(); const hind = kaesten(); baueSchein();
+    if (dt <= 0) { zeichne(0, uhr); return; } kerneWeg(dt); if (ich.art === 'auto') for (const F of wagen) if (F.wer === 'ki' && !F.job && F.wo === 'einsatz') entlasse(F);      // verlassene Fahrzeuge faehrt die Crew heim, wenn du wieder im Rennauto sitzt
+    wagenSC = scAktiv(); const hind = kaesten(); baueSchein();
     menschVoraus = []; for (const p of [...leute, ...Box.leute()]) if (p.H.visible && !p.sitzt && !p.liegtAuf) { const q = finde(p.x, p.z, p.i != null && hyp(P[p.i].x - p.x, P[p.i].z - p.z) < 40 ? p.i : undefined); p.i = q.i; menschVoraus.push({ s: q.s, quer: q.quer, p }); }
     gelb = feld.filter(f => offen(f) || f.schlepp?.job?.stufe && f.schlepp.job.stufe !== 'bringen' && f.schlepp.job.stufe !== 'abladen').map(f => f.c.s).concat(wagen.filter(F => F.typ !== 'sc' && F.wo !== 'heim' && Math.abs(F.quer) < 10.5 && Math.abs(F.v) < 9).map(F => F.s)); rennleitung(dt);
     for (const F of wagen) {
