@@ -2826,10 +2826,18 @@ const Flotte = (() => {
       s.onBeforeRender = (_, __, kam) => { const e = s.parent.matrixWorld.elements, p = s.matrixWorld.elements, k = kam.matrixWorld.elements, dx = k[12] - p[12], dy = k[13] - p[13], dz = k[14] - p[14], n = r * (e[0] * dx + e[1] * dy + e[2] * dz) / (Math.hypot(dx, dy, dz) * Math.hypot(e[0], e[1], e[2]) || 1), t = Math.max(0, Math.min(1, (n + 0.05) / 0.6)); s.material.color.copy(grund).multiplyScalar(t * t * (3 - 2 * t) * (name === 'vorn' ? 1.5 : 1)); }; }
     return s; }
   function lichtkegel(breit, lang) { const m = new THREE.Mesh(new THREE.PlaneGeometry(lang, breit).rotateX(-Math.PI / 2).translate(lang / 2, 0.12, 0), new THREE.MeshBasicMaterial({ map: kegelTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0, polygonOffset: true, polygonOffsetFactor: -9, polygonOffsetUnits: -20 })); m.renderOrder = 3; return m; }
+  // Weicher dunkler Fleck unter dem Fahrzeug, am dunkelsten an den Reifen: sonst scheint es im Schatten zu schweben
+  const flecke = {};
+  function bodenfleck(typ, I, R) {
+    const l = I.laenge * 2 + 1.6, b = I.breite * 2 + 1.5; const f = flecke[typ] ??= (() => { const M = 36, c = document.createElement('canvas'); c.width = Math.round(l * M); c.height = Math.round(b * M); const k = c.getContext('2d'); k.translate(c.width / 2, c.height / 2); k.scale(M, M);
+      k.filter = 'blur(12px)'; k.fillStyle = 'rgba(0,0,0,.72)'; k.fillRect(-I.laenge + 0.25, -I.breite + 0.15, I.laenge * 2 - 0.5, I.breite * 2 - 0.3); k.filter = 'blur(4px)'; k.fillStyle = 'rgba(0,0,0,.85)'; for (const r of R) { const p = r.h.position; k.fillRect(p.x - (I.mitte ?? 0) - 0.3, p.z - 0.17, 0.6, 0.34); }
+      return [new THREE.PlaneGeometry(l, b).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -16 })]; })();
+    const m = new THREE.Mesh(...f); m.position.set(I.mitte ?? 0, 0.014, 0); m.renderOrder = 1; return m;
+  }
   function neu(typ) {
     const v = vorlage(typ), g = v.g.clone(), L = {}, teile = {}, R = []; g.traverse(o => {
       if (o.name) teile[o.name] ??= o; if (o.name === 'rad') R.push({ h: o, d: o.children[0], ...o.userData }); if (o.isMesh && o.material.name?.[0] === '*') { const n = o.material.name.slice(1); o.material = L[n] ??= Object.assign(lampe(n), { an: 0, aus: farbe(LAMPEN[n][0]), hell: farbe(LAMPEN[n][1]).multiplyScalar(LAMPEN[n][2]) }); } });
-    const auf = teile.aufbau, glimm = v.info.lampen.map(([n, x, y, z, gr]) => { const s = schein(n, x, y, z, gr); auf.add(s); return { n, s, gr }; }), kegel = lichtkegel(typ === 'sc' ? 10 : 12, 34); kegel.position.x = v.info.laenge + (v.info.mitte ?? 0) - 0.4; g.add(kegel); Welt.szene.add(g);
+    const auf = teile.aufbau, glimm = v.info.lampen.map(([n, x, y, z, gr]) => { const s = schein(n, x, y, z, gr); auf.add(s); return { n, s, gr }; }), kegel = lichtkegel(typ === 'sc' ? 10 : 12, 34); kegel.position.x = v.info.laenge + (v.info.mitte ?? 0) - 0.4; g.add(kegel, bodenfleck(typ, v.info, R)); Welt.szene.add(g);
     return { typ, g, auf, teile, L, R, glimm, kegel, info: v.info, dreh: 0, nick: 0, roll: 0, nickV: 0, rollV: 0 };
   }
   // Lampen: Z = { vorn, brems, rueck, blink: -1/0/1/2 (2 = Warnblinker), sonder (Blaulicht/Gelblicht), such }
