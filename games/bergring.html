@@ -2690,6 +2690,193 @@ const Gegner = (() => {
 })();
 </script>
 <script>
+// Koerper: der menschliche Koerper als durchgehende Form. Er wird beim Laden aus weichen Grundformen "modelliert" (Abstandsfunktion),
+// als Netz abgetastet und mit Knochen verbunden, damit Schultern, Hueften, Ellbogen und Knie sich wie Stoff ueber Gelenken biegen.
+const Koerper = (() => {
+  const { sqrt, min, max, abs, cos, sin, hypot } = Math, sm = (a, b, k) => { const h = max(k - abs(a - b), 0) / k; return min(a, b) - h * h * k * 0.25; }, sx = (a, b, k) => -sm(-a, -b, k);
+  const st = (x, a, b) => { const t = min(1, max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  // Kegel mit runden Enden, Ellipsoid
+  const kap = (x, y, z, ax, ay, az, bx, by, bz, r0, r1) => { const ux = bx - ax, uy = by - ay, uz = bz - az, px = x - ax, py = y - ay, pz = z - az, h = min(1, max(0, (px * ux + py * uy + pz * uz) / (ux * ux + uy * uy + uz * uz))); return hypot(px - ux * h, py - uy * h, pz - uz * h) - r0 - (r1 - r0) * h; };
+  const ell = (x, y, z, a, b, c) => { const k0 = sqrt((x / a) ** 2 + (y / b) ** 2 + (z / c) ** 2), k1 = sqrt((x / a / a) ** 2 + (y / b / b) ** 2 + (z / c / c) ** 2); return k1 < 1e-9 ? -min(a, b, c) : k0 * (k0 - 1) / k1; };
+  const kurve = p => y => { if (y <= p[0][0]) return p[0].slice(1); const i = p.findIndex(q => q[0] > y); if (i < 0) return p[p.length - 1].slice(1); const a = p[i - 1], b = p[i], t = st(y, a[0], b[0]) * 0.45 + (y - a[0]) / (b[0] - a[0]) * 0.55; return a.slice(1).map((w, j) => w + (b[j + 1] - w) * t); };
+  const NEIG = 0.52, SY = 0.445, SZ = 0.2, OA = 0.3, dy = -cos(NEIG), dz = sin(NEIG);       // Arme beim Modellieren leicht abgespreizt
+  const RUMPF = [[-0.16, 0, 0.085, 0.12], [-0.08, -0.006, 0.104, 0.15], [0, -0.006, 0.113, 0.158], [0.1, 0, 0.108, 0.153], [0.2, 0.002, 0.108, 0.153], [0.3, 0, 0.118, 0.169], [0.4, -0.004, 0.121, 0.178], [0.47, -0.008, 0.108, 0.165], [0.53, -0.01, 0.083, 0.115], [0.57, -0.006, 0.066, 0.075], [0.62, 0, 0.06, 0.062]];
+  const JACKE = [[-0.22, 0, 0.15, 0.2], [-0.1, 0, 0.146, 0.196], [0.05, 0, 0.138, 0.18], [0.2, 0, 0.132, 0.178], [0.32, 0, 0.138, 0.188], [0.42, -0.004, 0.138, 0.196], [0.5, -0.008, 0.118, 0.17], [0.56, -0.004, 0.086, 0.096], [0.63, 0, 0.075, 0.078]];
+  const quer = (tab, x, y, z) => { const [m, a, b] = tab(y), u = abs(x - m) / a, w = abs(z) / b, r = (u ** 2.35 + w ** 2.35) ** (1 / 2.35); return (r - 1) * min(a, b); };
+  const tR = kurve(RUMPF), tJ = kurve(JACKE);
+  // Angezogener Koerper. d = zusaetzliche Stoffdicke (Feuerwehr traegt eine schwere, weite Jacke)
+  function koerper(d) {
+    return (x, y, z) => {
+      const v = abs(z);
+      let r = sx(quer(tR, x, y, z), y - 0.605, 0.02); r = sx(r, -0.13 - y, 0.05);
+      r = sm(r, ell(x - 0.045, y - 0.385, v - 0.075, 0.09, 0.075, 0.085), 0.05);                 // Brust
+      r = sm(r, ell(x + 0.045, y + 0.035, v - 0.078, 0.092, 0.095, 0.085), 0.05);                // Gesaess
+      r = sm(r, kap(x, y, v, -0.012, 0.535, 0.03, -0.006, 0.468, 0.165, 0.055, 0.058), 0.05);     // Schulterlinie
+      const b = sm(kap(x, y, v, 0, -0.02, 0.1, 0.002, -0.4, 0.105, 0.083 + d, 0.064 + d), sm(kap(x, y, v, 0.004, -0.4, 0.105, -0.016, -0.54, 0.107, 0.062 + d, 0.06 + d), kap(x, y, v, -0.016, -0.54, 0.107, -0.004, -0.79, 0.11, 0.06 + d, 0.05 + d * 1.2), 0.03), 0.03); r = sm(r, b, 0.045);
+      const e = SY + dy * OA, f = SZ + dz * OA, h = SY + dy * 0.545, i = SZ + dz * 0.545, o = d * 0.8;
+      const arm = sm(kap(x, y, v, 0, SY + 0.004, SZ - 0.012, 0, e, f, 0.062 + o, 0.047 + o), kap(x, y, v, 0, e, f, 0.004, h, i, 0.048 + o, 0.036 + o), 0.02); r = sm(r, arm, 0.042);
+      if (d > 0.01) r = sm(r, sx(sx(quer(tJ, x, y, z), y - 0.615, 0.02), -0.2 - y, 0.015), 0.012);
+      // Schuhe: Ferse, Ballen, flache Sohle
+      let q = sm(kap(x, y, v, -0.05, -0.838, 0.112, 0.02, -0.812, 0.112, 0.043, 0.05), kap(x, y, v, 0.02, -0.825, 0.113, 0.15, -0.852, 0.122, 0.049, 0.034), 0.035); q = sm(q, kap(x, y, v, -0.012, -0.83, 0.111, -0.006, -0.74, 0.11, 0.05, 0.054 + d), 0.03); q = sx(q, -0.883 - y, 0.008); q = sm(q, max(ell(x - 0.05, 0, v - 0.117, 0.142, 1, 0.052), abs(y + 0.874) - 0.011), 0.004);
+      return sm(r, q, 0.012);
+    };
+  }
+  // Kopf: Schaedel, Stirn, Augenhoehlen, Jochbein, Nase, Lippen, Kiefer, Ohren, Hals
+  function kopf(x, y, z) {
+    const v = abs(z); let d = ell(x + 0.014, y - 0.828, z, 0.099, 0.091, 0.0765); d = sm(d, ell(x - 0.028, y - 0.775, z, 0.063, 0.082, 0.06), 0.03);
+    d = sm(d, kap(x, y, v, -0.022, 0.742, 0.05, 0.058, 0.698, 0.02, 0.019, 0.02), 0.03); d = sm(d, ell(x - 0.072, y - 0.695, z, 0.022, 0.018, 0.022), 0.018);
+    d = sm(d, ell(x - 0.057, y - 0.772, v - 0.043, 0.026, 0.017, 0.018), 0.022); d = sm(d, kap(x, y, v, 0.079, 0.815, 0.004, 0.066, 0.815, 0.046, 0.0125, 0.01), 0.014);
+    d = sx(d, -ell(x - 0.099, y - 0.797, v - 0.032, 0.02, 0.0125, 0.019), 0.012);
+    d = sm(d, kap(x, y, z, 0.086, 0.803, 0, 0.108, 0.768, 0, 0.0075, 0.0105), 0.011); d = sm(d, ell(x - 0.1005, y - 0.763, v - 0.0105, 0.0105, 0.0085, 0.0075), 0.006);
+    d = sm(d, kap(x, y, v, 0.0935, 0.7385, 0, 0.0785, 0.7345, 0.022, 0.005, 0.003), 0.006); d = sm(d, kap(x, y, v, 0.0915, 0.7275, 0, 0.0785, 0.7325, 0.02, 0.0058, 0.003), 0.006); d = sx(d, -kap(x, y, v, 0.1015, 0.7335, 0, 0.0835, 0.734, 0.024, 0.0016, 0.001), 0.004);
+    let o = ell(x + 0.012 + (y - 0.785) * 0.25, y - 0.785, v - 0.0765, 0.0185, 0.0315, 0.0085); o = sx(o, -ell(x + 0.007, y - 0.788, v - 0.086, 0.0105, 0.02, 0.0065), 0.004); d = sm(d, o, 0.006);
+    d = sm(d, kap(x, y, z, -0.02, 0.54, 0, -0.024, 0.72, 0, 0.052, 0.049), 0.03); return d;
+  }
+  const wirr = (x, y, z) => sin(x * 190 + sin(z * 120) * 2) * sin(z * 170 + sin(y * 90) * 2) * 0.0016 + sin(x * 71 + z * 63) * 0.0016;
+  function haar(x, y, z) { let d = ell(x + 0.016, y - 0.83, z, 0.108, 0.102, 0.0845) + wirr(x, y, z); const linie = 0.87 - st(x, 0.055, -0.01) * 0.075 - st(x, -0.03, -0.075) * 0.08, ohr = -ell(x + 0.008, y - 0.782, 0.0765 - abs(z), 0.026, 0.036, 0.03); d = sx(d, linie - y, 0.012); return sx(d, ohr, 0.008); }
+  function kappe(x, y, z) { let d = ell(x + 0.012, y - 0.835, z, 0.111, 0.099, 0.0875); d = sx(d, 0.852 + x * 0.12 - y, 0.004); const w = y - 0.856 + (x - 0.09) * 0.22 + z * z * 5; return sm(d, max(ell(x - 0.105, 0, z, 0.072, 1, 0.071), abs(w) - 0.0042), 0.006); }
+  // Vollvisierhelm: laenglich, mit vorgezogenem Kinnteil und kleinem Heckspoiler
+  function helmF(x, y, z) { let d = ell(x + 0.008, y - 0.806, z, 0.146, 0.135, 0.123); d = sm(d, ell(x - 0.05, y - 0.735, z, 0.098, 0.062, 0.088), 0.05); d = sx(d, 0.672 - y + max(0, -x) * 0.1, 0.012); d = sm(d, ell(x + 0.125, y - 0.868, z, 0.035, 0.012, 0.07), 0.02); return d; }
+  const visier = (x, y, z) => max(helmF(x, y, z) - 0.0035, abs(y - 0.8 + abs(z) * 0.05) - 0.043 + max(0, 0.05 - x) * 0.3, 0.012 - x);
+  // Hand, halb geschlossen: Handteller, vier Finger mit drei Gliedern, Daumen. Eigenes Achsenkreuz: Arm laeuft nach -y, Handflaeche zeigt nach -z
+  const FING = [[0.029, -0.095, 0.8], [0.0095, -0.1, 0.85], [-0.0105, -0.097, 0.95], [-0.029, -0.088, 1.05]].map(([x, y, k], i) => { const l = [0.036, 0.024, 0.019].map(q => q * [0.96, 1.05, 1, 0.82][i]), p = [[x, y, -0.002]]; let w = 0.12; for (const q of l) { w += k * 0.62; const a = p[p.length - 1]; p.push([a[0] * 0.985, a[1] - cos(w) * q, a[2] - sin(w) * q]); } return p; });
+  function hand(x, y, z) {
+    let d = kap(x, y, z, 0, 0.045, 0, 0, -0.012, 0, 0.0335, 0.027); d = sm(d, ell(x + 0.001, y + 0.055, z + 0.003, 0.046, 0.05, 0.0185), 0.02); d = sm(d, kap(x, y, z, 0.03, -0.09, 0, -0.03, -0.083, 0, 0.0125, 0.0115), 0.012);
+    for (const p of FING) for (let i = 0; i < 3; i++) d = sm(d, kap(x, y, z, ...p[i], ...p[i + 1], 0.0108 - i * 0.0011, 0.0098 - i * 0.0011), 0.0035);
+    d = sm(d, kap(x, y, z, 0.022, -0.028, -0.006, 0.047, -0.062, -0.017, 0.0155, 0.0125), 0.014); return sm(d, kap(x, y, z, 0.047, -0.062, -0.017, 0.044, -0.098, -0.032, 0.0118, 0.0092), 0.006);
+  }
+  // Abtasten: erst grob, dann nur nahe der Oberflaeche fein. Liefert Punkte, Normalen, Verdeckung und Dreiecke
+  function netz(f, [x0, y0, z0], [x1, y1, z1], h) {
+    const nx = Math.ceil((x1 - x0) / h) + 1, ny = Math.ceil((y1 - y0) / h) + 1, nz = Math.ceil((z1 - z0) / h) + 1, W = new Float32Array(nx * ny * nz).fill(1), id = (i, j, k) => (i * ny + j) * nz + k, B = 4, rand = h * B * 1.25;
+    for (let i = 0; i < nx; i += B) for (let j = 0; j < ny; j += B) for (let k = 0; k < nz; k += B) { const m = f(x0 + (i + 1.5) * h, y0 + (j + 1.5) * h, z0 + (k + 1.5) * h), nah = abs(m) < rand; for (let a = i; a < min(i + B, nx); a++) for (let b = j; b < min(j + B, ny); b++) for (let c = k; c < min(k + B, nz); c++) W[id(a, b, c)] = nah ? f(x0 + a * h, y0 + b * h, z0 + c * h) : m; }
+    const nr = new Int32Array(W.length).fill(-1), P = [], N = [], A = [], I = [], E = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
+    for (let i = 0; i < nx - 1; i++) for (let j = 0; j < ny - 1; j++) for (let k = 0; k < nz - 1; k++) {
+      const w = [], q = id(i, j, k); let neg = 0; for (let c = 0; c < 8; c++) { const u = W[q + (c >> 2) * ny * nz + (c >> 1 & 1) * nz + (c & 1)]; w.push(u); if (u < 0) neg++; } if (!neg || neg === 8) continue;
+      let X = 0, Y = 0, Z = 0, n = 0; for (const [a, b] of E) if (w[a] < 0 !== w[b] < 0) { const t = w[a] / (w[a] - w[b]); X += (a >> 2) + ((b >> 2) - (a >> 2)) * t; Y += (a >> 1 & 1) + ((b >> 1 & 1) - (a >> 1 & 1)) * t; Z += (a & 1) + ((b & 1) - (a & 1)) * t; n++; }
+      X = x0 + (i + X / n) * h; Y = y0 + (j + Y / n) * h; Z = z0 + (k + Z / n) * h; let gx, gy, gz; const e = h * 0.25;
+      for (let s = 0; s < 2; s++) { const d = f(X, Y, Z); gx = f(X + e, Y, Z) - f(X - e, Y, Z); gy = f(X, Y + e, Z) - f(X, Y - e, Z); gz = f(X, Y, Z + e) - f(X, Y, Z - e); const l = hypot(gx, gy, gz) || 1, g = min(1.6, 1 / max(l / (2 * e), 0.5)); gx /= l; gy /= l; gz /= l; const m = max(-h * 0.45, min(h * 0.45, d * g)); if (!s) { X -= gx * m; Y -= gy * m; Z -= gz * m; } }
+      nr[q] = P.length / 3; P.push(X, Y, Z); N.push(gx, gy, gz); const r = 0.05; A.push(min(1, max(0.25, 0.3 + 0.75 * f(X + gx * r, Y + gy * r, Z + gz * r) / r)));
+    }
+    const vier = (a, b, c, d, um) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; um ? I.push(a, b, c, a, c, d) : I.push(a, c, b, a, d, c); }, SX = ny * nz, SY2 = nz;
+    for (let i = 1; i < nx - 1; i++) for (let j = 1; j < ny - 1; j++) for (let k = 1; k < nz - 1; k++) { const q = id(i, j, k), a = W[q] < 0; if (a !== W[q + SX] < 0) vier(nr[q], nr[q - SY2], nr[q - SY2 - 1], nr[q - 1], a); if (a !== W[q + SY2] < 0) vier(nr[q], nr[q - 1], nr[q - SX - 1], nr[q - SX], a); if (a !== W[q + 1] < 0) vier(nr[q], nr[q - SX], nr[q - SX - SY2], nr[q - SY2], a); }
+    return { P, N, A, I };
+  }
+  // ---------- Knochen ----------
+  // 0 Rumpf | je Bein Huefte-halb, Oberschenkel, Knie-halb, Unterschenkel (1-4 links, 5-8 rechts) | je Arm genauso (9-12, 13-16) | 17 Kopf
+  function gewicht(x, y, z) {
+    const v = abs(z), g = new Float32Array(18), mische = (u, a, b, c, teil) => { if (u < 0.5) { g[a] += teil * (1 - u * 2); g[b] += teil * u * 2; } else { g[b] += teil * (2 - u * 2); g[c] += teil * (u * 2 - 1); } };
+    const ry = y - SY, rz = v - SZ, lang = ry * dy + rz * dz, innen = rz * dy - ry * dz, amArm = st(lang, -0.075, 0.085) * st(-innen, -0.115, -0.06) * st(v, 0.1, 0.17), A = z < 0 ? 9 : 13, L = z < 0 ? 1 : 5;
+    if (amArm > 0.001 && y > -0.35) { const k = st(lang, OA - 0.06, OA + 0.06); if (k <= 0) mische(amArm, 0, A, A + 1, 1); else mische(k, A + 1, A + 2, A + 3, 1); return g; }
+    const h = st(-y, -0.05, 0.115) * (0.35 + 0.65 * st(v, 0, 0.05)) , u = y < -0.13 ? 1 : h, k = st(-y, 0.355, 0.485); if (k <= 0) mische(u, 0, L, L + 1, 1); else mische(k, L + 1, L + 2, L + 3, 1); return g;
+  }
+  // Teile: 0 Stoff und Schuhe, 1 Hand, 2 Haut am Kopf, 3 Haar, 4 Auge, 5 Kappe
+  const teile = { P: null };
+  // Augenlider: zwei Kugelschalen ueber dem Augapfel mit mandelfoermiger Oeffnung
+  function lider() { const P = [], N = [], A = [], I = [], R = 0.0141, nu = 14, nv = 5; for (const o of [1, -1]) { const ab = P.length / 3; for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const a = (i / nu - 0.5) * 2.9, rand = (o > 0 ? 0.36 : -0.27) * max(0, cos(a * 1.12)) ** 0.7 - 0.02, e = rand + (o * 1.45 - rand) * j / nv, q = R - (j ? 0 : 0.0009), n = [cos(e) * cos(a), sin(e), cos(e) * sin(a)]; P.push(...n.map(w => w * q)); N.push(...n); A.push(j ? 1 : 0.35); } for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = ab + i * (nv + 1) + j, b = a + nv + 1; o > 0 ? I.push(a, a + 1, b, b, a + 1, b + 1) : I.push(a, b, a + 1, b, b + 1, a + 1); } } return { P, N, A, I }; }
+  function baue(stufe, art) {
+    const grob = stufe > 0, H = grob ? [0.036, 0.015, 0.0135, 0.019] : [0.018, 0.0068, 0.006, 0.0085], roh = [];
+    const nimm = (name, mach) => (teile[name + stufe] ??= mach());
+    roh.push([0, nimm('k' + (art.dick ? 1 : 0), () => netz(koerper(art.dick ? 0.017 : 0.003), [-0.24, -0.93, -0.64], [0.24, 0.7, 0.64], H[0]))]);
+    const hd = nimm('h', () => netz(hand, [-0.08, -0.2, -0.13], [0.08, 0.09, 0.06], H[1])); for (const v of [-1, 1]) roh.push([1, hd, v]);
+    if (art.kopf) { roh.push([2, nimm('kopf', () => netz(kopf, [-0.15, 0.5, -0.12], [0.15, 0.96, 0.12], H[2]))]); const a = nimm('auge', () => { const g = new THREE.SphereGeometry(0.0128, grob ? 8 : 16, grob ? 6 : 12); return { P: [...g.attributes.position.array], N: [...g.attributes.normal.array], A: Array(g.attributes.position.count).fill(1), I: [...g.index.array] }; }); for (const v of [-1, 1]) roh.push([4, a, v]); const l = nimm('lid', lider); for (const v of [-1, 1]) roh.push([2, l, v, 1]); }
+    if (art.haar) roh.push([3, nimm('haar', () => netz(haar, [-0.16, 0.68, -0.13], [0.15, 0.97, 0.13], H[3]))]); if (art.kappe) roh.push([5, nimm('kappe', () => netz(kappe, [-0.16, 0.78, -0.13], [0.22, 0.97, 0.13], H[3] * 0.62))]);
+    if (art.haube) roh.push([2, nimm('kopf', () => netz(kopf, [-0.15, 0.5, -0.12], [0.15, 0.96, 0.12], H[2]))]);
+    const P = [], N = [], T = [], A = [], SI = [], SW = [], I = [];
+    for (const [t, m, v, lid] of roh) {
+      const ab = P.length / 3, n = m.P.length / 3, spiegel = t === 1 && v < 0;
+      for (let i = 0; i < n; i++) {
+        let x = m.P[i * 3], y = m.P[i * 3 + 1], z = m.P[i * 3 + 2], a = m.N[i * 3], b = m.N[i * 3 + 1], c = m.N[i * 3 + 2], g;
+        if (t === 1) { z *= v; c *= v; const w = -v * NEIG, C = cos(w), Si = sin(w), yy = y - 0.56, l = [yy * C - z * Si, yy * Si + z * C]; y = SY + l[0]; z = v * SZ + l[1]; const nn = [b * C - c * Si, b * Si + c * C]; b = nn[0]; c = nn[1]; SI.push(v < 0 ? 12 : 16, 0, 0, 0); SW.push(1, 0, 0, 0); }
+        else if (t) { if (t === 4 || lid) { x += 0.0725; y += 0.797; z += v * 0.032; } SI.push(17, 0, 0, 0); SW.push(1, 0, 0, 0); }
+        else { g = gewicht(x, y, z); const o = [...g].map((w, k) => [w, k]).sort((p, q) => q[0] - p[0]).slice(0, 4), s = o.reduce((p, q) => p + q[0], 0); for (const [w, k] of o) { SI.push(k); SW.push(w / s); } }
+        P.push(x, y, z); N.push(a, b, c); T.push(t); A.push(m.A[i]);
+      }
+      for (let i = 0; i < m.I.length; i += 3) spiegel ? I.push(ab + m.I[i], ab + m.I[i + 2], ab + m.I[i + 1]) : I.push(ab + m.I[i], ab + m.I[i + 1], ab + m.I[i + 2]);
+    }
+    const g = new THREE.BufferGeometry(); for (const [n, a, k] of [['position', P, 3], ['normal', N, 3], ['teil', T, 1], ['ecke', A, 1], ['skinWeight', SW, 4]]) g.setAttribute(n, new THREE.Float32BufferAttribute(a, k)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(SI, 4)); g.setIndex(I); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), 1.5); return g;
+  }
+  const lager = {}, geo = art => { const k = [art.dick, art.kopf, art.haar, art.kappe, art.haube].map(q => q ? 1 : 0).join(''); return lager[k] ??= [baue(0, art), baue(1, art)]; };
+  // Helm und Visier als eigene Netze (andere Materialien)
+  const lose = {}, fest = (n, f, a, b, h) => lose[n] ??= (() => { const m = netz(f, a, b, h), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(m.P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(m.N, 3)); g.setIndex(m.I); return g; })();
+
+  // ---------- Kleidung: Farben, Naehte, Gurt, Reflexstreifen, Falten und Aufnaeher werden im Material gezeichnet ----------
+  const leer = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1, THREE.RGBAFormat); leer.needsUpdate = true;
+  function material(o) {
+    const m = new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0, skinning: true }), F = h => h?.isColor ? h : farbe(h ?? '#101214');
+    const U = { cA: { value: F(o.anzug) }, cB: { value: F(o.aermel) }, cC: { value: F(o.streifen ?? o.aermel) }, cH: { value: F(o.handschuh) }, cS: { value: F(o.schuh ?? '#131416') }, cHaut: { value: F(o.haut) }, cHaar: { value: F(o.haar) }, cK: { value: F(o.kappe) }, cW: { value: F(o.weste ?? '#000') }, art: { value: new THREE.Vector4(o.band ? 1 : 0, o.weste ? 1 : 0, o.haube ? 2 : o.rennanzug ? 1 : 0, o.flagge ? 1 : 0) }, bart: { value: o.bart ?? 0.3 }, iris: { value: F(o.iris ?? '#4a3a28') }, flagge: { value: o.flagge ?? leer } };
+    m.onBeforeCompile = s => {
+      Object.assign(s.uniforms, U);
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float teil,ecke;varying vec3 vS,vN;varying float vT,vE;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvS=position;vN=normal;vT=teil;vE=ecke;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+        varying vec3 vS,vN;varying float vT,vE;uniform vec3 cA,cB,cC,cH,cS,cHaut,cHaar,cK,cW,iris;uniform vec4 art;uniform float bart;uniform sampler2D flagge;
+        float sh(vec3 p){return fract(sin(dot(p,vec3(12.98,78.2,37.7)))*43758.5);}
+        float sn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(sh(i),sh(i+vec3(1,0,0)),f.x),mix(sh(i+vec3(0,1,0)),sh(i+vec3(1,1,0)),f.x),f.y),mix(mix(sh(i+vec3(0,0,1)),sh(i+vec3(1,0,1)),f.x),mix(sh(i+vec3(0,1,1)),sh(i+vec3(1,1,1)),f.x),f.y),f.z);}
+        float li(float x,float b){float w=fwidth(x)*.75+1e-5;return 1.-smoothstep(b-w,b+w,abs(x));}
+        float falte=0.,rauh=.85,glanz=0.;`)
+        .replace('#include <color_fragment>', `
+          vec3 p=vS;float v=abs(p.z),seite=p.z<0.?-1.:1.;
+          if(vT<.5){
+            float ry=p.y-${SY},rz=v-${SZ},lang=ry*${dy.toFixed(5)}+rz*${dz.toFixed(5)},grenze=mix(.158,.2,smoothstep(.46,.3,p.y)),arm=step(-.1,p.y)*smoothstep(-.0012,.0012,v-grenze-.0);
+            if(p.y<-.1)arm=0.;float bein=step(p.y,-.12)*(1.-arm),ruecken=step(p.x,0.);
+            vec3 c=mix(cA,cB,arm);
+            // Falten: ueberall leicht, an Ellbogen, Knie, Taille, Schritt und Knoechel kraeftig
+            float gel=max(max(exp(-pow((lang-.3)/.07,2.))*arm,exp(-pow((p.y+.42)/.09,2.))),max(exp(-pow((p.y-.1)/.07,2.))*(1.-arm),max(exp(-pow((p.y+.09)/.07,2.))*.9,exp(-pow((p.y+.72)/.07,2.))*1.1)));gel=max(gel,arm*exp(-pow((lang-.5)/.06,2.)));
+            float la=mix(p.y,lang,arm),wq=sn(p*vec3(11.,5.,11.)+3.),fq=la*95.+wq*11.+p.x*mix(18.,-30.,step(0.,p.x))*(1.-arm);
+            falte=(sn(p*vec3(13.,8.,13.))*.9+sn(p*vec3(30.,17.,30.))*.35)*.006+(.5+.5*sin(fq))*(.35+.65*sn(p*vec3(22.,9.,22.)+7.))*.0062*gel;
+            float hoch=falte*70.;c*=.82+.3*clamp(hoch,0.,1.);
+            // Naehte
+            float naht=max(li(v-grenze,.0016)*step(.2,p.y),max(li(p.x,.0014)*step(.13,v)*(1.-arm)*step(p.y,.4),li(p.z,.0013)*ruecken*step(p.y,.05)*step(-.1,p.y)));c*=1.-.4*naht;falte-=naht*.0008;
+            float reiss=li(p.z,.0075)*(1.-ruecken)*step(-.06,p.y)*step(p.y,.6);if(art.y<.5){c=mix(c,c*.72,reiss);float z1=li(p.z,.0022)*(1.-ruecken)*step(-.05,p.y)*step(p.y,.6);c=mix(c,vec3(.32),z1*.8);glanz=max(glanz,z1*.5);}
+            if(art.z>.5){                                             // Rennanzug: farbige Seiten, Kragen, Schulterklappen, Gurt
+              float sp=smoothstep(.0012,-.0012,abs(p.x+.004)-(.032+.022*smoothstep(-.1,.4,p.y)))*step(.1,v)*(1.-arm);c=mix(c,cC*(.82+.3*clamp(hoch,0.,1.)),sp);
+              float kl=smoothstep(.0012,-.0012,abs(p.x+.006)-.024)*step(.46,p.y)*step(.095,v)*(1.-arm);c=mix(c,cC*.8,kl);
+              float gu=smoothstep(.0012,-.0012,abs(p.y-.088)-.017)*(1.-arm)*step(v,.2);c=mix(c,vec3(.018),gu);float sc=gu*step(abs(p.z),.026)*(1.-ruecken);c=mix(c,vec3(.33),sc);glanz=max(glanz,sc);rauh=mix(rauh,.4,sc);
+              float bu=smoothstep(.001,-.001,abs(lang-.505)-.016)*arm;c=mix(c,cA*.8,bu);
+            }
+            if(art.y>.5){float we=(1.-arm)*step(.035,p.y)*step(p.y,.53+.02*step(p.x,0.));float hals=step(p.y,.4+v*1.35+step(p.x,0.)*.2);we*=hals;c=mix(c,cW*(.85+.25*clamp(hoch,0.,1.)),we);c=mix(c,vec3(.3),reiss*we*.6);}
+            if(art.x>.5){                                             // Warnkleidung: silberner Reflexstreifen mit gelbem Rand
+              float a1=min(abs(p.y-.19),abs(p.y-.375)),a2=min(abs(lang-.2),abs(lang-.42)),a3=min(abs(p.y+.53),abs(p.y+.62));float q=mix(mix(a1,a3,bein),a2,arm)+(1.-step(-.75,p.y));
+              float quer=(1.-arm)*step(.19,p.y)*step(p.y,.6)*(1.-bein)*smoothstep(.0,.0,.0);float ho=(1.-arm)*step(.375,p.y)*abs(v-.095);if(p.y>.375&&arm<.5)q=min(q,ho);
+              float ge=smoothstep(.0012,-.0012,q-.031),si=smoothstep(.0012,-.0012,q-.019);if(art.y>.5)ge=si;c=mix(c,vec3(.72,.78,.03),ge);float gi=.85+.15*sin(p.y*2600.)*sin((p.z+p.x)*2600.);c=mix(c,vec3(.62,.65,.67)*gi,si);rauh=mix(rauh,.36,si);glanz=max(glanz,si*.45);
+            }
+            if(art.w>.5&&arm<.5){                                     // Landesflagge auf Brust und Ruecken
+              vec2 q=ruecken>.5?vec2(p.z/.2+.5,(p.y-.255)/.133):vec2(.5-(p.z+.075)/.076,(p.y-.352)/.05);if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){vec4 fl=texture2D(flagge,q);fl.rgb=pow(fl.rgb,vec3(2.2));c=mix(c,fl.rgb*(.84+.26*clamp(hoch,0.,1.)),fl.a);}
+            }
+            float sch=smoothstep(-.7785,-.7805,p.y);c=mix(c,cS,sch);if(sch>.5){falte*=.25;rauh=.55;float so=smoothstep(-.8605,-.862,p.y);c=mix(c,vec3(.035),so);float sr=(1.-so)*step(.02,p.x)*step(p.x,.095)*li(fract(p.x*62.)-.5,.13)*step(abs(v-.115),.024)*step(-.835,p.y);c=mix(c,vec3(.45),sr*.6);}
+            diffuseColor.rgb=c;
+          } else if(vT<1.5){diffuseColor.rgb=cH;rauh=.62;falte=sn(p*160.)*.0006;}
+          else if(vT<2.5){                                            // Gesicht
+            vec3 c=cHaut;float vorn=smoothstep(.02,.07,p.x);c*=.93+.12*sn(p*70.);c=mix(c,c*vec3(1.12,.8,.76),vorn*exp(-pow(length(vec2(v-.045,p.y-.762))/.02,2.))*.55);c=mix(c,c*vec3(1.1,.82,.78),vorn*exp(-pow(length(vec3(p.x-.112,p.y-.766,v))/.012,2.))*.5);
+            float lip=smoothstep(1.05,.85,length(vec2(v/.0255,(p.y-.7335)/(.0105-v*.12))))*step(.07,p.x);c=mix(c,c*vec3(.86,.5,.49),lip*.8);c*=1.-.75*li(p.y-.7335-v*.03,.0009)*step(v,.024)*step(.07,p.x);
+            float bt=smoothstep(.756,.735,p.y)*smoothstep(.672,.69,p.y)*smoothstep(.0,.03,p.x)*(1.-lip);bt=max(bt,exp(-pow((p.y-.7505)/.005,2.))*step(v,.024)*step(.07,p.x));c=mix(c,c*.35+cHaar*.4,bt*bart*(.75+.25*sn(p*500.)));
+            float br=smoothstep(1.,.55,length(vec2((v-.033)/.0195,(p.y-.8185-.0035*cos((v-.026)*90.))/.0042)))*step(.05,p.x);c=mix(c,cHaar*.8,br*(.65+.35*sn(p*vec3(700.,300.,700.))));
+            c*=1.-.35*exp(-pow(length(vec2((v-.032)/.02,(p.y-.797)/.0095)),2.))*step(.06,p.x);
+            if(art.z>1.5){c=vec3(.6)*(.85+.2*sn(p*90.));lip=0.;}diffuseColor.rgb=c;rauh=mix(.55,.4,lip);falte=sn(p*420.)*.00015;
+          } else if(vT<3.5){float s=sn(vec3(p.x*60.,p.y*60.,p.z*420.))*.6+sn(vec3(p.x*30.,p.y*200.,p.z*700.))*.4;diffuseColor.rgb=cHaar*(.55+.9*s);rauh=.5;falte=s*.0016;}
+          else if(vT<4.5){float r=length(vec2(v-.032,p.y-.797));vec3 c=vec3(.62,.6,.57);c=mix(c,iris*.8,smoothstep(.0061,.0056,r));c=mix(c,vec3(.004),smoothstep(.003,.0026,r));c*=.45+.55*smoothstep(.0085,.002,p.y-.797);diffuseColor.rgb=c;rauh=.12;}
+          else {float na=li(fract(atan(p.z,p.x+.012)*.9549)-.5,.012)*step(p.x,.1);diffuseColor.rgb=cK*(1.-.3*na)*(.9+.2*sn(p*300.));rauh=.8;falte=-na*.0007;}
+          diffuseColor.rgb*=vT>1.5&&vT<2.5?mix(.62,1.,smoothstep(.25,.8,vE)):mix(.42,1.,vE);`)
+        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=rauh;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=glanz*.7;')
+        .replace('#include <normal_fragment_maps>', 'vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);float hx=dFdx(falte),hy=dFdy(falte);vec3 qa=cross(dy,normal),qb=cross(normal,dx);float qd=dot(dx,qa);normal=normalize(abs(qd)*normal-sign(qd)*(hx*qa+hy*qb));');
+    };
+    return m;
+  }
+  // Skelett: die Gelenkgruppen der Figur sind die Knochen, dazwischen "halbe" Knochen, die nur halb mitdrehen und so den Stoff rund halten
+  const Q1 = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), O1 = new THREE.Vector3(), O2 = new THREE.Vector3(), S1 = new THREE.Vector3(), S2 = new THREE.Vector3();
+  const halb = (vater, kind) => { const h = { isBone: true, matrixWorld: new THREE.Matrix4(), rechne() { vater.matrixWorld.decompose(O1, Q1, S1); kind.matrixWorld.decompose(O2, Q2, S2); h.matrixWorld.compose(O2, Q1.slerp(Q2, 0.5), S1); } }; return h; };
+  function figur(M, art, mat) {
+    const G2 = geo(art), k = new THREE.SkinnedMesh(G2[0], mat), kn = [M.o]; k.castShadow = true;
+    for (const b of M.bein) kn.push(halb(M.o, b.a), b.a, halb(b.a, b.b), b.b); for (const a of M.arm) kn.push(halb(M.o, a.a), a.a, halb(a.a, a.b), a.b); kn.push(M.kopf);
+    // Bindehaltung: aufrecht im Achsenkreuz des Rumpfes
+    M.g.updateMatrixWorld(true); const alt = M.arm.map(a => a.a.rotation.clone()); M.arm.forEach((a, i) => a.a.rotation.set((i ? -1 : 1) * NEIG, 0, 0)); M.g.updateMatrixWorld(true); for (const b of kn) b.rechne?.();
+    const inv = kn.map(b => b.matrixWorld.clone().invert().multiply(M.o.matrixWorld)); M.arm.forEach((a, i) => a.a.rotation.copy(alt[i]));
+    const sk = new THREE.Skeleton(kn, inv), neu = sk.update; sk.update = function () { for (const b of kn) b.rechne?.(); neu.call(this); };
+    k.bind(sk, new THREE.Matrix4()); M.g.add(k); k.onBeforeRender = (r, s, kam) => { const e = k.matrixWorld.elements, w = hypot(e[12] - kam.position.x, e[13] + 1 - kam.position.y, e[14] - kam.position.z) * (kam.fov ?? 50) / 50, z = G2[w > 9 ? 1 : 0]; if (k.geometry !== z) k.geometry = z; }; return k;
+  }
+  return { geo, figur, material, helm: () => fest('helm', helmF, [-0.2, 0.62, -0.17], [0.2, 0.98, 0.17], 0.0095), visier: () => fest('visier', visier, [-0.02, 0.72, -0.17], [0.2, 0.88, 0.17], 0.0062), NEIG };
+})();
+</script>
+<script>
 // Leute: Menschen aus gerundeten Koerperteilen mit Gelenken, ihre Kleidung, Haltungen, Wege und Geraete.
 // Figuren blicken nach +x. Boxencrew, Feuerwehr, Sanitaeter, Fahrer und Helfer benutzen dieselben Bausteine.
 const Leute = (() => {
@@ -2700,39 +2887,14 @@ const Leute = (() => {
   const form = (s, glatt = 4, k = 14) => Auto.loft(s, glatt, k).rotateZ(Math.PI / 2), paar = f => [f(-1), f(1)];
   const TORSO = [[-0.08, 0, 0.09, 0.13], [0, 0, 0.122, 0.168], [0.12, 0, 0.104, 0.148], [0.28, -0.008, 0.124, 0.178], [0.41, -0.008, 0.124, 0.198], [0.49, 0.004, 0.1, 0.188], [0.545, 0.012, 0.068, 0.11], [0.585, 0.01, 0.056, 0.062]];
   const G = {
-    rumpf: form(TORSO, 4, 20), gurt: form([[0.035, 0, 0.12, 0.163], [0.06, 0, 0.121, 0.164], [0.085, 0, 0.118, 0.16]], 2, 20),
-    haut: V([form([[0.56, 0.005, 0.052, 0.05], [0.66, 0.002, 0.05, 0.048]], 2), form([[0.635, -0.045, 0.03, 0.03], [0.66, -0.034, 0.062, 0.052], [0.71, -0.014, 0.088, 0.066], [0.77, 0, 0.1, 0.075], [0.83, 0.005, 0.099, 0.076], [0.885, 0.01, 0.077, 0.06], [0.915, 0.012, 0.03, 0.025]], 4, 18),
-      form([[0.725, -0.104, 0.012, 0.016], [0.74, -0.108, 0.02, 0.019], [0.79, -0.095, 0.012, 0.009]], 3, 10), ...paar(v => new THREE.SphereGeometry(0.03, 10, 8).scale(0.7, 1.1, 0.35).translate(-0.008, 0.765, v * 0.079))]),
-    augen: V(paar(v => kugel(0.0135, 0.088, 0.79, v * 0.031))),
-    haar: V([...paar(v => kugel(0.0068, 0.0985, 0.79, v * 0.032)), ...paar(v => new THREE.BoxGeometry(0.012, 0.007, 0.034).rotateX(v * 0.12).translate(0.096, 0.818, v * 0.033)), new THREE.BoxGeometry(0.008, 0.006, 0.042).translate(0.098, 0.698, 0),
-      new THREE.SphereGeometry(0.09, 16, 12, Math.PI * 1.55, Math.PI * 0.9, 0, 2).scale(1.2, 1.18, 0.92).rotateY(0).translate(-0.006, 0.805, 0)]),
-    muetze: V([new THREE.SphereGeometry(0.1, 20, 8, 0, 7, 0, 1.6).scale(1.1, 0.92, 0.85).translate(-0.005, 0.832, 0), new THREE.CylinderGeometry(0.078, 0.078, 0.008, 18, 1, false, 0, Math.PI).scale(1, 1, 0.95).rotateZ(-0.12).translate(0.08, 0.832, 0)]),
-    hoerer: V([new THREE.TorusGeometry(0.102, 0.009, 8, 20, Math.PI).rotateY(Math.PI / 2).scale(1, 1.18, 1).translate(-0.01, 0.8, 0), ...paar(v => new THREE.CylinderGeometry(0.038, 0.038, 0.03, 16).rotateX(Math.PI / 2).translate(-0.01, 0.775, v * 0.095)), new THREE.CylinderGeometry(0.004, 0.004, 0.11, 6).rotateZ(1.25).translate(0.045, 0.725, 0.085)]),
-    // Helm mit offenem Gesichtsfeld, dahinter ist das Gesicht zu sehen
-    kopf: V([new THREE.SphereGeometry(0.135, 24, 8, 0, 7, 0, 1.2), new THREE.SphereGeometry(0.135, 20, 8, Math.PI + 0.95, Math.PI * 2 - 1.9, 1.2, 0.95), new THREE.SphereGeometry(0.135, 24, 5, 0, 7, 2.0, 0.5)].map(g => g.scale(1.1, 1.12, 0.95).translate(0.002, 0.785, 0))),
+    hoerer: V([new THREE.TorusGeometry(0.102, 0.009, 8, 20, Math.PI).rotateY(Math.PI / 2).scale(1, 1.32, 0.97).translate(-0.008, 0.8, 0), ...paar(v => new THREE.CylinderGeometry(0.038, 0.038, 0.03, 16).rotateX(Math.PI / 2).translate(-0.01, 0.783, v * 0.094)), new THREE.CylinderGeometry(0.004, 0.004, 0.11, 6).rotateZ(1.25).translate(0.045, 0.725, 0.085)]),
     visier: new THREE.SphereGeometry(0.137, 18, 6, Math.PI - 1, 2, 1.17, 0.86).scale(1.1, 1.12, 0.96).translate(0.004, 0.785, 0),
-    ober: form([[0.05, 0, 0.07, 0.07], [0, 0, 0.09, 0.086], [-0.12, -0.006, 0.09, 0.084], [-0.3, 0, 0.07, 0.068], [-0.43, 0, 0.06, 0.06]]),
-    unter: form([[0.03, 0, 0.056, 0.056], [-0.03, 0.002, 0.06, 0.058], [-0.13, 0.014, 0.063, 0.058], [-0.28, 0.004, 0.048, 0.048], [-0.37, 0, 0.055, 0.054]]),
-    schuh: V([Auto.loft([[-0.085, -0.41, 0.045, 0.036], [-0.03, -0.385, 0.075, 0.046], [0.05, -0.415, 0.047, 0.045], [0.13, -0.432, 0.031, 0.05], [0.185, -0.442, 0.017, 0.034]], 3, 14), form([[-0.34, 0, 0.052, 0.05], [-0.4, 0.004, 0.058, 0.05]], 2), new THREE.SphereGeometry(0.056, 12, 8).scale(0.55, 1.15, 1).translate(0.04, -0.01, 0)]),
-    arm: form([[0.045, 0, 0.045, 0.04], [0.015, 0, 0.072, 0.064], [-0.06, 0, 0.068, 0.062], [-0.2, 0, 0.055, 0.053], [-0.31, 0, 0.046, 0.046]]),
-    hand: form([[0.02, 0, 0.044, 0.044], [-0.06, 0, 0.051, 0.047], [-0.17, 0, 0.041, 0.039], [-0.235, 0, 0.037, 0.036]]),
-    faust: V([form([[-0.2, 0, 0.041, 0.041], [-0.24, 0, 0.035, 0.031], [-0.285, 0, 0.045, 0.026], [-0.325, 0, 0.042, 0.024]], 3), ...[-1.5, -0.5, 0.5, 1.5].map(f => new THREE.CylinderGeometry(0.0105, 0.009, 0.075, 7).rotateZ(0.35).translate(f * 0.02 + 0.012, -0.352, 0)), new THREE.CylinderGeometry(0.012, 0.01, 0.07, 7).rotateZ(0.8).translate(0.052, -0.285, 0)]),
-    streif: V([form([[-0.13, 0, 0.0635, 0.058], [-0.165, 0, 0.0605, 0.056]], 1)]),
     schrauber: V([new THREE.CylinderGeometry(0.05, 0.06, 0.34, 12).rotateZ(Math.PI / 2).translate(0.15, 0, 0), new THREE.BoxGeometry(0.06, 0.2, 0.06).translate(0, -0.1, 0)]),
     heber: V([new THREE.BoxGeometry(1.3, 0.05, 0.08).translate(0, 0.12, 0), new THREE.CylinderGeometry(0.09, 0.09, 0.5, 14).rotateX(Math.PI / 2).translate(0.55, 0.09, 0), new THREE.CylinderGeometry(0.025, 0.025, 1.1, 8).rotateZ(-0.5).translate(-0.85, 0.55, 0), new THREE.CylinderGeometry(0.022, 0.022, 0.6, 8).rotateX(Math.PI / 2).translate(-1.12, 1.02, 0)]),
   };
-  // Flaggen auf der Jacke: gross am Ruecken, klein auf der Brust, der Form des Oberkoerpers folgend
-  function aufnaeher(v, halb, von, bis) {
-    const g = new THREE.PlaneGeometry(1, 1, 14, 6), p = g.attributes.position, hoch = w => Math.sign(w) * Math.abs(w) ** (2 / 2.6);
-    for (let i = 0; i < p.count; i++) {
-      const h = von + (p.getY(i) + 0.5) * (bis - von), t = -v * p.getX(i) * 2 * halb, k = TORSO.findIndex(s => s[0] > h), a = TORSO[k - 1], b = TORSO[k], w = Strecke.sanft(h, a[0], b[0]), m = j => a[j] + (b[j] - a[j]) * w;
-      p.setXYZ(i, v * (m(2) + 0.007) * hoch(Math.cos(t)) - m(1), h, (m(3) + 0.007) * hoch(Math.sin(t)));
-    }
-    g.computeVertexNormals(); return g;
-  }
-  const RUECKEN = aufnaeher(-1, 0.72, 0.19, 0.44), BRUST = aufnaeher(1, 0.3, 0.33, 0.43);
-  const HAUT = ['#e0ab8b', '#c98f6c', '#8a5638', '#f0c4a8', '#5e3a28', '#d79f7c'].map(f => Auto.std(f, 0.58)), HAAR = ['#1d1713', '#4a3120', '#0f0e0e', '#8a6a3c', '#6b3a1e'].map(f => Auto.std(f, 0.7, 0, { side: THREE.DoubleSide }));
-  const auge = Auto.std('#f4f4f0', 0.2), glas = new THREE.MeshStandardMaterial({ color: '#1b222c', roughness: 0.05, metalness: 0.7, transparent: true, opacity: 0.42 }), reflex = Auto.std('#cfd5da', 0.3, 0.6);
+  const HAUTALT = ['#e0ab8b', '#c98f6c', '#8a5638', '#f0c4a8', '#5e3a28', '#d79f7c'].map(f => Auto.std(f, 0.58)), HAAR = ['#1d1713', '#4a3120', '#0f0e0e', '#8a6a3c', '#6b3a1e'].map(f => Auto.std(f, 0.7, 0, { side: THREE.DoubleSide }));
+  const HAUTF = ['#dda586', '#c48a66', '#7d4c31', '#eebfa2', '#6b4430', '#d29a76'], HAARF = ['#17120e', '#3d281a', '#0c0b0b', '#7a5b32', '#5a2f18'], IRIS = ['#4a3420', '#3f6178', '#2e2016', '#55683f', '#2a1c12', '#5d7f96'];
+  const visierGlas = new THREE.MeshPhysicalMaterial({ color: farbe('#0a0d13'), roughness: 0.06, metalness: 0.55, clearcoat: 1, clearcoatRoughness: 0.02 }), glas = new THREE.MeshStandardMaterial({ color: '#1b222c', roughness: 0.05, metalness: 0.7, transparent: true, opacity: 0.42 });
   // Overall mit Falten im Stoff
   function stoff(f) {
     const m = Auto.std(f, 0.82); m.onBeforeCompile = s => {
@@ -2749,19 +2911,19 @@ const Leute = (() => {
   }
   const schwarz = Auto.std('#15171a', 0.6), rot = Auto.std('#b3121b', 0.35, 0.4);
   const n = (g, m) => { const k = new THREE.Mesh(g, m); k.castShadow = true; return k; };
-  function mensch(anzug, helm, flagge, nr, offen, aermel) {
-    const g = new THREE.Group(), o = new THREE.Group(); o.position.y = 0.88; g.add(o);
-    const haut = HAUT[nr * 7 % 6], haar = HAAR[nr * 3 % 5]; g.scale.set(1, 0.95 + (nr * 5 % 7) * 0.016, 0.96 + (nr * 3 % 5) * 0.025);
-    o.add(n(G.rumpf, anzug), new THREE.Mesh(G.gurt, schwarz), n(G.haut, haut), new THREE.Mesh(G.augen, auge), new THREE.Mesh(G.haar, haar), new THREE.Mesh(Z.lider, haut));
-    if (offen) o.add(n(G.muetze, aermel), new THREE.Mesh(G.hoerer, schwarz)); else { const v = new THREE.Mesh(G.visier, glas); o.add(n(G.kopf, helm), v); }
-    o.add(new THREE.Mesh(RUECKEN, flagge), new THREE.Mesh(BRUST, flagge));
-    const glied = (oben, unten, mo, mu, x, y, z, l) => { const a = new THREE.Group(), b = new THREE.Group(); a.position.set(x, y, z); b.position.y = -l; a.add(n(oben, mo), b); b.add(n(unten, mu)); o.add(a); return { a, b }; };
-    const bein = [-1, 1].map(v => { const k = glied(G.ober, G.unter, anzug, anzug, 0, 0, v * 0.11, 0.42); k.b.add(n(G.schuh, schwarz), new THREE.Mesh(G.streif, reflex)); return k; });
-    const arm = [-1, 1].map(v => { const k = glied(G.arm, G.hand, aermel, aermel, 0, 0.445, v * 0.222, 0.3); k.a.rotation.x = -v * 0.1; k.b.add(n(G.faust, schwarz)); return k; });
-    const M = { g, o, bein, arm };
+  const stoffe = {}, farbId = m => m?.color ? m.color.getHexString() : '-';
+  // opt: Beschreibung der Kleidung (siehe Koerper.material); ohne opt ein Rennanzug der Boxencrew
+  function mensch(anzug, helm, flagge, nr, offen, aermel, opt = {}) {
+    const g = new THREE.Group(), o = new THREE.Group(), kopf = new THREE.Group(), hals = new THREE.Group(); o.position.y = 0.88; g.add(o); hals.position.set(-0.012, 0.6, 0); kopf.position.set(0.012, -0.6, 0); hals.add(kopf); o.add(hals);
+    g.scale.set(1, 0.955 + (nr * 5 % 7) * 0.015, 0.97 + (nr * 3 % 5) * 0.022);
+    const glied = (x, y, z, l) => { const a = new THREE.Group(), b = new THREE.Group(); a.position.set(x, y, z); b.position.y = -l; a.add(b); o.add(a); return { a, b }; };
+    const bein = [-1, 1].map(v => glied(0, 0, v * 0.1, 0.42)), arm = [-1, 1].map(v => { const k = glied(0, 0.445, v * 0.2, 0.3); k.a.rotation.x = -v * 0.1; return k; }), M = { g, o, bein, arm, kopf, hals };
+    const hn = nr * 7 % 6, kn = nr * 3 % 5, art = { dick: opt.dick, kopf: offen, haar: offen && !opt.ohneHaar, kappe: offen && opt.kappe, haube: !offen }, id = [farbId(anzug), farbId(aermel), flagge?.uuid ?? '', offen ? hn + '.' + kn : '', JSON.stringify(opt)].join('|');
+    M.koerper = Koerper.figur(M, art, stoffe[id] ??= Koerper.material({ anzug: anzug.color, aermel: aermel.color, streifen: opt.streifen ?? (opt.rennanzug === false ? null : aermel.color), handschuh: '#121417', haut: HAUTF[hn], haar: HAARF[kn], iris: IRIS[hn], bart: [0.1, 0.75, 0.3, 0.12, 0.45][(nr * 2 + 1) % 5], rennanzug: true, haube: !offen, flagge: flagge?.map, ...opt }));
+    hals.position.y = 0.572; if (!offen) kopf.add(n(Koerper.helm(), helm), new THREE.Mesh(Koerper.visier(), visierGlas)); else if (opt.hoerer) kopf.add(new THREE.Mesh(G.hoerer, schwarz));
     // Haltung: hocke 0..1, arme nach vorn 0..1, lauf = Phase der Laufbewegung
     M.haltung = (hocke, arme, lauf = 0, wucht = 0) => {
-      o.position.y = 0.88 - hocke * 0.43; o.rotation.z = -hocke * 0.28 - arme * 0.12;
+      o.position.y = 0.88 - hocke * 0.43; o.rotation.z = -hocke * 0.28 - arme * 0.12; hals.rotation.z = hocke * 0.16 - arme * 0.1; hals.rotation.y = Math.sin(lauf * 0.5) * 0.08;
       bein.forEach((b, i) => { const s = Math.sin(lauf + i * Math.PI) * wucht; b.a.rotation.z = hocke * (i ? 1.65 : 0.35) + s * 0.75; b.b.rotation.z = -hocke * (i ? 1.45 : 1.75) - Math.max(0, -s) * 1.1; });
       arm.forEach((b, i) => { const s = Math.sin(lauf + (1 - i) * Math.PI) * wucht; b.a.rotation.z = arme * 1.25 + s * 0.7 + 0.1; b.b.rotation.z = 0.35 + arme * 0.25 + wucht * 0.7; });
     };
@@ -2771,33 +2933,20 @@ const Leute = (() => {
 
   // ---------- Kleidung und Ausruestung ----------
   const farbeStoff = {}, tuch = f => farbeStoff[f] ??= stoff(f), hell = Auto.std('#e8e23a', 0.45, 0, { emissive: farbe('#5c5a10') }), silber = Auto.std('#d9dee2', 0.28, 0.5, { emissive: farbe('#2b2e30') }), blau = Auto.std('#2f6fc4', 0.55), gelbHelm = new THREE.MeshPhysicalMaterial({ color: farbe('#e9d21c'), roughness: 0.3, clearcoat: 1 }), weiss = Auto.std('#ecefef', 0.5), braun = Auto.std('#8a6a45', 0.7);
-  const ring = (s0, s1, dicke) => { const m = h => { const k = Math.max(1, TORSO.findIndex(s => s[0] > h)), a = TORSO[k - 1], b = TORSO[k], w = klemme((h - a[0]) / (b[0] - a[0]), 0, 1); return [h, a[1] + (b[1] - a[1]) * w, a[2] + (b[2] - a[2]) * w + dicke, a[3] + (b[3] - a[3]) * w + dicke]; }; return form([m(s0), m((s0 + s1) / 2), m(s1)], 2, 20); };
   const Z = {
-    band1: V([ring(0.2, 0.245, 0.008), ring(0.36, 0.405, 0.008)]), band2: V([ring(0.187, 0.2, 0.0065), ring(0.245, 0.258, 0.0065), ring(0.347, 0.36, 0.0065), ring(0.405, 0.418, 0.0065)]), jacke: form([[-0.17, 0, 0.142, 0.19], [-0.08, 0, 0.135, 0.186], [0.06, 0, 0.134, 0.18], [0.12, 0, 0.12, 0.165]], 3, 20), weste: V([ring(0.06, 0.2, 0.012), ring(0.2, 0.4, 0.013), ring(0.4, 0.5, 0.012)]),
-    armBand: form([[-0.1, 0, 0.052, 0.05], [-0.125, 0, 0.05, 0.048], [-0.15, 0, 0.049, 0.047]], 1), beinBand: form([[-0.2, 0.008, 0.064, 0.062], [-0.225, 0.007, 0.062, 0.06], [-0.25, 0.006, 0.06, 0.058]], 1),
     helm: V([new THREE.SphereGeometry(0.142, 26, 14, 0, 7, 0, 1.75).scale(1.12, 1.02, 0.98).translate(-0.004, 0.8, 0), new THREE.TorusGeometry(0.146, 0.012, 8, 30).rotateX(Math.PI / 2).scale(1.14, 0.8, 1).translate(-0.004, 0.79, 0), new THREE.TorusGeometry(0.15, 0.014, 8, 20, 2.2).rotateZ(0.5).scale(1.04, 0.98, 1).translate(0, 0.8, 0), new THREE.CylinderGeometry(0.05, 0.05, 0.02, 12).rotateZ(Math.PI / 2).translate(0.155, 0.87, 0)]),
     nacken: new THREE.CylinderGeometry(0.115, 0.15, 0.16, 18, 1, true, Math.PI * 0.55 + Math.PI / 2 * 0, Math.PI * 1.9 - Math.PI * 0.5).rotateY(Math.PI * 0.27).translate(-0.01, 0.7, 0),
     flasche: V([new THREE.CylinderGeometry(0.062, 0.062, 0.4, 16).translate(-0.2, 0.3, 0), new THREE.SphereGeometry(0.062, 14, 8).translate(-0.2, 0.5, 0), new THREE.SphereGeometry(0.062, 14, 8).translate(-0.2, 0.1, 0)]), traggurt: V([new THREE.BoxGeometry(0.05, 0.42, 0.24).translate(-0.135, 0.28, 0), ...paar(v => new THREE.TorusGeometry(0.15, 0.014, 6, 16, 3.4).rotateZ(-0.2).scale(0.92, 1.12, 1).translate(0.0, 0.36, v * 0.115))]),
     rucksack: V([new THREE.BoxGeometry(0.14, 0.4, 0.3).translate(-0.19, 0.3, 0)]),
-    handschuh: G.faust,
   };
-  Z.frisur = V([new THREE.SphereGeometry(0.1, 22, 10, 0, 7, 0, 1.62).scale(1.08, 0.98, 0.86).rotateZ(0.34).translate(-0.008, 0.823, 0), new THREE.SphereGeometry(0.092, 18, 10, Math.PI * 1.62, Math.PI * 0.76, 0, 2.05).scale(1.16, 1.16, 0.94).translate(-0.01, 0.8, 0), ...paar(v => new THREE.BoxGeometry(0.03, 0.05, 0.012).translate(0.012, 0.79, v * 0.077))]);
-  Z.kragen = form([[0.5, 0.008, 0.098, 0.13], [0.555, 0.012, 0.074, 0.092], [0.6, 0.004, 0.064, 0.066], [0.625, 0.002, 0.063, 0.064]], 3, 20);
-  Z.lider = V(paar(v => new THREE.SphereGeometry(0.0152, 12, 6, 0, 7, 0, 1.15).rotateZ(-0.55).translate(0.0875, 0.79, v * 0.031)));
-  const handBlau = Auto.std('#2f74d0', 0.4);
   // art: feuer, sani, lkw, sc, fahrer (Rennanzug), helfer (Streckenposten)
   function neu(art, nr = 0, team = null) {
     const F = { art, H: new THREE.Group(), x: 0, z: 0, th: 0, y: null, hoch: 0, v: 0, phase: Math.random() * 6, pose: 'steh', lieg: 0, ziel: null, tempo: 1.7, blick: null, t: 0, weg: null };
     const K = { feuer: ['#3a3226', '#3a3226'], sani: ['#1d2a44', '#1d2a44'], lkw: ['#d8560f', '#d8560f'], sc: ['#a5121d', '#17191c'], helfer: ['#e06a12', '#e06a12'] }[art], anzug = K ? tuch(K[0]) : tuch(team?.basis ?? '#c4121d'), aermel = K ? tuch(K[1]) : tuch(team?.nase ?? '#f4f4f2');
-    const M = mensch(anzug, art === 'fahrer' ? (team?.helm ?? rot) : gelbHelm, null, nr, art !== 'fahrer', aermel); F.M = M; F.H.add(M.g); const o = M.o, weg = g => { const k = o.children.find(q => q.geometry === g); if (k) o.remove(k); return k; };
-    if (art === 'feuer') {
-      weg(G.muetze); weg(G.hoerer); o.add(n(Z.helm, gelbHelm), new THREE.Mesh(Z.nacken, tuch('#3a3226')), n(Z.jacke, anzug), new THREE.Mesh(Z.band1, silber), new THREE.Mesh(Z.band2, hell), n(Z.flasche, hell), n(Z.traggurt, schwarz)); const v = new THREE.Mesh(G.visier, glas); v.scale.setScalar(1.04); v.position.y = -0.03; o.add(v);
-      M.bein.forEach(b => { b.b.add(new THREE.Mesh(Z.beinBand, silber)); }); M.arm.forEach(b => b.b.add(new THREE.Mesh(Z.armBand, silber)));
-    } else if (art === 'sani') {
-      weg(G.hoerer); weg(G.muetze); o.add(n(Z.weste, tuch('#d6e021')), new THREE.Mesh(Z.band1, silber)); M.arm.forEach(b => { b.b.children.forEach(q => { if (q.geometry === G.faust) q.material = handBlau; }); }); M.bein.forEach(b => b.b.add(new THREE.Mesh(Z.beinBand, silber)));
-    } else if (art === 'lkw' || art === 'helfer') { weg(G.hoerer); o.add(new THREE.Mesh(Z.band1, silber), new THREE.Mesh(Z.band2, hell)); M.bein.forEach(b => b.b.add(new THREE.Mesh(Z.beinBand, silber))); M.arm.forEach(b => b.b.add(new THREE.Mesh(Z.armBand, silber))); }
-    o.add(n(Z.kragen, art === 'sani' ? tuch('#1d2a44') : anzug)); if (art === 'sani' || art === 'sc') o.add(n(Z.frisur, HAAR[(nr * 3 + 1) % 5])); if (art === 'sc') { weg(G.muetze); }
-    M.o.children.filter(q => q.geometry === RUECKEN || q.geometry === BRUST).forEach(q => { if (team) q.material = flaggenStoff(team.code); else M.o.remove(q); });
+    const OPT = { feuer: { dick: true, band: true, rennanzug: false, ohneHaar: true, handschuh: '#3b3326', schuh: '#111' }, sani: { band: true, weste: '#c9d410', rennanzug: false, handschuh: '#2f74d0' }, lkw: { band: true, rennanzug: false, kappe: '#22262b', ohneHaar: false, handschuh: '#5b5042' }, helfer: { band: true, rennanzug: false, kappe: '#e8e6df', handschuh: '#e8e6df' }, sc: { streifen: '#d8dadd' }, fahrer: {} }[art];
+    const M = mensch(anzug, team?.helm ?? rot, team ? flaggenStoff(team.code) : null, nr, art !== 'fahrer', aermel, OPT); F.M = M; F.H.add(M.g); const o = M.o, k = M.kopf;
+    if (art === 'feuer') { k.add(n(Z.helm, gelbHelm), new THREE.Mesh(Z.nacken, tuch('#3a3226'))); o.add(n(Z.flasche, hell), n(Z.traggurt, schwarz)); const v = new THREE.Mesh(G.visier, glas); v.scale.setScalar(1.04); v.position.y = -0.03; k.add(v); }
+    F.kopf = [Math.random() * 9, 0, 0];
     // Gelenkwinkel [Oberkoerper-Hoehe, Kippung, Drehung, Beine a b a b, Arme z x b z x b]
     F.j = [0.88, 0, 0, 0, 0, 0, 0, 0.1, 0.1, 0.3, 0.1, -0.1, 0.3]; F.H.visible = false; Welt.szene.add(F.H);
     return Object.assign(F, { geh(x, z, tempo = 1.7, blick = null) { F.ziel = [x, z]; F.tempo = tempo; F.blick = blick; }, da: () => !F.ziel, zeig(an) { F.H.visible = an; }, setze(x, z, th = F.th) { Object.assign(F, { x, z, th, ziel: null, weg: null, v: 0 }); }, schritt: (dt, hind) => schritt(F, dt, hind), weg() { Welt.szene.remove(F.H); } });
@@ -2853,6 +3002,8 @@ const Leute = (() => {
     }
     for (let i = 0; i < p.length; i++) F.j[i] += (p[i] - F.j[i]) * w; const j = F.j;
     Mm.o.position.y = j[0]; Mm.o.rotation.set(0, j[2], j[1]); Mm.bein.forEach((b, i) => { b.a.rotation.z = j[3 + i * 2] - j[1]; b.b.rotation.z = j[4 + i * 2]; }); Mm.arm.forEach((b, i) => { b.a.rotation.z = j[7 + i * 3]; b.a.rotation.x = -(i ? 1 : -1) * 0.02 + j[8 + i * 3] * 1; b.b.rotation.z = j[9 + i * 3]; });
+    // Kopf: gleicht die Koerperneigung aus und schaut sich ruhig um
+    { const um = g > 0.4 || F.lieg ? 0 : 0.42 * sanft(s(F.t * 0.43 + F.kopf[0]), 0.25, 0.6) - 0.42 * sanft(-s(F.t * 0.31 + F.kopf[0] * 2), 0.35, 0.7), k = Mm.hals.rotation; k.y += (um - k.y) * Math.min(1, dt * 4); k.z += ((F.lieg ? 0 : klemme(-j[1] * 0.65, -0.3, 0.45) + (F.pose === 'pflege' || F.pose === 'knie' ? -0.35 : 0)) - k.z) * Math.min(1, dt * 6); }
     F.l = (F.l ?? 0) + ((F.lieg ? 1 : 0) - (F.l ?? 0)) * (1 - Math.exp(-dt * 6)); Mm.g.rotation.z = F.l * Math.PI / 2; Mm.g.position.set(F.l * 0.9, F.l * 0.14, 0);
     F.H.position.set(F.x, (F.y ?? hoehe(F.x, F.z) + 0.05) + F.hoch, F.z); F.H.rotation.y = -F.th;
   }
@@ -4576,10 +4727,11 @@ const Spiel = (() => {
       kamera.position.set(X, Math.max(H(q.x, q.z) + 1.25, H(X, Z) + 0.7), Z); blick.set(q.x, H(q.x, q.z) - 0.75, q.z); fov = 50;
     } else if (Einsatz.ich.art !== 'auto') { fov = einsatzKamera(dt, uhr);
     } else if (ich.box?.phase === 'service') {
-      const w = c.th + 0.75 + Math.sin(uhr * 0.28) * 0.35; kamera.position.set(c.x + Math.cos(w) * 8.2, H(c.x, c.z) + 4.4, c.z + Math.sin(w) * 8.2); blick.set(c.x, H(c.x, c.z) + 0.5, c.z); kameraWinkel = c.th; fov = 50;
+      const u = Strecke.sanft(ich.box.t / ich.box.dauer, 0, 1), w = c.th - 0.55 - u * 1.75, d = 7.6 - Math.sin(u * 3.1) * 0.9; kamera.position.set(c.x + Math.cos(w) * d, H(c.x, c.z) + 2.35 - Math.sin(u * 3.1) * 0.5, c.z + Math.sin(w) * d); blick.set(c.x, H(c.x, c.z) + 0.65, c.z);      // Fahrt um das Auto, immer auf der Gassenseite, nie im Gebaeude
+      kameraWinkel = c.th; fov = 50;
     } else if ((hilf = ich.schlepp ?? ich.fernSchlepp ?? Einsatz.wagen.filter(F => F.job?.f === ich && F.job.stufe && !/fahrt|zurueck/.test(F.job.stufe)).sort((a, b) => 'berge versorge loesche'.indexOf(a.job.art) - 'berge versorge loesche'.indexOf(b.job.art))[0]) || (ich.c.schaden.total && Math.abs(c.vx) < 1 && (ich.wartet || ich.aussen) && z.modus === 'rennen' && (hilf = { x: c.x + Math.cos(c.th) * 0.1, z: c.z, th: c.th, v: 0 }))) {    // Hilfe schraeg von der Seite zeigen
       const F = hilf, bett = F.last?.an === 'bett' && F.v > 1, w = bett ? F.th + Math.PI + 0.2 : F.th + Math.PI - Math.sign(Strecke.winkel(Math.atan2(c.z - F.z, c.x - F.x) - F.th) || 1) * -0.95 + Math.sin(uhr * 0.12) * 0.25; kranWinkel = kranWinkel == null ? w : kranWinkel + Strecke.winkel(w - kranWinkel) * (1 - Math.exp(-dt * 1.4));
-      const mx = (c.x + F.x) / 2, mz = (c.z + F.z) / 2, d = bett ? 13 : 12.5 + Math.hypot(c.x - F.x, c.z - F.z) * 0.35, x = mx + Math.cos(kranWinkel) * d, zz = mz + Math.sin(kranWinkel) * d, y = H(mx, mz); kamera.position.set(x, Math.max(y + 4.4, H(x, zz) + 1.5), zz); blick.set(mx, y + 1.5, mz); kameraWinkel = c.th; fov = 55;
+      const mx = (c.x + F.x) / 2, mz = (c.z + F.z) / 2, d = bett ? 13 : 12.5 + Math.hypot(c.x - F.x, c.z - F.z) * 0.35, x = mx + Math.cos(kranWinkel) * d, zz = mz + Math.sin(kranWinkel) * d, y = H(mx, mz); kamera.position.set(x, Math.max(y + 4.4, H(x, zz) + 1.5), zz); { const o = Strecke.finde(x, zz), r = Strecke.rel(o.s); if (r > -160 && r < 45 && o.quer > 36) { const n = Strecke.ort(o.s, 36); kamera.position.set(n[0], Math.min(kamera.position.y, y + 2.6), n[1]); } } blick.set(mx, y + 1.5, mz); kameraWinkel = c.th; fov = 55;
     } else {
       kranWinkel = null;
       const v = Math.abs(c.vx), richtung = c.th + (c.vx > 5 ? klemme(Math.atan2(c.vy, c.vx), -0.6, 0.6) * 0.55 : 0);
