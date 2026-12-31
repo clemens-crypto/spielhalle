@@ -1432,9 +1432,15 @@ const Wald = (() => {
       return f*(sonneF*(d*mix(.3,1.,ao)+dl*vec3(.95,1.,.35))+umgebung*mix(vec3(.17,.19,.11),vec3(.50,.60,.74),n.y*.5+.5)*ao*(1.15+1.1*trueb));}`;
   const kopf = 'uniform float wind,uhr;vec3 biege(vec3 p,vec3 o,float h){float b=pow(max(0.,p.y-o.y)/h,1.6)*wind;p.x+=b*(.35+.45*sin(uhr*1.9+o.x*.05)+.16*sin(uhr*5.3+o.z));p.z+=b*.35*sin(uhr*2.3+o.z*.07);p+=.018*wind*sin(uhr*7.+p.yzx*3.1);return p;}\n';
   const nebel = { fogColor: { value: new THREE.Color() }, fogDensity: { value: 0 } };
-  const nahMat = t => { const m = new THREE.ShaderMaterial({ uniforms: { ...U, ...nebel, map: { value: t } }, side: THREE.DoubleSide, fog: true, extensions: { derivatives: true },
+  const nahMat = (t, palme) => { const m = new THREE.ShaderMaterial({ uniforms: { ...U, ...nebel, map: { value: t }, palme: { value: palme ? 1 : 0 } }, side: THREE.DoubleSide, fog: true, extensions: { derivatives: true },
     vertexShader: `#include <common>\n#include <fog_pars_vertex>\n${kopf}attribute float hell;attribute float ton;varying vec2 vUv;varying vec3 vN,vW;varying float vH,vT;void main(){vUv=uv;vH=hell;vT=ton;vec4 w=modelMatrix*instanceMatrix*vec4(position,1.);vec3 o=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;w.xyz=biege(w.xyz,o,16.);vW=w.xyz;vN=normalize(mat3(instanceMatrix)*normal);vec4 mvPosition=viewMatrix*w;gl_Position=projectionMatrix*mvPosition;\n#include <fog_vertex>\n}`,
-    fragmentShader: `#include <common>\n#include <fog_pars_fragment>\n${LICHT}uniform sampler2D map;varying vec2 vUv;varying vec3 vN,vW;varying float vH,vT;void main(){vec4 t=texture2D(map,vUv);float a=(t.a-.42)/max(fwidth(t.a),.0001)+.5;if(a<.05)discard;vec3 f=t.rgb*t.rgb*mix(vec3(1.),vec3(1.18,1.06,.82),vT);gl_FragColor=vec4(beleuchte(f,normalize(vN),vH,normalize(vW-cameraPosition),vUv*90.),a);\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n#include <fog_fragment>\n}` }); m.alphaToCoverage = true; return m; };
+    fragmentShader: `#include <common>\n#include <fog_pars_fragment>\n${LICHT}uniform sampler2D map;varying vec2 vUv;varying vec3 vN,vW;varying float vH,vT;uniform float palme;
+      float rh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}float rn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(rh(i),rh(i+vec2(1,0)),f.x),mix(rh(i+vec2(0,1)),rh(i+vec2(1,1)),f.x),f.y);}
+      // Rinde aus der Naehe: rissige Borke mit Platten, bei Palmen Ringe der alten Blattansaetze (l = Meter am Stamm, u = Umfang 0..1)
+      float borke(vec2 q){float l=q.x*3.,u=q.y;if(palme>.5){float w=l*7.5+(rn(vec2(u*9.,l*3.))-.5)*.9,g=fract(w);return smoothstep(0.,.28,g)*smoothstep(1.,.72,g)*.6+.4*rn(vec2(u*60.,l*22.));}
+        float x=u*11.+(rn(vec2(l*3.,u*5.))-.5)*2.2+(rn(vec2(l*9.,u*12.))-.5)*.8,p=abs(fract(x)-.5)*2.,q2=abs(fract(l*4.5+floor(x)*.37+(rn(vec2(x*2.,l*6.))-.5)*.7)-.5)*2.;return smoothstep(1.,.55,p)*smoothstep(1.,.82,q2)*.72+.28*rn(vec2(u*70.,l*26.));}
+      void main(){vec4 t=texture2D(map,vUv);vec3 nn=normalize(vN);if(vUv.y<.149){vec2 bq=vec2(vUv.x,(1.-vUv.y-.8545)/.1367);float nah=smoothstep(26.,7.,length(vW-cameraPosition)),b=borke(bq);t=vec4(mix(t.rgb,texture2D(map,vUv,5.).rgb*(palme>.5?.74+.42*b:.62+.56*b)*1.1,nah),1.);
+        vec3 dx=dFdx(vW),dy=dFdy(vW),qa=cross(dy,nn),qb=cross(nn,dx);float hx=dFdx(b)*.007*nah,hy=dFdy(b)*.007*nah,qd=dot(dx,qa);nn=normalize(abs(qd)*nn-sign(qd)*(hx*qa+hy*qb));}float a=(t.a-.42)/max(fwidth(t.a),.0001)+.5;if(a<.05)discard;vec3 f=t.rgb*t.rgb*mix(vec3(1.),vec3(1.18,1.06,.82),vT);gl_FragColor=vec4(beleuchte(f,nn,vH,normalize(vW-cameraPosition),vUv*90.),a);\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n#include <fog_fragment>\n}` }); m.alphaToCoverage = true; return m; };
   // ---------- Aufnahme der Fernbilder ----------
   let farbB, richtB, fernMat; const maB = { value: null }, maH = { value: null };
   function aufnahme(bild) {
@@ -1470,7 +1476,7 @@ const Wald = (() => {
     for (const l of felder.values()) {
       const g = new THREE.InstancedBufferGeometry(); g.index = q.index; g.attributes.position = q.attributes.position; g.attributes.uv = q.attributes.uv; const a = new Float32Array(l.length * 4), b = new Float32Array(l.length * 4), K = new THREE.Box3(); l.forEach((o, i) => { a.set([o[0], o[1] - 0.12 * o[3], o[2], o[3]], i * 4); b.set([o[4], o[5], o[6], o[7] ?? 1], i * 4); K.expandByPoint(new THREE.Vector3(o[0], o[1], o[2])); }); g.setAttribute('i0', new THREE.InstancedBufferAttribute(a, 4)); g.setAttribute('i1', new THREE.InstancedBufferAttribute(b, 4)); g.instanceCount = l.length; g.boundingSphere = K.getBoundingSphere(new THREE.Sphere()); g.boundingSphere.radius += 26; const m = new THREE.Mesh(g, fernMat); szene.add(m);
     }
-    for (const A of ART) { const n = 40, g = A.geo.clone(); g.setAttribute('ton', new THREE.InstancedBufferAttribute(new Float32Array(n), 1)); const o = new THREE.InstancedMesh(g, nahMat(A.bild), n); o.count = 0; o.frustumCulled = false; o.castShadow = true; o.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: A.bild, alphaTest: 0.42, side: THREE.DoubleSide }); szene.add(o); nahe.push(o); }
+    for (const A of ART) { const n = 40, g = A.geo.clone(); g.setAttribute('ton', new THREE.InstancedBufferAttribute(new Float32Array(n), 1)); const o = new THREE.InstancedMesh(g, nahMat(A.bild, A.name === 'palme'), n); o.count = 0; o.frustumCulled = false; o.castShadow = true; o.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: A.bild, alphaTest: 0.42, side: THREE.DoubleSide }); szene.add(o); nahe.push(o); }
   }
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), AX = new THREE.Vector3(0, 1, 0), V = new THREE.Vector3(), G = new THREE.Vector3();
   let GRENZE = 34; const spar = () => { GRENZE = 9; letzt = null; };
@@ -2986,6 +2992,7 @@ const Koerper = (() => {
     let o = ell(x + 0.012 + (y - 0.785) * 0.25, y - 0.785, v - 0.0765, 0.0185, 0.0315, 0.0085); o = sx(o, -ell(x + 0.007, y - 0.788, v - 0.086, 0.0105, 0.02, 0.0065), 0.004); d = sm(d, o, 0.006);
     d = sm(d, kap(x, y, z, -0.02, 0.54, 0, -0.024, 0.72, 0, 0.052, 0.049), 0.03); return d;
   }
+  const kopfGrob = (x, y, z) => sm(kopf(x, y, z), ell(x + 0.01, y - 0.787, abs(z) - 0.0775, 0.014, 0.025, 0.0072), 0.004);          // ohne feine Ohrmuschel, die das grobe Netz zerreisst
   const wirr = (x, y, z) => sin(x * 190 + sin(z * 120) * 2) * sin(z * 170 + sin(y * 90) * 2) * 0.0016 + sin(x * 71 + z * 63) * 0.0016;
   function haar(x, y, z) { let d = ell(x + 0.016, y - 0.83, z, 0.108, 0.102, 0.0845) + wirr(x, y, z); const linie = 0.869 + sin(z * 150 + sin(z * 67) * 2) * 0.0028 + (abs(z) > 0.03 ? st(abs(z), 0.03, 0.05) * 0.006 : 0) - st(x, 0.055, -0.01) * 0.075 - st(x, -0.03, -0.075) * 0.08, ohr = -ell(x + 0.008, y - 0.782, 0.0765 - abs(z), 0.029, 0.04, 0.034); d = sx(d, linie - y, 0.02); return sx(d, ohr, 0.008); }
   function kappe(x, y, z) { let d = ell(x + 0.012, y - 0.835, z, 0.111, 0.099, 0.0875); d = sx(d, 0.852 + x * 0.12 - y, 0.004); const w = y - 0.856 + (x - 0.09) * 0.22 + z * z * 5; return sm(d, max(ell(x - 0.105, 0, z, 0.072, 1, 0.071), abs(w) - 0.0042), 0.006); }
@@ -3033,9 +3040,9 @@ const Koerper = (() => {
     const nimm = (name, mach) => (teile[name + stufe] ??= mach());
     roh.push([0, nimm('k' + (art.dick ? 1 : 0), () => netz(koerper(art.dick ? 0.017 : 0.003), [-0.24, -0.93, -0.64], [0.24, 0.7, 0.64], H[0]))]);
     const hd = nimm('h', () => netz(hand, [-0.08, -0.2, -0.13], [0.08, 0.09, 0.06], H[1])); for (const v of [-1, 1]) roh.push([1, hd, v]);
-    if (art.kopf) { roh.push([2, nimm('kopf', () => netz(kopf, [-0.15, 0.5, -0.12], [0.15, 0.96, 0.12], H[2]))]); const a = nimm('auge', () => { const g = new THREE.SphereGeometry(0.0128, [16, 8, 5][stufe], [12, 6, 4][stufe]); return { P: [...g.attributes.position.array], N: [...g.attributes.normal.array], A: Array(g.attributes.position.count).fill(1), I: [...g.index.array] }; }); for (const v of [-1, 1]) roh.push([4, a, v]); const l = stufe < 2 && nimm('lid', lider); if (l) for (const v of [-1, 1]) roh.push([2, l, v, 1]); }
+    if (art.kopf) { roh.push([2, nimm('kopf', () => netz(stufe ? kopfGrob : kopf, [-0.15, 0.5, -0.12], [0.15, 0.96, 0.12], H[2]))]); const a = nimm('auge', () => { const g = new THREE.SphereGeometry(0.0128, [16, 8, 5][stufe], [12, 6, 4][stufe]); return { P: [...g.attributes.position.array], N: [...g.attributes.normal.array], A: Array(g.attributes.position.count).fill(1), I: [...g.index.array] }; }); for (const v of [-1, 1]) roh.push([4, a, v]); const l = stufe < 2 && nimm('lid', lider); if (l) for (const v of [-1, 1]) roh.push([2, l, v, 1]); }
     if (art.haar) roh.push([3, nimm('haar', () => netz(haar, [-0.16, 0.68, -0.13], [0.15, 0.97, 0.13], H[3]))]); if (art.kappe) roh.push([5, nimm('kappe', () => netz(stufe ? kappeGrob : kappe, [-0.16, 0.77, -0.14], [0.23, 0.98, 0.14], H[3] * [0.62, 0.4, 0.8][stufe]))]);
-    if (art.haube) roh.push([2, nimm('kopf', () => netz(kopf, [-0.15, 0.5, -0.12], [0.15, 0.96, 0.12], H[2]))]);
+    if (art.haube) roh.push([2, nimm('kopf', () => netz(stufe ? kopfGrob : kopf, [-0.15, 0.5, -0.12], [0.15, 0.96, 0.12], H[2]))]);
     const P = [], N = [], T = [], A = [], SI = [], SW = [], I = [];
     for (const [t, m, v, lid] of roh) {
       const ab = P.length / 3, n = m.P.length / 3, spiegel = t === 1 && v < 0;
