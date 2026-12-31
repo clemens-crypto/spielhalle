@@ -1306,7 +1306,7 @@ const Welt = (() => {
   const { P, N, L, DS, HALB, KERB, WAND, MITTE, BOX, hoehe, abstand, um, rel, ort, gassenQuer, wandRechts, klemme, sanft, STADT, zuWelt, drehung } = Strecke;
   let saat = 7;
   const zufall = () => (saat = (saat * 16807) % 2147483647) / 2147483647;
-  const szene = new THREE.Scene(), api = { himmel: null, baeume: [], publikum: [] };
+  const szene = new THREE.Scene(), api = { abend: { value: 0 }, himmel: null, baeume: [], publikum: [] };
   const HIMMELSRAND = '#b9cddd';
   szene.fog = new THREE.FogExp2(HIMMELSRAND, 0.00021);
   const SONNE = new THREE.Vector3(0.6, 0.52, 0.5).normalize();
@@ -1422,7 +1422,7 @@ const Welt = (() => {
           vec3 wolke=mix(vec3(.50,.56,.66),vec3(1.25,1.2,1.12),licht)+vec3(.5,.42,.3)*pow(m,8.)*(1.-decke);wolke=mix(wolke,wolke*vec3(1.1,.62,.5),abend);wolke=mix(wolke,vec3(.34,.37,.42)+vec3(.62,.63,.65)*smoothstep(.25,.8,w)*licht,decke);
           c=mix(c,wolke,dicht*.92*smoothstep(.0,.16,d.y));
           float zirrus=smoothstep(.5,.95,fbm(d.xz/(d.y+.3)*vec2(1.1,4.)+9.));c=mix(c,vec3(1.05),zirrus*.28*(1.-dicht)*(1.-decke));
-          c+=vec3(1.,.93,.8)*smoothstep(.99955,.99975,m)*14.*(1.-dicht)*(1.-decke);c*=hell;
+          c+=mix(vec3(14.,13.,11.2)*smoothstep(.99965,.9998,m),vec3(2.6,1.05,.3)*smoothstep(.9994,.9997,m)+vec3(1.1,.42,.1)*pow(m,420.),abend)*(1.-dicht)*(1.-decke);c*=hell;
           gl_FragColor=vec4(c,1.);}`,
     })));
     const kuppel = new THREE.Mesh(new THREE.SphereGeometry(8000, 48, 32), new THREE.ShaderMaterial({
@@ -1445,7 +1445,7 @@ const Welt = (() => {
     boden.position.y = -60; u.add(boden); let alt = null;
     himmelNeu = () => {
       bild.setRenderTarget(ziel); bild.render(s, k); bild.setRenderTarget(null); const h = himmelU.hell.value * (1 - himmelU.abend.value * 0.45), w = W.schnee.value, m = (a, b) => (a + (b - a) * w) * h;
-      boden.material.color.setRGB(m(0.13, 0.62), m(0.15, 0.66), m(0.09, 0.72)); wald.material.color.setRGB(m(0.035, 0.22), m(0.055, 0.25), m(0.03, 0.28));
+      boden.material.color.setRGB(m(0.13, 0.62), m(0.15, 0.66), m(0.09, 0.72)); wald.material.color.setRGB(m(0.035, 0.22), m(0.055, 0.25), m(0.03, 0.28)); { const n = STADT ? 1 : himmelU.decke.value * 0.8; wald.material.color.lerp(new THREE.Color(0.2 * h, 0.22 * h, 0.25 * h), n * (himmelU.decke.value * 0.6 + 0.4)); boden.material.color.lerp(new THREE.Color(0.17 * h, 0.18 * h, 0.19 * h), n * 0.8); }
       kuppel.position.set(0, 0, 0); u.add(kuppel); const pm = new THREE.PMREMGenerator(bild), neu = pm.fromScene(u, 0, 1, 9000); pm.dispose();
       szene.environment = neu.texture; alt?.dispose(); alt = neu; szene.add(kuppel);
     };
@@ -2016,37 +2016,45 @@ const Welt = (() => {
 const Effekte = (() => {
   const { hoehe, WAND, wandRechts } = Strecke;
 
+  const WIND = [2.1, 1.0];                                   // leichter Wind, treibt Rauchfahnen schraeg weg
   // Teilchen auf der Grafikkarte: Ort, Groesse und Farbe je Punkt
   function teilchen(max, funken) {
-    const pos = new Float32Array(max * 3), daten = new Float32Array(max), col = new Float32Array(max * 4), liste = [];
+    const pos = new Float32Array(max * 3), daten = new Float32Array(max), col = new Float32Array(max * 4), dreh = new Float32Array(max * 3), liste = [];
     const g = new THREE.BufferGeometry();
-    for (const [n, a, k] of [['position', pos, 3], ['groesse', daten, 1], ['farbe', col, 4]]) g.setAttribute(n, new THREE.BufferAttribute(a, k).setUsage(THREE.DynamicDrawUsage));
+    for (const [n, a, k] of [['position', pos, 3], ['groesse', daten, 1], ['farbe', col, 4], ['dreh', dreh, 3]]) g.setAttribute(n, new THREE.BufferAttribute(a, k).setUsage(THREE.DynamicDrawUsage));
     const m = new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, blending: funken ? THREE.AdditiveBlending : THREE.NormalBlending, uniforms: { bild: { value: 900 } },
-      vertexShader: 'attribute float groesse;attribute vec4 farbe;varying vec4 f;varying float n;uniform float bild;void main(){f=farbe;n=fract(sin(float(position.x*7.+position.z))*43.);vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=min(groesse*bild/max(-p.z,.5),420.);}',
+      transparent: true, depthWrite: false, blending: funken ? THREE.AdditiveBlending : THREE.NormalBlending, uniforms: { bild: { value: 900 }, sonne: { value: new THREE.Vector3(0.6, 0.52, 0.5).normalize() } },
+      vertexShader: 'attribute float groesse;attribute vec4 farbe;attribute vec3 dreh;varying vec2 bo;varying vec4 f;varying float n;varying vec2 w;varying vec2 so;uniform float bild;uniform vec3 sonne;void main(){f=farbe;n=dreh.x;w=vec2(cos(dreh.y),sin(dreh.y));so=(viewMatrix*vec4(sonne,0.)).xy;bo=vec2(dreh.z,groesse);vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=min(groesse*bild/max(-p.z,.5),700.);}',
       fragmentShader: funken
         ? 'varying vec4 f;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(f.rgb,f.a*smoothstep(.5,.05,d));}'.replace('varying vec4 f;void main(){float d=length(gl_PointCoord-.5);', funken === 'feuer' ? `varying vec4 f;varying float n;
            float h(vec2 p){return fract(sin(dot(p,vec2(12.98,78.2)))*43758.5);}float r(vec2 p){vec2 i=floor(p),q=fract(p);q=q*q*(3.-2.*q);return mix(mix(h(i),h(i+vec2(1,0)),q.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),q.x),q.y);}
            void main(){vec2 p=gl_PointCoord;float w=r(vec2(p.x*5.,p.y*3.)+f.a*9.+n*40.)*.65+r(p*11.+n*70.)*.35;float d=length((p-vec2(.5,.56))*vec2(1.35,1.))+(w-.5)*.55;` : 'varying vec4 f;void main(){float d=length(gl_PointCoord-.5);')
-        : `varying vec4 f;varying float n;
+        : `varying vec4 f;varying vec2 bo;varying float n;varying vec2 w;varying vec2 so;
            float h(vec2 p){return fract(sin(dot(p,vec2(12.98,78.2)))*43758.5);}
            float r(vec2 p){vec2 i=floor(p),q=fract(p);q=q*q*(3.-2.*q);return mix(mix(h(i),h(i+vec2(1,0)),q.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),q.x),q.y);}
-           void main(){vec2 p=gl_PointCoord-.5;float w=r(gl_PointCoord*4.+n*30.)*.6+r(gl_PointCoord*9.+n*50.)*.4;float a=smoothstep(.5,.08,length(p)+(w-.5)*.28)*smoothstep(.5,.34,length(p));
-           gl_FragColor=vec4(f.rgb*(.8+.35*w-p.y*.35),f.a*a);}`,
+           float b(vec2 p){return r(p)*.52+r(p*2.1+7.)*.28+r(p*4.3+3.)*.14+r(p*8.7)*.06;}
+           void main(){vec2 p=vec2(gl_PointCoord.x-.5,.5-gl_PointCoord.y),q=vec2(p.x*w.x-p.y*w.y,p.x*w.y+p.y*w.x),s=q*4.2+n*vec2(61.,37.);
+           s+=vec2(r(s*1.3),r(s*1.3+9.))*.9;                                 // verwirbelt, damit Ballen statt Kreise entstehen
+           float d=b(s),l=length(p),a=smoothstep(.5,.1,l+(d-.5)*-.62)*smoothstep(.5,.36,l)*smoothstep(.12,.5,d+(.34-l)*.9);
+           vec2 so2=normalize(so+vec2(.001,.0)),g=vec2(so2.x*w.x-so2.y*w.y,so2.x*w.y+so2.y*w.x);
+           a*=smoothstep(0.,min(.45,bo.y*.4),bo.x+p.y*bo.y);                  // am Boden weich auslaufen
+           float hell=clamp((d-b(s+g*.34))*2.6+dot(p,so2)*.9+.5,0.,1.);      // Sonnenseite hell, Rueckseite dunkel
+           gl_FragColor=vec4(f.rgb*mix(.55,1.32,hell),f.a*a);}`,
     });
     const p = new THREE.Points(g, m); p.frustumCulled = false; p.renderOrder = funken ? 6 : 5; Welt.szene.add(p);
     return {
-      m, neu(t) { if (liste.length >= max) liste.shift(); t.alter = 0; liste.push(t); },
+      m, neu(t) { if (liste.length >= max) liste.shift(); t.alter = 0; t.n = Math.random(); t.w = Math.random() * 6.3; t.dw = (Math.random() - 0.5) * 0.9; liste.push(t); },
       leer() { liste.length = 0; },
       schritt(dt) {
         for (let i = liste.length - 1; i >= 0; i--) {
           const t = liste[i]; t.alter += dt; if (t.alter > t.dauer) { liste.splice(i, 1); continue; }
           t.x += t.vx * dt; t.y += t.vy * dt; t.z += t.vz * dt;
           if (funken === 'feuer') { t.vx *= 1 - dt * 1.5; t.vz *= 1 - dt * 1.5; } else if (funken) { t.vy -= 9.8 * dt; const b = hoehe(t.x, t.z) + 0.05; if (t.y < b) { t.y = b; t.vy = Math.abs(t.vy) * 0.35; } }
-          else if (t.fall) { t.vy -= 9.8 * dt; const b = hoehe(t.x, t.z); if (t.y < b + 0.1 && t.vy < 0) { t.y = b + 0.1; t.vy = 0.6; t.vx *= 0.2; t.vz *= 0.2; t.fall = false; t.a *= 0.6; } } else { const w = Math.exp(-dt * 1.8); t.vx *= w; t.vz *= w; t.vy = t.vy * w + 0.25 * dt; }
+          else if (t.fall) { t.vy -= 9.8 * dt; const b = hoehe(t.x, t.z); if (t.y < b + 0.1 && t.vy < 0) { t.y = b + 0.1; t.vy = 0.6; t.vx *= 0.2; t.vz *= 0.2; t.fall = false; t.a *= 0.6; } } else { const w = Math.exp(-dt * 1.8), auf = t.auf ?? 0.45; wz = t.auf ? Math.min(1.7, 0.4 + t.alter * 0.3) : 0.6, wx = WIND[0] * wz + Math.sin(t.w * 3 + t.alter * 1.3) * 0.7, wq = WIND[1] * wz + Math.cos(t.w * 5 + t.alter * 1.1) * 0.7; t.vx = wx + (t.vx - wx) * w; t.vz = wq + (t.vz - wq) * w; t.vy = auf + (t.vy - auf) * w; }
         }
+        if (!funken) { const k = Welt.himmel.position; for (const t of liste) t.weit = (t.x - k.x) ** 2 + (t.y - k.y) ** 2 + (t.z - k.z) ** 2; liste.sort((a, b) => b.weit - a.weit); }      // von hinten nach vorn
         liste.forEach((t, i) => {
-          const a = t.alter / t.dauer; pos.set([t.x, t.y, t.z], i * 3); daten[i] = t.g0 + (t.g1 - t.g0) * Math.sqrt(a);
+          dreh[i * 3] = t.n; dreh[i * 3 + 1] = t.w + t.dw * t.alter; if (!funken) dreh[i * 3 + 2] = t.y - (t.boden ??= hoehe(t.x, t.z)); const a = t.alter / t.dauer; pos.set([t.x, t.y, t.z], i * 3); daten[i] = t.g0 + (t.g1 - t.g0) * Math.sqrt(a);
           if (funken === 'feuer') { col.set([1.9 - a * 0.9, 0.85 * (1 - a) ** 1.3 + 0.1, 0.22 * (1 - a) ** 3, t.a * Math.min(1, a * 9) * (1 - a)], i * 4); return; }
           col.set([...t.f, t.a * (funken ? 1 - a : Math.min(1, a * 8) * (1 - a) ** 1.4)], i * 4);
         });
@@ -2058,8 +2066,8 @@ const Effekte = (() => {
   const z = w => (Math.random() - 0.5) * w;
 
   function rauch(x, y, zz, vx, vz, art, menge = 1) {
-    const A = { reifen: [[0.82, 0.83, 0.85], 0.32, 0.6, 3.4, 1.5], staub: [[0.45, 0.4, 0.27], 0.34, 0.6, 3, 1.1], kies: [[0.72, 0.66, 0.54], 0.42, 0.7, 5.2, 2.2], schwarz: [[0.09, 0.09, 0.1], 0.6, 0.6, 4.6, 3.2], qualm: [[0.2, 0.2, 0.21], 0.62, 0.9, 7.5, 5], grau: [[0.4, 0.4, 0.41], 0.62, 0.8, 7, 4.2], dampf: [[0.9, 0.92, 0.94], 0.5, 0.5, 5.5, 3], wasser: [[0.82, 0.88, 0.93], 0.5, 0.25, 1.5, 0.7], pulver: [[0.95, 0.95, 0.93], 0.6, 0.25, 2.6, 1.1], weiss: [[0.86, 0.87, 0.89], 0.4, 0.4, 3.2, 1.8], gischt: [[0.7, 0.74, 0.79], 0.17, 0.7, 4.4, 1.0], schnee: [[0.92, 0.95, 1], 0.32, 0.5, 3.2, 0.9] }[art];
-    wolken.neu({ x: x + z(0.4), y: y + 0.15, z: zz + z(0.4), vx: vx + z(1.4), vy: 0.4 + Math.random() * (/schwarz|qualm|dampf/.test(art) ? 2.4 : art === 'grau' ? 1.5 : 0.7), vz: vz + z(1.4), f: A[0], a: A[1] * menge, g0: A[2], g1: A[3], dauer: A[4] * (0.8 + Math.random() * 0.5) });
+    const A = { reifen: [[0.82, 0.83, 0.85], 0.32, 0.6, 3.4, 1.5], staub: [[0.45, 0.4, 0.27], 0.34, 0.6, 3, 1.1], kies: [[0.72, 0.66, 0.54], 0.42, 0.7, 5.2, 2.2], schwarz: [[0.09, 0.09, 0.1], 0.6, 0.6, 4.6, 3.2, 2.2], qualm: [[0.13, 0.13, 0.14], 0.66, 1.0, 12, 8, 3.1], grau: [[0.42, 0.42, 0.44], 0.62, 0.8, 7.5, 5, 1.5], dampf: [[0.9, 0.92, 0.94], 0.5, 0.5, 5.5, 3], wasser: [[0.82, 0.88, 0.93], 0.5, 0.25, 1.5, 0.7], pulver: [[0.95, 0.95, 0.93], 0.6, 0.25, 2.6, 1.1], weiss: [[0.86, 0.87, 0.89], 0.4, 0.4, 3.2, 1.8], gischt: [[0.7, 0.74, 0.79], 0.17, 0.7, 4.4, 1.0], schnee: [[0.92, 0.95, 1], 0.32, 0.5, 3.2, 0.9] }[art];
+    wolken.neu({ x: x + z(0.4), y: y + 0.15, z: zz + z(0.4), vx: vx + z(1.4), vy: 0.4 + Math.random() * (/schwarz|qualm|dampf/.test(art) ? 2.4 : art === 'grau' ? 1.5 : 0.7), vz: vz + z(1.4), f: A[0], a: A[1] * menge, auf: A[5], g0: A[2], g1: A[3], dauer: A[4] * (0.8 + Math.random() * 0.5) });
   }
   function funken(x, y, zz, vx, vz, n) {
     for (let i = 0; i < n; i++) blitze.neu({ x, y: y + 0.1, z: zz, vx: vx * 0.75 + z(9), vy: Math.random() * 5, vz: vz * 0.75 + z(9), f: [1, 0.62 + Math.random() * 0.25, 0.22], a: 1, g0: 0.09, g1: 0.03, dauer: 0.25 + Math.random() * 0.6 });
@@ -2160,7 +2168,7 @@ const Wetter = (() => {
 
   function setze(neu, renderer) {
     if (renderer) bild = renderer; if (!ARTEN[neu]) neu = 'sonne'; if (neu === code) return; code = neu; const w = jetzt = { ...BASIS, ...ARTEN[neu] };
-    SONNE.set(0.6, w.hoch, 0.5).normalize(); himmelU.decke.value = w.decke; himmelU.abend.value = w.abend; himmelU.hell.value = w.hell; W.nass.value = w.nass; W.schnee.value = w.schnee; W.wind.value = w.wind;
+    SONNE.set(0.6, w.hoch, 0.5).normalize(); himmelU.decke.value = w.decke; himmelU.abend.value = Welt.abend.value = w.abend; himmelU.hell.value = w.hell; W.nass.value = w.nass; W.schnee.value = w.schnee; W.wind.value = w.wind;
     sonne.intensity = w.licht; sonne.color.set(w.sonne).convertSRGBToLinear(); szene.fog.color.set(w.rand); szene.fog.density = w.dichte; randU.value.set(w.rand); dunstU.value = w.dunst;
     baeume.forEach(m => { m.color.setRGB(w.baum * (w.abend ? 1.5 : 1), w.baum * (w.abend ? 0.85 : 1), w.baum * (w.abend ? 0.6 : 1)); }); Welt.baumSchatten.opacity = Math.min(1, w.licht / 2) * (w.abend ? 0.4 : 1) * (w.schnee ? 0.4 : 1);
     regen.visible = w.tropfen > 0; regen.geometry.setDrawRange(0, w.tropfen * 2); schnee.visible = w.flocken > 0; laub.visible = w.laub > 0; u.hell.value = Math.min(1, w.hell + 0.15);
@@ -3011,6 +3019,9 @@ const Strassenrand = (() => {
     // Laterne mit zwei Armen, Kompaktwagen aus Seitenansicht mit runden Kanten
     const B = Flotte.bau(); const lm = Auto.std('#1d2224', 0.5, 0.5), lg = V([new THREE.CylinderGeometry(0.05, 0.085, 7.6, 10).translate(0, 3.8, 0), new THREE.CylinderGeometry(0.13, 0.17, 0.9, 10).translate(0, 0.45, 0), new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new THREE.Vector3(0, 7.4, 0), new THREE.Vector3(0, 8.4, -0.2), new THREE.Vector3(0, 8.35, -1.7)), 8, 0.035, 6), new THREE.BoxGeometry(0.26, 0.1, 0.62).translate(0, 8.33, -1.95)]), lk = new THREE.BoxGeometry(0.2, 0.02, 0.5).translate(0, 8.27, -1.95), licht = new THREE.MeshBasicMaterial({ color: '#e9e4d2' });
     Welt.gruppen(lg, lm, lampen, setz, 420, true); Welt.gruppen(lk, licht, lampen, setz, 420);
+    // Bei Abend brennen die Laternen: Lichtfleck am Boden und Schein um den Lampenkopf
+    const hof = (geo, farbe, hart) => { const m = new THREE.ShaderMaterial({ uniforms: { abend: Welt.abend, farbe: { value: farbe } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8, vertexShader: 'varying vec2 u;uniform float abend;void main(){u=uv-.5;vec4 p=modelViewMatrix*instanceMatrix*vec4(' + (hart ? '0.,8.22,-1.95' : 'position') + ',1.);' + (hart ? 'p.xy+=u*3.4;' : '') + 'gl_Position=projectionMatrix*p*step(.01,abend);}', fragmentShader: 'varying vec2 u;uniform vec3 farbe;uniform float abend;void main(){float d=max(0.,1.-length(u)*2.);gl_FragColor=vec4(farbe*(' + (hart ? 'pow(d,4.)*1.3+pow(d,1.6)*.12' : 'd*d*.42') + ')*abend,1.);}' }); Welt.gruppen(geo, m, lampen, (i3, i, o) => setz(i3, i, o.slice(0, 4)), 420); };
+    hof(new THREE.PlaneGeometry(15, 13).rotateX(-Math.PI / 2).translate(0, 0.12, -2.6), new THREE.Color(1, 0.72, 0.38), false); hof(new THREE.PlaneGeometry(1, 1).translate(0, 8, -2), new THREE.Color(1, 0.8, 0.5), true);
     const form = (pk, tiefe, fase) => { const f = new THREE.Shape(); f.moveTo(...pk[0]); f.splineThru(pk.slice(1).map(p => new THREE.Vector2(...p))); return new THREE.ExtrudeGeometry(f, { depth: tiefe - 2 * fase, bevelEnabled: true, bevelThickness: fase, bevelSize: fase, bevelSegments: 2, curveSegments: 22 }).translate(0, 0, -tiefe / 2 + fase); };
     const rumpf = form([[-1.98, 0.36], [-2.02, 0.62], [-1.9, 0.86], [-1.2, 0.93], [0.6, 0.9], [1.55, 0.78], [1.95, 0.6], [1.98, 0.36], [1.4, 0.27], [-1.4, 0.27], [-1.98, 0.36]], 1.72, 0.09), dachG = form([[-1.72, 0.9], [-1.42, 1.28], [-0.85, 1.42], [-0.1, 1.41], [0.45, 1.2], [0.98, 0.88], [-1.72, 0.9]], 1.46, 0.12);
     const oben = new THREE.BoxGeometry(1.25, 0.03, 1.16).translate(-0.55, 1.505, 0), saeulen = [-1, 1].flatMap(v => [new THREE.BoxGeometry(0.07, 0.56, 0.03).rotateZ(-0.05).translate(-0.42, 1.2, v * 0.735), new THREE.BoxGeometry(0.07, 0.6, 0.03).rotateZ(0.85).translate(0.68, 1.2, v * 0.735)]);
