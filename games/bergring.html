@@ -1828,7 +1828,7 @@ const Welt = (() => {
   const weiss = std({ color: farbe('#e9e9e4'), roughness: 0.6, side: THREE.DoubleSide, ...lage(4) });
   weiss.defines = { ...weiss.defines, USE_UV: '' }; weiss.onBeforeCompile = s => {      // Linien: koernig, leicht abgefahren
     s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-      { vec2 m=vUv*5.;float px=max(fwidth(m.x),fwidth(m.y)),nah=1.-smoothstep(.015,.08,px),pl=n2(m*7.)*.4+n2(m*24.)*.3+n2(m*75.)*.3;diffuseColor.rgb*=.80+.16*n2(m*vec2(1.,.6));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.10,.105),smoothstep(.60,.70,pl)*mix(.35,.8,nah));diffuseColor.rgb*=1.-.35*nass;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.72,.77,.85),schnee*.85);}`); mitWetter(s); };
+      { vec2 m=vUv*5.;m=vec2(m.x*.93+m.y*.37,m.y*.93-m.x*.37);float px=max(fwidth(m.x),fwidth(m.y)),nah=1.-smoothstep(.015,.08,px),pl=n2(m*7.)*.4+n2(m*24.)*.3+n2(m*75.)*.3;diffuseColor.rgb*=.80+.16*n2(m*vec2(1.,.6));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.10,.105),smoothstep(.60,.70,pl)*mix(.35,.8,nah));diffuseColor.rgb*=1.-.35*nass;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.72,.77,.85),schnee*.85);}`); mitWetter(s); };
   for (const v of [-1, 1]) band(() => [[v * 11.9 - 0.13, 0.055], [v * 11.9 + 0.13, 0.055]], weiss);
   const inBox = (a, b) => i => { const r = rel(P[i].s); return r > a && r < b; };
   for (const k of [0, 1]) band(i => { const q = gasse(i)[k] + (k ? -0.3 : 0.3); return [[q - 0.08, 0.042], [q + 0.08, 0.042]]; }, weiss, { wenn: inBox(-325, 235) });
@@ -2899,6 +2899,10 @@ const Flotte = (() => {
       s.onBeforeRender = (_, __, kam) => { const e = s.parent.matrixWorld.elements, p = s.matrixWorld.elements, k = kam.matrixWorld.elements, dx = k[12] - p[12], dy = k[13] - p[13], dz = k[14] - p[14], n = r * (e[0] * dx + e[1] * dy + e[2] * dz) / (Math.hypot(dx, dy, dz) * Math.hypot(e[0], e[1], e[2]) || 1), t = Math.max(0, Math.min(1, (n + 0.05) / 0.6)); s.material.color.copy(grund).multiplyScalar(t * t * (3 - 2 * t) * (name === 'vorn' ? 1.5 : 1)); }; }
     return s; }
   function lichtkegel(breit, lang) { const m = new THREE.Mesh(new THREE.PlaneGeometry(lang, breit).rotateX(-Math.PI / 2).translate(lang / 2, 0.12, 0), new THREE.MeshBasicMaterial({ map: kegelTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0, polygonOffset: true, polygonOffsetFactor: -9, polygonOffsetUnits: -20 })); m.renderOrder = 3; return m; }
+  // Blitzlicht faellt abwechselnd links und rechts auf die Strasse
+  const BLITZ = { feuer: ['blau', '#2a58ff'], rtw: ['rot', '#ff2414'], lkw: ['gelb', '#ff9a1c'], sc: ['gelb', '#ff9a1c'] }, blitzGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+  const blitzTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const k = c.getContext('2d'), v = k.createRadialGradient(64, 64, 0, 64, 64, 64); for (let i = 0; i <= 10; i++) { const t = i / 10; v.addColorStop(t, 'rgba(255,255,255,' + ((1 - t) ** 1.6 / (1 + (t / 0.45) ** 2)).toFixed(3) + ')'); } k.fillStyle = v; k.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
+  const blitzboden = typ => [0, 1].map(i => { const f = typ === 'sc' ? 15 : 24, e = new THREE.Mesh(blitzGeo, new THREE.MeshBasicMaterial({ map: blitzTex, color: farbe(BLITZ[typ][1]), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0, polygonOffset: true, polygonOffsetFactor: -9, polygonOffsetUnits: -20 })); e.scale.set(f, 1, f); e.position.set(1, 0.1, (i ? 1 : -1) * f * 0.17); e.visible = false; e.renderOrder = 3; return e; });
   // Weicher dunkler Fleck unter dem Fahrzeug, am dunkelsten an den Reifen: sonst scheint es im Schatten zu schweben
   const flecke = {};
   function bodenfleck(typ, I, R) {
@@ -2910,8 +2914,8 @@ const Flotte = (() => {
   function neu(typ) {
     const v = vorlage(typ), g = v.g.clone(), L = {}, teile = {}, R = []; g.traverse(o => {
       if (o.name) teile[o.name] ??= o; if (o.name === 'rad') R.push({ h: o, d: o.children[0], ...o.userData }); if (o.isMesh && o.material.name?.[0] === '*') { const n = o.material.name.slice(1); o.material = L[n] ??= Object.assign(lampe(n), { an: 0, aus: farbe(LAMPEN[n][0]), hell: farbe(LAMPEN[n][1]).multiplyScalar(LAMPEN[n][2]) }); } });
-    const auf = teile.aufbau, glimm = v.info.lampen.map(([n, x, y, z, gr]) => { const s = schein(n, x, y, z, gr); auf.add(s); return { n, s, gr }; }), kegel = lichtkegel(typ === 'sc' ? 10 : 12, 34); kegel.position.x = v.info.laenge + (v.info.mitte ?? 0) - 0.4; g.add(kegel, bodenfleck(typ, v.info, R)); Welt.szene.add(g);
-    return { typ, g, auf, teile, L, R, glimm, kegel, info: v.info, dreh: 0, nick: 0, roll: 0, nickV: 0, rollV: 0 };
+    const auf = teile.aufbau, glimm = v.info.lampen.map(([n, x, y, z, gr]) => { const s = schein(n, x, y, z, gr); auf.add(s); return { n, s, gr }; }), kegel = lichtkegel(typ === 'sc' ? 10 : 12, 34); kegel.position.x = v.info.laenge + (v.info.mitte ?? 0) - 0.4; const blitz = blitzboden(typ); g.add(kegel, bodenfleck(typ, v.info, R), ...blitz); Welt.szene.add(g);
+    return { typ, g, auf, teile, L, R, glimm, kegel, blitz, info: v.info, dreh: 0, nick: 0, roll: 0, nickV: 0, rollV: 0 };
   }
   // Lampen: Z = { vorn, brems, rueck, blink: -1/0/1/2 (2 = Warnblinker), sonder (Blaulicht/Gelblicht), such }
   function lichter(m, Z, uhr) {
@@ -2923,6 +2927,7 @@ const Flotte = (() => {
     else { w('gelb0', s ? 0.12 + 0.88 * dopp(uhr * 1.35, 0) : 0); w('gelb1', s ? 0.12 + 0.88 * dopp(uhr * 1.35, 0.5) : 0); }
     for (const n in m.L) { const l = m.L[n], z = an[n] ?? 0; if (l.an !== z) { l.an = z; l.color.copy(l.aus).lerp(l.hell, z); } }
     for (const q of m.glimm) { const z = an[q.n] ?? 0; q.s.visible = z > 0.05; if (q.s.visible) { q.s.material.opacity = z * (/vorn|brems|bl/.test(q.n) && !/blau/.test(q.n) ? 0.25 + 0.6 * dunkel : 0.95); q.s.scale.setScalar(q.gr * (1 + dunkel * 0.9)); } }
+    m.blitz.forEach((e, i) => { const z = an[BLITZ[m.typ][0] + i] ?? 0; e.visible = z > 0.05; e.material.opacity = z * (0.05 + 0.34 * dunkel ** 2); });
     m.kegel.visible = !!Z.vorn; m.kegel.material.opacity = Z.vorn ? 0.03 + 0.42 * dunkel ** 2 : 0;
   }
   return { M, LAMPEN, neu, lichter, bau, rund, karosse, schild, schein, lichtkegel, vorlage, KRAN, BETT, WERFER, scheinTex };
