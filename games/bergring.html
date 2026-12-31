@@ -3091,7 +3091,7 @@ const Koerper = (() => {
     roh.push([0, nimm('k' + (art.dick ? 1 : 0), () => netz(koerper(art.dick ? 0.017 : 0.003), [-0.24, -0.93, -0.64], [0.24, 0.7, 0.64], H[0]))]);
     const hd = nimm('h', () => netz(hand, [-0.08, -0.2, -0.13], [0.08, 0.09, 0.06], H[1])); for (const v of [-1, 1]) roh.push([1, hd, v]);
     if (art.kopf) { roh.push([2, nimm('kopf', () => netz(stufe ? kopfGrob : kopf, [-0.15, 0.5, -0.12], [0.15, 0.96, 0.12], H[2]))]); const a = nimm('auge', () => { const g = new THREE.SphereGeometry(0.0128, [16, 8, 5][stufe], [12, 6, 4][stufe]); return { P: [...g.attributes.position.array], N: [...g.attributes.normal.array], A: Array(g.attributes.position.count).fill(1), I: [...g.index.array] }; }); for (const v of [-1, 1]) roh.push([4, a, v]); const l = stufe < 2 && nimm('lid', lider); if (l) for (const v of [-1, 1]) roh.push([2, l, v, 1]); }
-    if (art.haar) roh.push([3, nimm('haar', () => netz(haar, [-0.16, 0.68, -0.13], [0.15, 0.97, 0.13], H[3]))]); if (art.kappe) roh.push([5, nimm('kappe', () => netz(stufe ? kappeGrob : kappe, [-0.16, 0.77, -0.14], [0.23, 0.98, 0.14], H[3] * [0.62, 0.4, 0.8][stufe]))]);
+    if (art.haar) roh.push([3, nimm(art.kappe ? 'haarK' : 'haar', () => netz(art.kappe ? (x, y, z) => max(haar(x, y, z), y - 0.868 - x * 0.12) : haar, [-0.16, 0.68, -0.13], [0.15, 0.97, 0.13], H[3]))]); if (art.kappe) roh.push([5, nimm('kappe', () => netz(stufe ? kappeGrob : kappe, [-0.16, 0.77, -0.14], [0.23, 0.98, 0.14], H[3] * [0.62, 0.4, 0.8][stufe]))]);
     if (art.haube) roh.push([2, nimm('kopf', () => netz(stufe ? kopfGrob : kopf, [-0.15, 0.5, -0.12], [0.15, 0.96, 0.12], H[2]))]);
     const P = [], N = [], T = [], A = [], SI = [], SW = [], I = [];
     for (const [t, m, v, lid] of roh) {
@@ -3394,6 +3394,14 @@ const Leute = (() => {
   const n = (g, m) => { const k = new THREE.Mesh(g, m); k.castShadow = true; return k; };
   const stoffe = {}, farbId = m => m?.color ? m.color.getHexString() : '-';
   // opt: Beschreibung der Kleidung (siehe Koerper.material); ohne opt ein Rennanzug der Boxencrew
+  // HANS: Kragen aus Karbon hinter dem Nacken, zwei Buegel liegen ueber den Schultern auf der Brust
+  let hansG = null;
+  function hansKragen() {
+    if (hansG) return hansG; const T = [], rohr = (p, d, f) => { const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p.map(q => new THREE.Vector3(...q))), 20, d, 8); g.scale(1, 1, 1); if (f) f(g); return g; };
+    T.push(rohr([[0.03, 0.56, -0.122], [-0.06, 0.585, -0.128], [-0.128, 0.602, -0.07], [-0.145, 0.606, 0], [-0.128, 0.602, 0.07], [-0.06, 0.585, 0.128], [0.03, 0.56, 0.122]], 0.017)); T.push(rohr([[-0.02, 0.545, -0.124], [-0.11, 0.56, -0.07], [-0.13, 0.562, 0], [-0.11, 0.56, 0.07], [-0.02, 0.545, 0.124]], 0.032));
+    for (const v of [-1, 1]) T.push(rohr([[-0.03, 0.557, v * 0.124], [0.045, 0.548, v * 0.12], [0.106, 0.505, v * 0.11], [0.133, 0.435, v * 0.098], [0.142, 0.365, v * 0.086]], 0.021));
+    return hansG = Auto.vereine(T);
+  }
   function mensch(anzug, helm, flagge, nr, offen, aermel, opt = {}) {
     const g = new THREE.Group(), o = new THREE.Group(), kopf = new THREE.Group(), hals = new THREE.Group(); o.position.y = 0.88; g.add(o); hals.position.set(-0.012, 0.6, 0); kopf.position.set(0.012, -0.6, 0); hals.add(kopf); o.add(hals);
     g.scale.set(1, 0.955 + (nr * 5 % 7) * 0.015, 0.97 + (nr * 3 % 5) * 0.022);
@@ -3402,7 +3410,7 @@ const Leute = (() => {
     const hn = nr * 7 % 6, kn = nr * 3 % 5, art = { dick: opt.dick, kopf: offen, haar: offen && !opt.ohneHaar, kappe: offen && opt.kappe, haube: !offen }, id = [farbId(anzug), farbId(aermel), flagge?.uuid ?? '', offen ? hn + '.' + kn : '', JSON.stringify(opt)].join('|');
     M.koerper = Koerper.figur(M, art, stoffe[id] ??= Koerper.material({ anzug: anzug.color, aermel: aermel.color, streifen: opt.streifen ?? (opt.rennanzug === false ? null : aermel.color), handschuh: '#121417', haut: HAUTF[hn], haar: HAARF[kn], iris: IRIS[hn], bart: [0.1, 0.75, 0.3, 0.12, 0.45][(nr * 2 + 1) % 5], rennanzug: true, haube: !offen, flagge: flagge?.map, ...opt }));
     if (offen) hals.scale.set(1 + (nr * 11 % 7 - 3) * 0.011, 1 + (nr * 5 % 9 - 4) * 0.009, 1 + (nr * 13 % 7 - 3) * 0.014);          // jeder Kopf ein wenig anders
-    hals.position.y = 0.572; if (!offen) kopf.add(n(Koerper.helm(), helm), new THREE.Mesh(Koerper.visier(), visierGlas)); else if (opt.hoerer) kopf.add(new THREE.Mesh(G.hoerer, schwarz));
+    hals.position.y = offen ? 0.572 : 0.546; if (!offen) kopf.add(n(Koerper.helm(), helm), new THREE.Mesh(Koerper.visier(), visierGlas)); else if (opt.hoerer) kopf.add(new THREE.Mesh(G.hoerer, schwarz));
     // Haltung: hocke 0..1, arme nach vorn 0..1, lauf = Phase der Laufbewegung
     M.haltung = (hocke, arme, lauf = 0, wucht = 0) => {
       o.position.y = 0.88 - hocke * 0.43; o.rotation.z = -hocke * 0.28 - arme * 0.12; hals.rotation.z = hocke * 0.16 - arme * 0.1; hals.rotation.y = Math.sin(lauf * 0.5) * 0.08;
@@ -3434,6 +3442,7 @@ const Leute = (() => {
     const K = { feuer: ['#3a3226', '#3a3226'], sani: ['#1d2a44', '#1d2a44'], lkw: ['#d8560f', '#d8560f'], sc: ['#a5121d', '#17191c'], helfer: ['#e06a12', '#e06a12'], presse: [['#23272c', '#3c4148', '#2b3340'][nr % 3], ['#5a6068', '#23272c', '#8a8172'][nr % 3]] }[art], anzug = K ? tuch(K[0]) : tuch(team?.basis ?? '#c4121d'), aermel = K ? tuch(K[1]) : tuch(team?.nase ?? '#f4f4f2');
     const OPT = { feuer: { dick: true, band: true, rennanzug: false, ohneHaar: true, handschuh: '#3b3326', schuh: '#111' }, sani: { band: true, weste: '#c9d410', rennanzug: false, handschuh: '#2f74d0' }, lkw: { band: true, rennanzug: false, kappe: '#22262b', ohneHaar: false, handschuh: '#5b5042' }, helfer: { band: true, rennanzug: false, kappe: '#e8e6df', handschuh: '#e8e6df' }, presse: { weste: ['#2f7fc4', '#d9dbd6', '#2f7fc4'][nr % 3], rennanzug: false, kappe: nr % 2 ? '#1d2126' : undefined, ohneHaar: false }, sc: { streifen: '#d8dadd' }, fahrer: {} }[art];
     const M = mensch(anzug, team?.helm ?? rot, team ? flaggenStoff(team.code) : null, nr, art !== 'fahrer', aermel, OPT); F.M = M; F.H.add(M.g); const o = M.o, k = M.kopf;
+    if (art === 'fahrer') o.add(n(hansKragen(), schwarz));      // Nackenschutz (HANS) wie bei echten Rennfahrern
     if (art === 'feuer') { k.add(n(Z.helm, gelbHelm), new THREE.Mesh(Z.nacken, tuch('#3a3226'))); o.add(n(Z.flasche, hell), n(Z.traggurt, schwarz)); const v = new THREE.Mesh(G.visier, glas); v.scale.setScalar(1.04); v.position.y = -0.03; k.add(v); }
     F.kopf = [Math.random() * 9, 0, 0];
     // Gelenkwinkel [Oberkoerper-Hoehe, Kippung, Drehung, Beine a b a b, Arme z x b z x b]
