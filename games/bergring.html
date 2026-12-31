@@ -1518,36 +1518,39 @@ const Welt = (() => {
   }
   function pixel(n, f, srgb = true) {
     const [c, k] = leinwand(n), d = k.createImageData(n, n);
-    for (let i = 0; i < n * n; i++) { const [r, g, b] = f(i); d.data.set([r, g, b, 255], i * 4); }
+    for (let i = 0; i < n * n; i++) { const q = f(i), j = i * 4; d.data[j] = q[0]; d.data[j + 1] = q[1]; d.data[j + 2] = q[2]; d.data[j + 3] = 255; }
     k.putImageData(d, 0, 0); return textur(c, srgb);
   }
-  const normalen = (h, n, st) => pixel(n, i => {
-    const x = i % n, y = (i / n) | 0, dx = (h[y * n + (x + 1) % n] - h[y * n + (x + n - 1) % n]) * st, dy = (h[((y + 1) % n) * n + x] - h[((y + n - 1) % n) * n + x]) * st;
-    const l = 127 / Math.hypot(dx, dy, 1); return [128 - dx * l, 128 + dy * l, 128 + l];
-  }, false);
+  function normalen(h, n, st) {
+    const [c, k] = leinwand(n), d = k.createImageData(n, n), D = d.data;
+    for (let y = 0, j = 0; y < n; y++) { const z = y * n, u = ((y + 1) % n) * n, o = ((y + n - 1) % n) * n; for (let x = 0; x < n; x++, j += 4) { const dx = (h[z + (x + 1) % n] - h[z + (x + n - 1) % n]) * st, dy = (h[u + x] - h[o + x]) * st, l = 127 / Math.sqrt(dx * dx + dy * dy + 1); D[j] = 128 - dx * l; D[j + 1] = 128 + dy * l; D[j + 2] = 128 + l; D[j + 3] = 255; } }
+    k.putImageData(d, 0, 0); return textur(c, false);
+  }
 
   const T = {};
-  // Malt Koerner in zwei Leinwaende (Farbe und Hoehe), am Rand wiederholt, damit sich das Bild kacheln laesst
+  // Rechnet Koerner direkt in Farb- und Hoehenbild, am Rand wiederholt, damit sich das Bild kacheln laesst (n = Zweierpotenz)
   function koerner(n, zahl, groesse, grund, ton) {
-    const [c, k] = leinwand(n), [d, e] = leinwand(n); k.fillStyle = grund; k.fillRect(0, 0, n, n); e.fillStyle = '#000'; e.fillRect(0, 0, n, n);
+    const [c, k] = leinwand(n), d = k.createImageData(n, n), D = d.data, H = new Float32Array(n * n), M = n - 1; for (let i = 0; i < D.length; i += 4) { D[i] = grund[0]; D[i + 1] = grund[1]; D[i + 2] = grund[2]; D[i + 3] = 255; }
     for (let i = 0; i < zahl; i++) {
-      const x = zufall() * n, y = zufall() * n, r = groesse(i / zahl), a = zufall() * 3, st = 0.55 + zufall() * 0.45, f = ton(), hoch = (90 + zufall() * 165) | 0;
-      const wo = [[x, y]]; if (x < r) wo.push([x + n, y]); if (x > n - r) wo.push([x - n, y]); if (y < r) wo.push([x, y + n]); if (y > n - r) wo.push([x, y - n]);
-      for (const [X, Y] of wo) for (const [q, s] of [[k, f], [e, `rgb(${hoch},${hoch},${hoch})`]]) { q.fillStyle = s; if (r < 1.5) q.fillRect(X, Y, r * 1.7, r * 1.7); else { q.beginPath(); q.ellipse(X, Y, r, r * st, a, 0, 7); q.fill(); } }
+      const x = zufall() * n, y = zufall() * n, r = groesse(i / zahl), a = zufall() * 3, st = 0.55 + zufall() * 0.45, [fr, fg, fb] = ton(), hoch = ((90 + zufall() * 165) | 0) / 255, klein = r < 1.5, ra = klein ? r * 0.96 : r, rb = klein ? ra : r * st, ca = Math.cos(a) / ra, sa = Math.sin(a) / ra, cb = Math.cos(a) / rb, sb = Math.sin(a) / rb, X1 = Math.ceil(x + ra), Y1 = Math.ceil(y + ra);
+      for (let Y = Math.floor(y - ra); Y < Y1; Y++) for (let X = Math.floor(x - ra); X < X1; X++) {
+        const u = X + 0.5 - x, v = Y + 0.5 - y, p = u * ca + v * sa, q = v * cb - u * sb, e = (1 - Math.sqrt(p * p + q * q)) * rb + 0.5; if (e <= 0) continue; const w = e > 1 ? 1 : e, o = (Y & M) * n + (X & M), j = o * 4;
+        D[j] += (fr - D[j]) * w; D[j + 1] += (fg - D[j + 1]) * w; D[j + 2] += (fb - D[j + 2]) * w; H[o] += (hoch - H[o]) * w;
+      }
     }
-    const p = e.getImageData(0, 0, n, n).data, H = new Float32Array(n * n); for (let i = 0; i < n * n; i++) H[i] = p[i * 4] / 255;
+    k.putImageData(d, 0, 0);
     const w = H.map((v, i) => { const x = i % n, y = (i / n) | 0; return (v * 2 + H[y * n + (x + 1) % n] + H[y * n + (x + n - 1) % n] + H[((y + 1) % n) * n + x] + H[((y + n - 1) % n) * n + x]) / 6; });   // Kanten runden
     return { c, k, H: w };
   }
   {
-    const ton = () => { const v = 58 + zufall() * 44 + (zufall() < 0.09 ? 46 : 0) - (zufall() < 0.1 ? 22 : 0), w = (zufall() - 0.4) * 7; return `rgb(${v + w | 0},${v + w * 0.4 | 0},${v - w * 0.6 | 0})`; };
-    const a = koerner(1024, 62000, t => 0.9 + (1 - t) ** 5 * 4.6 + zufall() * 1.1, '#2f2f2f', ton); T.asphalt = textur(a.c); T.asphalt.anisotropy = 16; T.asphaltN = normalen(a.H, 1024, 1.5); T.asphaltN.anisotropy = 16;
+    const ton = () => { const v = 58 + zufall() * 44 + (zufall() < 0.09 ? 46 : 0) - (zufall() < 0.1 ? 22 : 0), w = (zufall() - 0.4) * 7; return [v + w | 0, v + w * 0.4 | 0, v - w * 0.6 | 0]; };
+    const a = koerner(1024, 62000, t => 0.9 + (1 - t) ** 5 * 4.6 + zufall() * 1.1, [47, 47, 47], ton); T.asphalt = textur(a.c); T.asphalt.anisotropy = 16; T.asphaltN = normalen(a.H, 1024, 1.5); T.asphaltN.anisotropy = 16;
     const korn = rauschen(512, 128, 2, 0.8), fleck = rauschen(512, 4, 4, 0.6);
     T.beton = pixel(512, i => { const v = 168 + (fleck[i] - 0.5) * 60 + (korn[i] - 0.5) * 22; return [v, v * 0.985, v * 0.95]; });
     T.betonN = normalen(korn.map((v, i) => v * 0.7 + fleck[i] * 0.3), 512, 2.2);
   }
   if (!STADT) {                                      // Kies: runde Steinchen mit Licht und Schatten
-    const a = koerner(1024, 15000, t => 3 + (1 - t) ** 2 * 11 + zufall() * 3, '#5a5247', () => { const v = 104 + zufall() * 78, w = zufall() * 24; return `rgb(${v + 6 | 0},${v - w * 0.35 | 0},${v - w - 8 | 0})`; });
+    const a = koerner(1024, 15000, t => 3 + (1 - t) ** 2 * 11 + zufall() * 3, [90, 82, 71], () => { const v = 104 + zufall() * 78, w = zufall() * 24; return [v + 6 | 0, v - w * 0.35 | 0, v - w - 8 | 0]; });
     T.kies = textur(a.c); T.kies.anisotropy = 16; T.kiesN = normalen(a.H, 1024, 2.6);
   }
   const halm = (k, x, y, l, a, f, w) => { k.strokeStyle = f; k.lineWidth = w; k.beginPath(); k.moveTo(x, y); k.quadraticCurveTo(x + Math.cos(a) * l * 0.5, y + Math.sin(a) * l * 0.6, x + Math.cos(a) * l * 1.05, y + Math.sin(a) * l); k.stroke(); };
@@ -2641,7 +2644,7 @@ const Flotte = (() => {
     for (let i = 0; i < 4; i++) { B.kiste('*gelb' + i % 2, 0.03, 0.045, 0.38, -2.4, 1.285, -0.6 + i * 0.4, 0, 0.01); B.kiste('*gelb' + (i + 1) % 2, 0.03, 0.03, 0.38, -1.97, 1.25, -0.6 + i * 0.4, 0, 0.008); }
     B.kiste('schwarz', 0.26, 0.05, 1.02, -0.55, 1.315, 0, 0, 0.02); for (let i = 0; i < 6; i++) { B.kiste('*gelb' + i % 2, 0.05, 0.05, 0.145, -0.45, 1.352, -0.4 + i * 0.16, 0, 0.012); B.kiste('*gelb' + (i + 1) % 2, 0.05, 0.05, 0.145, -0.65, 1.352, -0.4 + i * 0.16, 0, 0.012); } B.kiste('schwarz', 0.17, 0.05, 1.0, -0.55, 1.36, 0, 0, 0.02);
     B.kiste('schwarz', 0.2, 0.09, 0.12, -0.55, 1.42, 0, 0, 0.03); B.zylX('schwarz', 0.03, 0.1, -0.42, 1.43, 0); B.rohr('schwarz', [[-0.95, 1.24, 0.3], [-1.08, 1.72, 0.3]], 0.005, 5); for (const z of [-0.3, -0.1]) B.kiste('schwarz', 0.02, 0.03, 0.12, 0.17, 1.12, z);
-    B.kiste('schwarz', 0.03, 0.64, 1.5, 0.98, 0.54, 0); B.kiste('schwarz', 0.03, 0.55, 1.5, -0.9, 0.5, 0); for (const v of [-1, 1]) B.kiste('schwarz', 0.8, 0.42, 0.02, 1.42, 0.5, v * 0.66);          // Spritzwand und Radhaeuser
+    B.kiste('schwarz', 0.03, 0.64, 1.76, 0.96, 0.54, 0); B.kiste('schwarz', 0.03, 0.55, 1.5, -0.9, 0.5, 0); for (const v of [-1, 1]) B.kiste('schwarz', 0.8, 0.42, 0.02, 1.42, 0.5, v * 0.66);          // Spritzwand und Radhaeuser
     B.fertig(auf); setze(auf, schild('SAFETY CAR', 0.62, 0.13, '#0c0d0f', '#f4f4f2'), 2.4, 0.36, 0, Math.PI / 2); setze(auf, schild('SAFETY CAR', 0.6, 0.15, '#0c0d0f', '#ffb020', 'italic 800', '#ffb020'), -2.425, 0.55, 0, -Math.PI / 2, 0.12);
     auf.add(lenkrad(0.28, 0.79, -0.36, 0.17, 0.35)); raeder(g, RAD.flatMap((x, i) => [-1, 1].map(v => [x, v * 0.86, R, i ? 0.31 : 0.275, 'amg', i ? 0 : 1])));
     return { g, info: { name: 'Safety Car', radstand: 2.74, vorn: 1.42, hinten: -1.32, laenge: 2.42, breite: 1.0, hoehe: 1.45, vmax: 74, a: 7.5, brems: 11, quer: 13, tuer: [0.05, -1.55], fahrer: [-0.35, 0.42, -0.36], cockpit: [-0.18, 1.06, -0.36], lampen: [['vorn', 2.2, 0.64, 0.74, 0.7], ['vorn', 2.2, 0.64, -0.74, 0.7], ['brems', -2.42, 0.82, 0.68, 0.5], ['brems', -2.42, 0.82, -0.68, 0.5], ['blR', 2.15, 0.6, 0.82, 0.45], ['blL', 2.15, 0.6, -0.82, 0.45], ['blR', -2.38, 0.8, 0.85, 0.45], ['blL', -2.38, 0.8, -0.85, 0.45], ['gelb0', -0.55, 1.42, -0.32, 1.2], ['gelb1', -0.55, 1.42, 0.32, 1.2], ['gelb0', -2.44, 1.29, -0.4, 0.8], ['gelb1', -2.44, 1.29, 0.4, 0.8]] } };
