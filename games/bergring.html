@@ -1835,22 +1835,51 @@ const Welt = (() => {
       const m = new THREE.InstancedMesh(g, mat, liste.length); liste.forEach((o, i) => setze(m, i, o, M)); huelle(m); m.receiveShadow = true; m.castShadow = schatten; m.userData = { x: mi[0], z: mi[2], weit: weit + r }; szene.add(m); api.gruppenListe.push(m);
     }
   }
+  // Beulen: ein Einschlag drueckt Leitplanke, Pfosten, Zaun, Reifenstapel und Bloecke sichtbar nach aussen (x, z, Tiefe, Breite)
+  const beulen = Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, 0, 1)), beulR = Array.from({ length: 8 }, () => new THREE.Vector2(1, 0)); let beulNr = 0;
+  function verbeulbar(mat, kratz) {
+    mat.onBeforeCompile = s => {
+      s.uniforms.beulen = { value: beulen }; s.uniforms.beulR = { value: beulR };
+      s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
+        uniform vec4 beulen[8];uniform vec2 beulR[8];varying float vBeul;varying vec3 vBort;
+        float bh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+        vec3 beule(vec3 w,out vec3 kipp){vec3 d=vec3(0.);kipp=vec3(0.);vBeul=0.;for(int i=0;i<8;i++){if(beulen[i].z<=0.)continue;vec2 e=w.xz-beulen[i].xy;float q=dot(e,e)/(beulen[i].w*beulen[i].w),f=exp(-q);if(f<.01)continue;
+          float a=beulen[i].z*f*(.75+.5*bh(floor(w.xz*.7)+float(i)));d+=vec3(beulR[i].x*a,-a*.3,beulR[i].y*a);vec2 t=-2.*e/(beulen[i].w*beulen[i].w)*a;kipp+=vec3(t.x,0.,t.y)*dot(beulR[i],beulR[i]);vBeul=max(vBeul,f*min(1.,beulen[i].z*2.4));}return d;}`)
+        .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
+        #ifdef USE_INSTANCING
+          vec3 bw=instanceMatrix[3].xyz,bk,bd=beule(bw,bk);bd=bd*mat3(instanceMatrix);
+        #else
+          vec3 bw=position,bk,bd=beule(bw,bk);{float nd=0.;for(int i=0;i<8;i++)if(beulen[i].z>0.){vec2 e=bw.xz-beulen[i].xy;if(dot(e,e)<9.*beulen[i].w*beulen[i].w)nd=dot(objectNormal.xz,beulR[i]);}objectNormal=normalize(objectNormal-bk*nd*1.6);}
+        #endif
+        vBort=bw;`)
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed+=bd;');
+      if (kratz) s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vBeul;varying vec3 vBort;').replace('#include <color_fragment>', `#include <color_fragment>
+        if(vBeul>.02){float l=dot(vBort.xz,vec2(.71,.70)),zl=vBort.y*70.+sin(l*1.3)*2.,rn=fract(sin(floor(zl)*12.99)*4375.5),lg=.5+.5*sin(l*(1.1+rn*2.3)+rn*40.),kr=smoothstep(.55,.95,rn*.6+lg*.45)*smoothstep(.15,.7,vBeul);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.03,.028,.03),kr*.7);diffuseColor.rgb*=1.-.22*vBeul;}`);
+    };
+    return mat;
+  }
+  api.beule = (x, z, v) => {
+    if (v < 8) return; const f = Strecke.finde(x, z), r = rel(f.s); if (Math.abs(f.quer) < WAND - 4 || (f.quer > 0 && r > -266 && r < 164)) return; const p = P[f.i], w = Math.sign(f.quer), tief = Math.min(1.05, (v - 5) * 0.03), q = w * (WAND + 0.05), X = p.x + p.rx * q + (x - p.x - p.rx * f.quer), Z = p.z + p.rz * q + (z - p.z - p.rz * f.quer);
+    const alt = beulen.findIndex(b => b.z > 0 && Math.hypot(b.x - X, b.y - Z) < 2.2), i = alt >= 0 ? alt : beulNr++ % 8; beulen[i].set(X, Z, Math.max(alt >= 0 ? beulen[i].z : 0, tief), 1.9 + tief * 1.5); beulR[i].set(p.rx * w, p.rz * w);
+  };
+  api.glatt = () => { for (const b of beulen) b.z = 0; };
   // Leitplanken mit Wellenprofil und Pfosten, Fangzaun dahinter
   const stahl = std({ color: farbe('#a9afb3'), roughness: 0.38, metalness: 0.75, side: THREE.DoubleSide });
+  const planke = verbeulbar(std({ color: farbe('#a9afb3'), roughness: 0.38, metalness: 0.75, side: THREE.DoubleSide }), true);
   const welle = q => [0.25, 0.33, 0.41, 0.5, 0.58, 0.66, 0.74, 0.83, 0.91, 0.99].map((y, k) => [q + ([0, 0.07, 0.07, 0, 0.07, 0.07, 0, 0.07, 0.07, 0][k]), y]);
-  band(() => welle(-WAND - 0.1), stahl, { schatten: true });
-  band(i => welle(wandRechts(P[i].s) + 0.02), stahl, { schatten: true, wenn: i => { const r = rel(P[i].s); return r < -262 || r > 160; } });
+  band(() => welle(-WAND - 0.1), planke, { schatten: true });
+  band(i => welle(wandRechts(P[i].s) + 0.02), planke, { schatten: true, wenn: i => { const r = rel(P[i].s); return r < -262 || r > 160; } });
   {
     const orte = [];
     for (let i = 0; i < N; i += 2) for (const q of [wandRechts(P[i].s) + 0.18, -WAND - 0.18]) {
       const r0 = rel(P[i].s); if (q > 0 && r0 > -262 && r0 < 160) continue; const [x, z] = ort(P[i].s, q); orte.push([x, hoehe(x, z), z]); }
-    gruppen(new THREE.BoxGeometry(0.1, 1.05, 0.12).translate(0, 0.5, 0), std({ color: farbe('#7d8387'), roughness: 0.5, metalness: 0.6 }), orte, (m, i, o, M) => m.setMatrixAt(i, M.makeTranslation(...o)), 420);
+    gruppen(new THREE.BoxGeometry(0.1, 1.05, 0.12).translate(0, 0.5, 0), verbeulbar(std({ color: farbe('#7d8387'), roughness: 0.5, metalness: 0.6 })), orte, (m, i, o, M) => m.setMatrixAt(i, M.makeTranslation(...o)), 420);
     const hoch = []; for (let i = 0; i < N; i += 2) if (kurvig(i) || inBox(-330, 330)(i)) { const [x, z, th] = ort(P[i].s, -WAND - 0.52); hoch.push([x, hoehe(x, z), z, th]); }
-    gruppen(Auto.vereine([new THREE.CylinderGeometry(0.05, 0.05, 3.15, 6).translate(0, 1.55, 0), new THREE.CylinderGeometry(0.045, 0.045, 0.8, 6).rotateX(0.74).translate(0, 3.4, 0.27)]), std({ color: farbe('#8a9094'), roughness: 0.45, metalness: 0.7 }), hoch, (m, i, o, M) => m.setMatrixAt(i, M.makeRotationY(-o[3]).setPosition(o[0], o[1], o[2])), 420);
-    const seil = std({ color: farbe('#9aa0a4'), roughness: 0.4, metalness: 0.8, side: THREE.DoubleSide }); for (const y of [1.25, 2.1, 3.1]) band(() => [[-WAND - 0.46, y], [-WAND - 0.46, y + 0.025]], seil, { wenn: i => kurvig(i) || inBox(-330, 330)(i) });
+    gruppen(Auto.vereine([new THREE.CylinderGeometry(0.05, 0.05, 3.15, 6).translate(0, 1.55, 0), new THREE.CylinderGeometry(0.045, 0.045, 0.8, 6).rotateX(0.74).translate(0, 3.4, 0.27)]), verbeulbar(std({ color: farbe('#8a9094'), roughness: 0.45, metalness: 0.7 })), hoch, (m, i, o, M) => m.setMatrixAt(i, M.makeRotationY(-o[3]).setPosition(o[0], o[1], o[2])), 420);
+    const seil = verbeulbar(std({ color: farbe('#9aa0a4'), roughness: 0.4, metalness: 0.8, side: THREE.DoubleSide })); for (const y of [1.25, 2.1, 3.1]) band(() => [[-WAND - 0.46, y], [-WAND - 0.46, y + 0.025]], seil, { wenn: i => kurvig(i) || inBox(-330, 330)(i) });
     const [c, k] = leinwand(256); k.strokeStyle = 'rgba(158,164,168,1)'; k.lineWidth = 2.6;
     for (let i = -256; i <= 512; i += 32) { k.beginPath(); k.moveTo(i, 0); k.lineTo(i + 256, 256); k.moveTo(i, 256); k.lineTo(i + 256, 0); k.stroke(); }
-    const zaun = std({ map: textur(c), transparent: true, side: THREE.DoubleSide, roughness: 0.6, metalness: 0.4, depthWrite: false });
+    const zaun = verbeulbar(std({ map: textur(c), transparent: true, side: THREE.DoubleSide, roughness: 0.6, metalness: 0.4, depthWrite: false }));
     band(() => [[-WAND - 0.45, 0], [-WAND - 0.45, 3.1], [-WAND + 0.1, 3.7]], zaun, { kachel: 0.7, wenn: i => kurvig(i) || inBox(-330, 330)(i) });
   }
   // Reifenstapel und TecPro-Bloecke aussen in engen Kurven
@@ -1862,14 +1891,14 @@ const Welt = (() => {
       for (const [e, t] of [[0, 0], [1 / 3, 0], [2 / 3, 0]]) for (let y = 0; y < 4; y++) { const w = zufall(), [x, z] = ort(P[i].s + e * DS, v * (WAND - 0.42 - t) + (w - 0.5) * 0.05); reifen.push([x, hoehe(x, z) + 0.13 + y * 0.245, z, y === 3 || w < 0.03 ? 2 : (i >> 2) % 3, w]); }
     }
     const rund = new THREE.LatheGeometry([[0.2, 0.05], [0.24, 0.115], [0.31, 0.12], [0.345, 0.07], [0.345, -0.07], [0.31, -0.12], [0.24, -0.115], [0.2, -0.05]].map(p => new THREE.Vector2(...p)), 14); rund.computeVertexNormals();
-    const rm = std({ roughness: 0.82, side: THREE.DoubleSide }), FF = new THREE.Color();
+    const rm = verbeulbar(std({ roughness: 0.82, side: THREE.DoubleSide })), FF = new THREE.Color();
     gruppen(rund, rm, reifen, (m, i, o, M) => { m.setMatrixAt(i, M.makeRotationY(o[4] * 6).setPosition(o[0], o[1], o[2])); m.setColorAt(i, FF.copy(F[o[3]]).multiplyScalar(0.62 + o[4] * 0.45)); }, 500, true);
     if (bloecke.length) {                            // Schaumstoffbloecke mit Rippen und Spanngurten
       const [c, k] = leinwand(512, 256); k.fillStyle = '#fff'; k.fillRect(0, 0, 512, 256); for (let y = 0; y < 256; y += 32) { k.fillStyle = 'rgba(0,0,0,.16)'; k.fillRect(0, y, 512, 7); k.fillStyle = 'rgba(0,0,0,.06)'; k.fillRect(0, y + 7, 512, 8); }
       k.fillStyle = 'rgba(0,0,0,.55)'; k.fillRect(0, 0, 5, 256); k.fillRect(507, 0, 5, 256); for (const y of [58, 182]) { k.fillStyle = '#17181a'; k.fillRect(0, y, 512, 15); k.fillStyle = '#8b9094'; k.fillRect(244, y - 3, 24, 21); }
       for (let i = 0; i < 500; i++) { k.fillStyle = `rgba(${zufall() < 0.5 ? '30,26,20' : '255,255,255'},${zufall() * 0.1})`; k.fillRect(zufall() * 512, zufall() * 256, zufall() * 60, 1 + zufall() * 2); }
       const g = new THREE.BoxGeometry(2 * DS * 0.995, 1.12, 0.82, 1, 1, 1).translate(0, 0.56, 0);
-      gruppen(g, std({ map: textur(c, true, false), roughness: 0.6 }), bloecke, (m, i, o, M) => { m.setMatrixAt(i, M.makeRotationY(-o[3]).setPosition(o[0], o[1], o[2])); m.setColorAt(i, BF[o[4]]); }, 600, true);
+      gruppen(g, verbeulbar(std({ map: textur(c, true, false), roughness: 0.6 }), true), bloecke, (m, i, o, M) => { m.setMatrixAt(i, M.makeRotationY(-o[3]).setPosition(o[0], o[1], o[2])); m.setColorAt(i, BF[o[4]]); }, 600, true);
     }
   }
 
@@ -5299,7 +5328,7 @@ const Spiel = (() => {
       f.versatz = quer - P[f.c.i].ideal; Auto.repariere(f.a); f.a.hub = 0; Reifen.wechsle(f);
     });
     if (!feld.includes(ich)) { ich.c = Physik.neu(-9, 0); Object.assign(ich, { box: null, raus: false, runde: 1, beginn: 0, feuer: 0, schlepp: null, fernSchlepp: null, wartet: null }); ich.a.g.visible = false; }
-    Einsatz.start(feld, art, melde, !!netz?.mitCrew); z.unfall = 25;
+    Welt.glatt(); Einsatz.start(feld, art, melde, !!netz?.mitCrew); z.unfall = 25;
     Object.assign(z, { zeit: 0, ampel: 0, los: netz?.los ?? 5.4 + Math.random() * 0.9, ende: null, gezeigt: false, letzte: null, aufnahme: [], imZiel: 0 });
     kameraWinkel = ich.c.th; rest = 0; geistIndex = 0; ich.platzNr = feld.length;
   }
@@ -5438,7 +5467,7 @@ const Spiel = (() => {
     let staerkste = 0;
     for (const e of c.ereignisse) {
       if (f === ich && e.v > 1) z.stoss = (Math.random() < 0.5 ? -1 : 1) * Math.min(1, e.v / 14);
-      if (e.typ === 'kontakt') { staerkste = Math.max(staerkste, e.v); if (nah && (e.v > 1.5 || Math.random() < 0.25)) Effekte.funken(e.x, y + 0.25, e.z, wx, wz, Math.min(26, 2 + e.v * 2 | 0)); }
+      if (e.typ === 'kontakt') { if (e.v > 8) Welt.beule(e.x, e.z, e.v); staerkste = Math.max(staerkste, e.v); if (nah && (e.v > 1.5 || Math.random() < 0.25)) Effekte.funken(e.x, y + 0.25, e.z, wx, wz, Math.min(26, 2 + e.v * 2 | 0)); }
       if (e.typ === 'teil') { if (e.teil.startsWith('rad')) a.raeder[+e.teil[3]].halter.visible = false; else a[e.teil].visible = false; Effekte.abgerissen(a, c, e.teil, e.v); if (f.spieler && !c.schaden.total && z.modus === 'rennen') melde({ front: 'Frontflügel ab – ab in die Box!', heck: 'Heckflügel ab – ab in die Box!' }[e.teil] ?? 'Rad verloren – schlepp dich in die Box!', 3); }
       if (e.typ === 'delle') Auto.delle(a, e.vorn, e.rechts, e.v);
       if (e.typ === 'total') { Effekte.splitter(a, c.x, y + 0.5, c.z, wx, wz, 16); for (let i = 0; i < 34; i++) Effekte.rauch(c.x + (Math.random() - 0.5) * 3, y + 0.3, c.z + (Math.random() - 0.5) * 3, wx * 0.35 * Math.random(), wz * 0.35 * Math.random(), i % 3 ? 'grau' : 'qualm'); if (e.v > 26 || (e.v > 17 && Math.random() < 0.35)) f.feuer = 0.25; if (f.selbst) melde(e.v > 26 ? 'Totalschaden! Hilfe rufen: Feuerwehr (U), Rettungswagen (I), Abschleppwagen (G)' : 'Totalschaden! Ruf den Abschleppwagen (G)', 4); if (!f.netz) Einsatz.unfall(f, e.v); }
