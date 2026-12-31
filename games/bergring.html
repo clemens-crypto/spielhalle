@@ -1981,7 +1981,7 @@ const Effekte = (() => {
   const z = w => (Math.random() - 0.5) * w;
 
   function rauch(x, y, zz, vx, vz, art, menge = 1) {
-    const A = { reifen: [[0.82, 0.83, 0.85], 0.32, 0.6, 3.4, 1.5], staub: [[0.45, 0.4, 0.27], 0.34, 0.6, 3, 1.1], schwarz: [[0.09, 0.09, 0.1], 0.6, 0.6, 4.6, 3.2], qualm: [[0.2, 0.2, 0.21], 0.62, 0.9, 7.5, 5], grau: [[0.4, 0.4, 0.41], 0.62, 0.8, 7, 4.2], dampf: [[0.9, 0.92, 0.94], 0.5, 0.5, 5.5, 3], wasser: [[0.82, 0.88, 0.93], 0.5, 0.25, 1.5, 0.7], pulver: [[0.95, 0.95, 0.93], 0.6, 0.25, 2.6, 1.1], weiss: [[0.86, 0.87, 0.89], 0.4, 0.4, 3.2, 1.8], gischt: [[0.7, 0.74, 0.79], 0.17, 0.7, 4.4, 1.0], schnee: [[0.92, 0.95, 1], 0.32, 0.5, 3.2, 0.9] }[art];
+    const A = { reifen: [[0.82, 0.83, 0.85], 0.32, 0.6, 3.4, 1.5], staub: [[0.45, 0.4, 0.27], 0.34, 0.6, 3, 1.1], kies: [[0.72, 0.66, 0.54], 0.42, 0.7, 5.2, 2.2], schwarz: [[0.09, 0.09, 0.1], 0.6, 0.6, 4.6, 3.2], qualm: [[0.2, 0.2, 0.21], 0.62, 0.9, 7.5, 5], grau: [[0.4, 0.4, 0.41], 0.62, 0.8, 7, 4.2], dampf: [[0.9, 0.92, 0.94], 0.5, 0.5, 5.5, 3], wasser: [[0.82, 0.88, 0.93], 0.5, 0.25, 1.5, 0.7], pulver: [[0.95, 0.95, 0.93], 0.6, 0.25, 2.6, 1.1], weiss: [[0.86, 0.87, 0.89], 0.4, 0.4, 3.2, 1.8], gischt: [[0.7, 0.74, 0.79], 0.17, 0.7, 4.4, 1.0], schnee: [[0.92, 0.95, 1], 0.32, 0.5, 3.2, 0.9] }[art];
     wolken.neu({ x: x + z(0.4), y: y + 0.15, z: zz + z(0.4), vx: vx + z(1.4), vy: 0.4 + Math.random() * (/schwarz|qualm|dampf/.test(art) ? 2.4 : art === 'grau' ? 1.5 : 0.7), vz: vz + z(1.4), f: A[0], a: A[1] * menge, g0: A[2], g1: A[3], dauer: A[4] * (0.8 + Math.random() * 0.5) });
   }
   function funken(x, y, zz, vx, vz, n) {
@@ -1995,6 +1995,8 @@ const Effekte = (() => {
     if (Math.random() < 0.05) flammen.neu({ x, y: y + 0.7, z: zz, vx: 0, vy: 0.2, vz: 0, a: 0.16 * w, g0: 6, g1: 6, dauer: 0.25 });      // Lichtschein
   }
   // Wassertropfen fuer Strahlrohr und Werfer: fliegen im Bogen und zerstaeuben
+  // Kiesbett: Steinchen spritzen hinter den Raedern hoch, dazu heller Staub
+  function steine(x, y, zz, vx, vz, n) { for (let i = 0; i < n; i++) { const h = 0.42 + Math.random() * 0.3, g = 0.035 + Math.random() * 0.05; wolken.neu({ x: x + z(0.3), y: y + 0.08, z: zz + z(0.3), vx: vx + z(5), vy: 1.5 + Math.random() * 5, vz: vz + z(5), f: [h, h * 0.92, h * 0.78], a: 1, g0: g, g1: g, dauer: 0.6 + Math.random() * 0.5, fall: true }); } }
   function tropfen(x, y, zz, vx, vy, vz, streu = 1, art = 'wasser') { wolken.neu({ x, y, z: zz, vx: vx + z(streu), vy: vy + z(streu), vz: vz + z(streu), f: art === 'pulver' ? [0.95, 0.95, 0.93] : [0.8, 0.87, 0.93], a: art === 'pulver' ? 0.5 : 0.42, g0: 0.14, g1: art === 'pulver' ? 2 : 1.3, dauer: art === 'pulver' ? 0.9 : 1.7, fall: art !== 'pulver' }); }
 
   // Abgebrochene Teile mit einfacher Wurf- und Rollbewegung
@@ -2044,7 +2046,7 @@ const Effekte = (() => {
   }
   function leer() { truemmer.forEach(t => Welt.szene.remove(t.o)); truemmer.length = 0; wolken.leer(); blitze.leer(); flammen.leer(); }
   const bildhoehe = h => { wolken.m.uniforms.bild.value = blitze.m.uniforms.bild.value = flammen.m.uniforms.bild.value = h; };
-  return { rauch, funken, feuer, tropfen, abgerissen, splitter, schritt, leer, bildhoehe };
+  return { rauch, funken, feuer, tropfen, steine, abgerissen, splitter, schritt, leer, bildhoehe };
 })();
 </script>
 <script>
@@ -3306,15 +3308,32 @@ const Einsatz = (() => {
   // Wurfwinkel fuer einen Strahl mit Tempo v ueber Entfernung d und Hoehenunterschied h
   const wurf = (d, h, v) => { const g = 9.81, w = v ** 4 - g * (g * d * d + 2 * h * v * v); return w > 0 ? Math.atan((v * v - Math.sqrt(w)) / (g * d)) : 0.75; };
   const RICHT = V(0, 0, 0), MAUL = V(0, 0, 0);
+  // Der Wasserstrahl selbst: ein durchscheinender Schlauch entlang der Wurfbahn, der nach vorn aufreisst
+  const strahlBild = (() => { const c = document.createElement('canvas'); c.width = 512; c.height = 128; const g = c.getContext('2d'); for (let i = 0; i < 900; i++) { const y = Math.random() * 128, x = Math.random() * 512, l = 20 + Math.random() * 130; g.strokeStyle = `rgba(255,255,255,${0.05 + Math.random() * 0.28})`; g.lineWidth = 0.6 + Math.random() * 2.4; g.beginPath(); for (const o of [0, -512]) { g.moveTo(x + o, y); g.lineTo(x + l + o, y + Math.random() * 3); } g.stroke(); } const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; })(), kerne = new Set(), NK = 30, RK = 9;
+  function kernZeichne(wer, pos, r, v, dick, dt) {
+    let K = wer.kern; if (!K) {
+      const g = new THREE.BufferGeometry(), n = (NK + 1) * (RK + 1), ix = [], uv = new Float32Array(n * 2), al = new Float32Array(n * 3); for (let i = 0; i <= NK; i++) for (let j = 0; j <= RK; j++) { const k = i * (RK + 1) + j; uv[k * 2] = i / NK * 5; uv[k * 2 + 1] = j / RK; if (i < NK && j < RK) ix.push(k, k + 1, k + RK + 1, k + 1, k + RK + 2, k + RK + 1); }
+      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(ix); const map = strahlBild.clone(); map.needsUpdate = true;
+      const mat = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, side: THREE.DoubleSide, color: 0xe4eef5, opacity: 0.85 }); mat.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <uv_pars_vertex>', '#include <uv_pars_vertex>\nvarying float vWeit;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvWeit = uv.x / 5.0;'); s.fragmentShader = s.fragmentShader.replace('#include <map_pars_fragment>', '#include <map_pars_fragment>\nvarying float vWeit;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.a = clamp(diffuseColor.a * mix(2.6, 0.75, vWeit) + (1.0 - vWeit) * 0.18, 0.0, 0.95) * smoothstep(1.0, 0.86, vWeit);'); };
+      K = wer.kern = { m: new THREE.Mesh(g, mat), uhr: 0 }; K.m.frustumCulled = false; K.m.renderOrder = 3; Welt.szene.add(K.m); kerne.add(K);
+    }
+    const h = pos.y - hoehe(pos.x, pos.z), vy = r.y * v, T = Math.min(5, (vy + Math.sqrt(Math.max(0, vy * vy + 19.62 * Math.max(h, 0.1)))) / 9.81), p = K.m.geometry.attributes.position.array, qx = -r.z, qz = r.x, ql = hyp(qx, qz) || 1; let k = 0;
+    for (let i = 0; i <= NK; i++) { const t = T * i / NK, d = dick * (1 + 5.5 * (i / NK) ** 1.5), x = pos.x + r.x * v * t, y = pos.y + vy * t - 4.905 * t * t, zz = pos.z + r.z * v * t; for (let j = 0; j <= RK; j++) { const w = j / RK * Math.PI * 2, a = co(w) * d, b = si(w) * d; p[k++] = x + qx / ql * a; p[k++] = y + b; p[k++] = zz + qz / ql * a; } }
+    K.m.geometry.attributes.position.needsUpdate = true; K.m.material.map.offset.x -= v * dt / Math.max(4, v * T) * 5; K.m.visible = true; K.uhr = 0.08; const licht = Welt.hell ?? 1; K.m.material.color.setRGB(0.88 * licht, 0.93 * licht, 0.96 * licht);
+    // Aufprall: Gischt und Spritzer
+    if (Math.random() < dt * 40) { const x = pos.x + r.x * v * T, zz = pos.z + r.z * v * T; Effekte.rauch(x + zahl(-0.6, 0.6), hoehe(x, zz) + 0.2, zz + zahl(-0.6, 0.6), r.x * 3, r.z * 3, 'gischt', dick > 0.06 ? 1.8 : 1); }
+  }
+  const kerneWeg = dt => { for (const K of kerne) if ((K.uhr -= dt) < 0) K.m.visible = false; };
   function strahle(pos, r, v, dt, menge, art2, wer) {           // Strahl aus einem Rohr; der Auftreffpunkt loescht
     wer.rest = (wer.rest ?? 0) + dt * menge; while (wer.rest > 1) { wer.rest--; const t = Math.random() * dt; Effekte.tropfen(pos.x + r.x * v * t, pos.y + r.y * v * t, pos.z + r.z * v * t, r.x * v, r.y * v, r.z * v, art2 === 'pulver' ? 1.6 : 0.9, art2); }
+    if (art2 === 'wasser') kernZeichne(wer, pos, r, v, menge > 200 ? 0.085 : 0.035, dt);
     if (wer.fern || wer.peer) return null;                                  // Strahl eines Mitspielers: seine Seite rechnet das Loeschen
-    if (art2 === 'pulver') return trifft(pos.x + r.x * 4, pos.z + r.z * 4, 0.1, dt); const h = pos.y - hoehe(pos.x, pos.z) - 0.4, vy = r.y * v, T = (vy + Math.sqrt(Math.max(0, vy * vy + 19.62 * h))) / 9.81; return trifft(pos.x + r.x * v * T, pos.z + r.z * v * T, menge > 200 ? 0.17 : 0.12, dt);
+    if (art2 === 'pulver') return trifft(pos.x + r.x * 4, pos.z + r.z * 4, 0.1, dt); const h = pos.y - hoehe(pos.x, pos.z) - 0.4, vy = r.y * v, T = (vy + Math.sqrt(Math.max(0, vy * vy + 19.62 * h))) / 9.81; return trifft(pos.x + r.x * v * T, pos.z + r.z * v * T, menge > 200 ? 0.24 : 0.12, dt);
   }
   function werferZeichne(F, dt) {
     const W = F.werfer, T = F.m.teile; W.fern = !!F.fern; const z = (n, q, v) => { W[n] += klemme(W[q] - W[n], -v * dt, v * dt); }; W.zh = klemme(W.zh, 0, 1.15); W.zaus = klemme(W.zaus, 0, 1); z('a', 'za', 0.6); z('h', 'zh', 0.38); z('aus', 'zaus', 0.4);
     T.wDreh.rotation.y = -W.a; T.wArm.rotation.z = W.h; T.wAus0.position.x = W.aus * WERFER.aus; T.wAus1.position.x = W.aus * WERFER.aus; T.wKopf.rotation.order = 'YZX'; T.wKopf.rotation.set(0, -W.ka, W.kh - W.h);
-    if (W.an) { F.m.g.updateMatrixWorld(true); T.wMaul.getWorldPosition(MAUL); RICHT.set(1, 0, 0).transformDirection(T.wMaul.matrixWorld); const f = strahle(MAUL, RICHT, 25, dt, 260, 'wasser', W); F.wasser = 1; if (f && F.wer === 'ich') geloescht(f); } else F.wasser = 0;
+    if (W.an) { F.m.g.updateMatrixWorld(true); T.wMaul.getWorldPosition(MAUL); RICHT.set(1, 0, 0).transformDirection(T.wMaul.matrixWorld); const f = strahle(MAUL, RICHT, 32, dt, 220, 'wasser', W); F.wasser = 1; if (f && F.wer === 'ich') geloescht(f); } else F.wasser = 0;
   }
   function geloescht(f) { melde(`Feuer gelöscht: ${name(f)}`, 3); ich.punkte.loesch++; }
   const name = f => f.name ?? Nationen.finde(f.team.code).land;
@@ -3370,7 +3389,7 @@ const Einsatz = (() => {
         F.inGasse = inBox(F); const s = c.s - 17, q = c.quer + seite(f) * 2.5, d = rel(s - F.s); F.sirene = Math.floor(J.t / 6) % 2 ? 1 : 4; if (d < 160 && d > 0) { W.zh = 0.42; W.zaus = 0.5; }
         if (folge(F, dt, x => { const w = weg(F, false)(x); return w + (q - w) * sanft(rel(x - s), -80, -16); }, 60, d < 220 && d > -60 ? s : null) || (d < 0 && d > -5 && F.v < 0.3)) { st('loeschen'); F.sirene = -1; F.licht.blink = 2; F.licht.such = true; steigAus(F, 0); steigAus(F, 1); if (f.spieler) melde('Feuerwehr ist da', 2.5); }
       } else if (J.stufe === 'loeschen') {
-        F.gas = 0; F.bremse = 1; F.zlenk = 0; const y0 = hoehe(c.x, c.z), [lx, lz] = lokal(F, c.x, c.z), brennt = f.feuer > 0; W.zh = 0.5; W.zaus = 0.75; W.za = Math.atan2(lz, lx - WERFER.fuss[0]); F.m.teile.wMaul.getWorldPosition(MAUL); const d = hyp(c.x - MAUL.x, c.z - MAUL.z); W.ka = klemme(winkel(Math.atan2(c.z - MAUL.z, c.x - MAUL.x) - F.th - W.a), -1, 1); W.kh = wurf(d, y0 + 0.6 - MAUL.y, 25); if (brennt) J.aus = 0; else J.aus = (J.aus ?? 0) + dt; W.an = J.t > 2 && (brennt || J.aus < 3.5) && J.war !== false; if (J.t < 0.1) J.war = brennt;
+        F.gas = 0; F.bremse = 1; F.zlenk = 0; const y0 = hoehe(c.x, c.z), [lx, lz] = lokal(F, c.x, c.z), brennt = f.feuer > 0; W.zh = 0.5; W.zaus = 0.75; W.za = Math.atan2(lz, lx - WERFER.fuss[0]); F.m.teile.wMaul.getWorldPosition(MAUL); const d = hyp(c.x - MAUL.x, c.z - MAUL.z); W.ka = klemme(winkel(Math.atan2(c.z - MAUL.z, c.x - MAUL.x) - F.th - W.a), -1, 1); W.kh = wurf(d, y0 + 0.6 - MAUL.y, 32); if (brennt) J.aus = 0; else J.aus = (J.aus ?? 0) + dt; W.an = J.t > 2 && (brennt || J.aus < 3.5) && J.war !== false; if (J.t < 0.1) J.war = brennt;
         for (let i = 0; i < 2; i++) {                        // Angriffstrupp: einer mit Schlauch, einer mit Feuerloescher
           const p = person(F, i), a = F.th + (i ? 0.62 : -0.5), e = i ? 4.2 : 5.4, x = c.x - co(a) * e, z = c.z - si(a) * e; if (!p.geraet) { p.geraet = i ? Leute.geraet.loescher() : Leute.geraet.rohr(); p.M.arm[1].b.add(p.geraet); if (i) { p.geraet.position.set(0.05, -0.62, 0.05); } else { p.geraet.position.set(0.02, -0.3, 0); p.geraet.rotation.z = -1.9; } }
           if (hyp(p.x - x, p.z - z) > 0.8 && !p.fest) { if (!p.ziel) p.geh(x, z, 3.6, [c.x, c.z]); p.pose = 'steh'; } else { p.fest = true; p.soll = Math.atan2(c.z - p.z, c.x - p.x); p.pose = 'strahl'; if (brennt || (J.war && J.aus < 2.5)) strahle(V(p.x + co(p.th) * 0.6, hoehe(p.x, p.z) + 1.05, p.z + si(p.th) * 0.6), V(co(p.th), i ? -0.1 : 0.12, si(p.th)).normalize(), i ? 9 : 14, dt, i ? 60 : 110, i ? 'pulver' : 'wasser', p); else p.pose = 'steh'; } if (!i) schlauch(F, p);
@@ -3446,7 +3465,7 @@ const Einsatz = (() => {
   // ---------- Schritt je Bild ----------
   const LETZT = V(0, 0, 0);
   function schritt(dt, uhr) {
-    if (dt <= 0) { zeichne(0, uhr); return; } wagenSC = scAktiv(); const hind = kaesten(); baueSchein();
+    if (dt <= 0) { zeichne(0, uhr); return; } kerneWeg(dt); wagenSC = scAktiv(); const hind = kaesten(); baueSchein();
     menschVoraus = []; for (const p of [...leute, ...Box.leute()]) if (p.H.visible && !p.sitzt && !p.liegtAuf) { const q = finde(p.x, p.z, p.i != null && hyp(P[p.i].x - p.x, P[p.i].z - p.z) < 40 ? p.i : undefined); p.i = q.i; menschVoraus.push({ s: q.s, quer: q.quer, p }); }
     gelb = feld.filter(f => offen(f) || f.schlepp?.job?.stufe && f.schlepp.job.stufe !== 'bringen' && f.schlepp.job.stufe !== 'abladen').map(f => f.c.s); rennleitung(dt);
     for (const F of wagen) {
@@ -3489,7 +3508,10 @@ const Einsatz = (() => {
   function armSteuerung(F, dt) {
     const e = eing, hoch = taste('KeyR') || taste('PageUp') ? 1 : 0, runter = taste('KeyV') || taste('PageDown') ? 1 : 0;
     if (F.kran) { const K = F.kran; K.za += (e.lenk * 0.75 * dt + maus.x * 0.0028) * 1; K.zr += ((e.gas - e.bremse) * 1.5) * dt; K.zh -= maus.y * 0.008; K.zs += (runter - hoch) * 1.5 * dt - maus.rad * 0.25; K.za = K.a + klemme(K.za - K.a, -0.6, 0.6); K.zr = K.r + klemme(K.zr - K.r, -0.8, 0.8); K.zh = K.h + klemme(K.zh - K.h, -0.8, 0.8); K.zs = K.seil + klemme(K.zs - K.seil, -0.9, 0.9); if (F.last?.an === 'haken') F.last.dreh = Math.abs(winkel(F.last.f.c.th - F.th)) < 1.57 ? F.th : winkel(F.th + Math.PI); }
-    else { const W = F.werfer; W.za = klemme(W.a + klemme(W.za - W.a, -0.3, 0.3) + e.lenk * 0.6 * dt, -3.1, 3.1); W.zh += (e.gas - e.bremse) * 0.4 * dt; W.zaus += (hoch - runter) * 0.4 * dt + maus.rad * 0.06; W.zh = klemme(W.zh, 0, 1.15); W.zaus = klemme(W.zaus, 0, 1); W.ka = klemme(W.ka + maus.x * 0.0025, -1.4, 1.4); W.kh = klemme(W.kh - maus.y * 0.0025, -0.9, 0.9); W.an = taste('Space') || maus.links; }
+    else { const W = F.werfer; if (e.lenk) ich.zuFeuer = null; if (ich.zuFeuer != null) W.za = ich.zuFeuer; else W.za = klemme(W.a + klemme(W.za - W.a, -0.3, 0.3) + e.lenk * 0.6 * dt, -3.1, 3.1); W.zh += (e.gas - e.bremse) * 0.4 * dt; W.zaus += (hoch - runter) * 0.4 * dt + maus.rad * 0.06; W.zh = klemme(W.zh, 0, 1.15); W.zaus = klemme(W.zaus, 0, 1); W.ka = klemme(W.ka + maus.x * 0.0025, -1.4, 1.4); W.kh = klemme(W.kh - maus.y * 0.0025, -0.9, 0.9); W.an = taste('Space') || maus.links;
+      // Zielhilfe: liegt ein Feuer ungefaehr in Richtung des Rohrs, zieht die Duese dorthin
+      const ruhig = Math.abs(maus.x) + Math.abs(maus.y) < 3; F.m.teile.wMaul.getWorldPosition(MAUL); let gut = null, gw = 0.42; for (const f of feld) if (f.feuer > 0) { const d = hyp(f.c.x - MAUL.x, f.c.z - MAUL.z), w = Math.abs(winkel(Math.atan2(f.c.z - MAUL.z, f.c.x - MAUL.x) - F.th - W.a - W.ka)); if (d < 60 && w < gw) { gw = w; gut = f; } }
+      W.ziel = gut; if (gut && ruhig) { const c = gut.c, d = hyp(c.x - MAUL.x, c.z - MAUL.z), n = Math.min(1, dt * 3.5); W.ka = klemme(W.ka + winkel(Math.atan2(c.z - MAUL.z, c.x - MAUL.x) - F.th - W.a - W.ka) * n, -1.4, 1.4); W.kh += (wurf(d, hoehe(c.x, c.z) + 0.6 - MAUL.y, 32) - W.kh) * n; } }
   }
   // Zu Fuss
   function zuFuss(dt, hind) {
@@ -3510,7 +3532,7 @@ const Einsatz = (() => {
   function aktionen() {
     const l = []; if (ich.art === 'fahrzeug') {
       const F = ich.F, b = F.licht; if (Math.abs(F.v) < 1.5 && !ich.arm) l.push(['E', 'Aussteigen', aussteigen]);
-      if (F.kran || F.werfer) l.push(['Q', ich.arm ? 'Arm loslassen' : F.kran ? 'Kran bedienen' : 'Wasserarm bedienen', () => { if (Math.abs(F.v) > 1) { melde('Erst anhalten', 1.5); return; } ich.arm = !ich.arm; if (!ich.arm) { if (F.kran && F.last?.an !== 'haken') ruhe(F, !!F.last); if (F.werfer) { Object.assign(F.werfer, { za: 0, zh: 0, zaus: 0, ka: 0, kh: 0, an: false }); } } else if (F.kran) { F.kran.zh = Math.max(F.kran.h, 1.6); F.kran.zr = Math.max(F.kran.r, 2.6); } else { F.werfer.zh = 0.45; F.werfer.zaus = 0.4; } }]);
+      if (F.kran || F.werfer) l.push(['Q', ich.arm ? 'Arm loslassen' : F.kran ? 'Kran bedienen' : 'Wasserarm bedienen', () => { if (Math.abs(F.v) > 1) { melde('Erst anhalten', 1.5); return; } ich.arm = !ich.arm; if (!ich.arm) { if (F.kran && F.last?.an !== 'haken') ruhe(F, !!F.last); if (F.werfer) { Object.assign(F.werfer, { za: 0, zh: 0, zaus: 0, ka: 0, kh: 0, an: false }); } } else if (F.kran) { F.kran.zh = Math.max(F.kran.h, 1.6); F.kran.zr = Math.max(F.kran.r, 2.6); } else { F.werfer.zh = 0.45; F.werfer.zaus = 0.4; const f = feld.filter(f => f.feuer > 0 && hyp(f.c.x - F.x, f.c.z - F.z) < 60).sort((a, b) => hyp(a.c.x - F.x, a.c.z - F.z) - hyp(b.c.x - F.x, b.c.z - F.z))[0]; if (f) { const [lx, lz] = lokal(F, f.c.x, f.c.z); ich.zuFeuer = Math.atan2(lz, lx - WERFER.fuss[0]); } else ich.zuFeuer = null; } }]);
       if (ich.arm && F.kran) { const q = F.last; if (q?.an === 'haken') { if (q.steht) l.push(['X', q.ueber ? 'Auto festzurren' : 'Auto absetzen', () => { const r = setzeAb(F); if (r === 'bett') { melde('Auto ist verladen. Bring es in die Boxengasse.', 4); } else if (r === 'box') { ich.punkte.berg++; melde('Auto abgeliefert', 3); } }]); } else if (q?.an === 'bett') { const [hx, hy, hz] = hakenOrt(F); if (hyp(hx - q.f.c.x, hz - q.f.c.z) < 1.4 && hy < autoOben(q.f) + 0.6) l.push(['X', 'Auto anhängen', () => { q.an = 'haken'; q.dreh = null; F.kran.zs = Math.max(0.3, F.kran.seil); Ton.spiele('kette'); }]); } else { const f = unterHaken(F); if (f) l.push(['X', 'Auto anhängen', () => { if (f.feuer > 0) { melde('Das Auto brennt noch', 2); return; } haengeAn(F, f); melde('Angehängt: mit R anheben', 3); }]); } }
       if (ich.arm && F.werfer) l.push(['Leer', 'Wasser', null]); l.push(['K', F.typ === 'sc' || F.typ === 'lkw' ? 'Gelblicht' : F.typ === 'rtw' ? 'Rot-weißes Blitzlicht' : 'Blaulicht', () => { b.sonder = !b.sonder; }]); if (F.typ !== 'sc' && F.typ !== 'lkw') l.push(['J', 'Sirene: ' + (F.sirene < 0 ? 'aus' : Ton.SIRENEN[F.sirene]), () => { F.sirene = F.sirene >= 4 ? -1 : F.sirene + 1; if (F.sirene >= 0) b.sonder = true; }]); l.push(['L', 'Licht', () => { b.vorn = !b.vorn; }], ['H', 'Hupe', null], [',', 'Blinker links', () => { b.blink = b.blink === -1 ? 0 : -1; }], ['.', 'Blinker rechts', () => { b.blink = b.blink === 1 ? 0 : 1; }], ['-', 'Warnblinker', () => { b.blink = b.blink === 2 ? 0 : 2; }]);
     } else if (ich.art === 'fuss') {
@@ -3532,7 +3554,7 @@ const Einsatz = (() => {
   }
   function einsteigen(F) { const p = ich.fig; if (ich.geraet) nimm(null, F); p?.zeig(false); if (p) p.sitzt = true; ich.art = 'fahrzeug'; ich.F = F; ich.arm = false; F.wer = 'ich'; F.job = null; F.wo = 'einsatz'; F.gas = F.bremse = 0; F.ztuer = 0; Ton.spiele('tuer'); }
   function aussteigen() {
-    const F = ich.F; if (!F) return; F.wer = 'ki'; F.job = { art: 'warte', t: 0 }; F.v = 0; F.hupe = false; F.sirene = -1; const T = F.m.info.tuer, [x, z] = welt(F, T[0], T[1]), A2 = { feuer: 'feuer', rtw: 'sani', lkw: 'lkw', sc: 'sc' }[F.typ]; let p = ich.koerper?.[A2]; if (modus !== 'rettung' && ich.renn) p = ich.renn; if (!p) { p = Leute.neu(A2, 4); ich.koerper = { ...ich.koerper, [A2]: p }; leute.push(p); } p.wer = 'ich'; p.sitzt = false; p.setze(x, z, F.th - Math.PI / 2); p.soll = null; p.zeig(true); p.pose = 'steh'; ich.fig = p; ich.art = 'fuss'; ich.F = null; ich.arm = false; ich.yaw = F.th; ich.nick = 0.12; F.job = null; Ton.spiele('tuer');
+    const F = ich.F; if (!F) return; F.wer = 'ki'; F.job = { art: 'warte', t: 0 }; F.v = 0; F.hupe = false; F.sirene = -1; const T = F.m.info.tuer, [x, z] = welt(F, T[0], T[1]), A2 = { feuer: 'feuer', rtw: 'sani', lkw: 'lkw', sc: 'sc' }[F.typ]; let p = ich.koerper?.[A2]; if (modus !== 'rettung' && ich.renn) p = ich.renn; if (!p) { p = Leute.neu(A2, 4); ich.koerper = { ...ich.koerper, [A2]: p }; leute.push(p); } p.wer = 'ich'; p.sitzt = false; p.setze(x, z, F.th - Math.PI / 2); p.soll = null; p.zeig(true); p.pose = 'steh'; ich.fig = p; ich.art = 'fuss'; ich.F = null; ich.arm = false; ich.yaw = F.th + (T[1] < 0 ? 0.95 : -0.95); ich.nick = 0.12; F.job = null; Ton.spiele('tuer');
   }
   JOB.warte = F => { F.gas = 0; F.bremse = 1; };
   // Rennfahrer steigt aus dem eigenen Auto
@@ -3600,6 +3622,61 @@ const Einsatz = (() => {
     setzeEingabe(e, t, m) { eing = e; taste = t; maus = m; }, name, feldListe: () => feld, innen: (x, z, rand = 0.35) => wagen.some(F => { if (!F.m.g.visible) return false; const [a, b] = lokal(F, x, z), I = F.m.info; return Math.abs(a - (I.mitte ?? 0)) < I.laenge + rand && Math.abs(b) < I.breite + rand; }),
     toene: () => wagen.filter(F => F.m.g.visible && (F.wo !== 'heim' || F.wer === 'ich')).map(F => ({ id: F.id, typ: F.typ, x: F.x, z: F.z, v: F.v, vx: co(F.th) * F.v, vz: si(F.th) * F.v, gas: ich.F === F && ich.arm ? 0.35 : F.gas, sirene: F.sirene, hupe: F.hupe, rueck: F.typ !== 'sc' && F.v < -0.15, eigen: ich.F === F })),
     wasser: () => { let w = 0; for (const F of wagen) if (F.wasser) w = Math.max(w, 1 / (1 + (hyp(F.x - auge.x, F.z - auge.z) / 14) ** 2)); if (ich.spritzt) w = Math.max(w, 0.8); return w; } };
+})();
+</script>
+<script>
+// Streckenposten: kleine Plattformen hinter der Leitplanke mit zwei Helfern, Leuchttafel, Loeschern und Fahnen.
+// Gelb bei einem Unfall voraus, SC bei Safety Car, danach gruen.
+const Posten = (() => {
+  const { L, HALB, WAND, wandRechts, ort, rel, hoehe, winkel, klemme, BOX, STADT } = Strecke, posten = [];
+  const BILD = { aus: null, gelb: '#ffd400', gelb2: '#ffd400', gruen: '#19e04a', sc: '#ffffff', rot: '#ff2418' };
+  const tafel = {}; for (const art in BILD) {
+    const c = document.createElement('canvas'); c.width = 192; c.height = 128; const g = c.getContext('2d'), P = 4; g.fillStyle = '#050607'; g.fillRect(0, 0, 192, 128);
+    const q = document.createElement('canvas'); q.width = 48; q.height = 32; const h = q.getContext('2d'); h.fillStyle = '#000'; h.fillRect(0, 0, 48, 32);
+    if (art === 'sc') { h.fillStyle = '#ffd400'; h.fillRect(0, 0, 48, 32); h.fillStyle = '#000'; h.fillRect(4, 4, 40, 24); h.fillStyle = '#fff'; h.font = '900 22px Arial, sans-serif'; h.textAlign = 'center'; h.textBaseline = 'middle'; h.fillText('SC', 24, 17); }
+    else if (art === 'gelb' || art === 'gelb2') { h.fillStyle = BILD.gelb; h.beginPath(); const a = art === 'gelb'; h.moveTo(a ? 0 : 48, 0); h.lineTo(a ? 48 : 0, a ? 0 : 32); h.lineTo(a ? 0 : 48, 32); h.fill(); }
+    else if (BILD[art]) { h.fillStyle = BILD[art]; h.fillRect(0, 0, 48, 32); }
+    const d = h.getImageData(0, 0, 48, 32).data; for (let y = 0; y < 32; y++) for (let x = 0; x < 48; x++) { const i = (y * 48 + x) * 4, an = d[i] + d[i + 1] + d[i + 2] > 60; if (an) { g.globalAlpha = 0.72; g.fillStyle = `rgb(${d[i]},${d[i + 1]},${d[i + 2]})`; g.fillRect(x * P, y * P, P, P); g.globalAlpha = 1; } g.fillStyle = an ? `rgb(${d[i]},${d[i + 1]},${d[i + 2]})` : '#14171a'; g.beginPath(); g.arc(x * P + 2, y * P + 2, an ? 1.75 : 1.2, 0, 7); g.fill(); }
+    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; tafel[art] = new THREE.MeshBasicMaterial({ map: t, toneMapped: false, color: art === 'aus' ? 0xffffff : new THREE.Color(1.6, 1.6, 1.6) });
+  }
+  const wehU = { value: 0 };
+  function fahnenStoff(farbe) {
+    const m = new THREE.MeshStandardMaterial({ color: farbe, roughness: 0.8, side: THREE.DoubleSide, emissive: farbe, emissiveIntensity: 0.12 });
+    m.onBeforeCompile = s => { s.uniforms.weh = wehU; s.vertexShader = 'uniform float weh;\n' + s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position; float w1 = -position.x; transformed.z += sin(w1 * 6.0 - weh * 9.0) * 0.11 * w1 + sin(w1 * 11.0 + position.y * 5.0 - weh * 13.0) * 0.035 * w1; transformed.y -= w1 * w1 * 0.1;'); }; return m;
+  }
+  const FAHNE = { gelb: fahnenStoff('#ffce00'), gruen: fahnenStoff('#12a53a') }, tuchGeo = new THREE.PlaneGeometry(0.95, 0.72, 14, 6).translate(-0.475, 0, 0);
+  // Stellen: gleichmaessig verteilt, vor engen Kurven, nicht in der Boxengasse
+  function baue() {
+    const n = STADT ? 9 : 11; for (let k = 0; k < n; k++) {
+      const s = 90 + k * L / n, r = rel(s), links = r > BOX.von - 20 && r < BOX.bis + 20 || k % 2 === 0, q = links ? -(WAND + (STADT ? 1.2 : 2.5)) : wandRechts(s) + (STADT ? 1.2 : 2.5), [x, z, th] = ort(s, q), y = hoehe(x, z), g = new THREE.Group(), B = Flotte.bau(), zu = links ? 1 : -1; g.position.set(x, y, z); g.rotation.y = -th;      // Bild-x = Fahrtrichtung, z = nach rechts
+      const H = STADT ? 0.25 : 0.85; if (!STADT) {
+        B.kiste('dunkel', 3.4, 0.07, 1.7, 0, H, 0, 0, 0.01); for (let i = 0; i < 12; i++) B.kiste('stahl', 0.24, 0.02, 1.66, -1.55 + i * 0.282, H + 0.04, 0, 0, 0.004);
+        for (const a of [-1.62, 0, 1.62]) for (const b of [-0.78, 0.78]) { B.zylY('stahl', 0.035, H + 0.25, a, H / 2 - 0.1, b, 10); B.zylY('stahl', 0.022, 1.05, a, H + 0.55, b, 10); }
+        for (const h of [0.55, 1.05]) { for (const b of [-0.78, 0.78]) if (b * zu < 0 || h < 0.6) B.zylX('stahl', 0.02, 3.24, 0, H + h, b, 8); else B.zylX('orange', 0.03, 3.24, 0, H + h, b, 10); for (const a of [-1.62, 1.62]) B.zylZ('stahl', 0.02, 1.56, a, H + h, 0, 8); }
+        for (const a of [-1.62, 1.62]) for (const b of [-0.78, 0.78]) B.zylY('stahl', 0.028, 1.5, a, H + 1.75, b, 10); B.kiste('orange', 3.7, 0.05, 2.0, 0, H + 2.5, 0, zu * 0, 0.02); for (const b of [-1, 1]) B.kiste('orange', 3.7, 0.2, 0.02, 0, H + 2.4, b, 0, 0.004); for (let i = 0; i < 3; i++) B.kiste('stahl', 0.6, 0.04, 0.24, -2.0 - i * 0.24, H - 0.22 - i * 0.22, 0, 0, 0.005); for (const b of [-0.32, 0.32]) B.rohr('stahl', [[-1.7, H, b], [-2.75, H - 0.98, b]], 0.028, 8, true); for (const b of [-0.32, 0.32]) B.rohr('stahl', [[-1.7, H + 1.0, b], [-2.75, H + 0.05, b], [-2.75, H - 0.98, b]], 0.018, 8, true);
+        B.kiste('orange', 3.24, 0.62, 0.02, 0, H + 0.42, zu * 0.8, 0, 0.005); B.kiste('weiss', 3.24, 0.1, 0.022, 0, H + 0.42, zu * 0.802, 0, 0.004);
+      } else B.kiste('orange', 3, 0.7, 0.04, 0, 0.95, zu * 0.55, 0, 0.01); if (STADT) { B.kiste('weiss', 3, 0.1, 0.045, 0, 0.95, zu * 0.55, 0, 0.004); for (const a of [-1.4, 1.4]) { B.zylY('stahl', 0.03, 1.5, a, 0.6, zu * 0.6, 10); B.zylY('stahl', 0.03, 2.4, a, 1.2, -zu * 0.6, 10); } }
+      for (let i = 0; i < 3; i++) { const a = 1.2 - i * 0.24; B.zylY('rot', 0.08, 0.42, a, H + 0.27, -zu * 0.6, 16); B.kugel('rot', 0.08, a, H + 0.48, -zu * 0.6, 1, 0.6, 1); B.zylY('schwarz', 0.022, 0.1, a, H + 0.55, -zu * 0.6, 8); } B.kiste('gelb', 0.5, 0.3, 0.35, -1.25, H + 0.19, -zu * 0.55, 0, 0.03);
+      // Besen fuer Oel und Teile, Mast mit Leuchttafel
+      B.zylY('alu', 0.014, 1.5, -0.7, H + 0.8, -zu * 0.74, 8); B.kiste('schwarz', 0.3, 0.09, 0.07, -0.7, H + 0.09, -zu * 0.72, 0, 0.01); B.zylY('stahl', 0.06, 5.3, 2.3, 2.6, zu * 0.7, 14); B.kiste('schwarz', 0.16, 1.08, 1.58, 2.3, 5.05, zu * 0.7, 0, 0.03); B.kiste('schwarz', 0.35, 0.05, 1.62, 2.12, 5.6, zu * 0.7, 0, 0.01); B.fertig(g);
+      const T = new THREE.Mesh(new THREE.PlaneGeometry(1.44, 0.96).rotateY(-Math.PI / 2).translate(2.21, 5.05, zu * 0.7), tafel.aus); g.add(T); Welt.szene.add(g); posten.push({ s, q, x, z, th, y, zu, H, g, T, art: 'aus', uhr: 0, leute: null, nr: k + 1 });
+    }
+  }
+  // Helfer erst bauen, wenn man in die Naehe kommt
+  function helfer(p) {
+    const co = Math.cos(p.th), si = Math.sin(p.th); p.leute = [0, 1].map(i => { const m = Leute.neu('helfer', p.nr * 2 + i), u = i ? -0.55 : 0.55, v = p.zu * (i ? 0.1 : 0.42); m.setze(p.x + co * u - si * v, p.z + si * u + co * v, p.th - (p.zu > 0 ? -1 : 1) * (i ? 1.75 : 2.1)); m.y = p.y + p.H + 0.04; m.grund = m.th; m.zeig(true); return m; });
+    const f = new THREE.Group(), stab = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.014, 1.15, 8).translate(0, -0.42, 0), Auto.std('#d9d9d4', 0.5)); f.add(stab); p.tuch = new THREE.Mesh(tuchGeo, FAHNE.gelb); p.tuch.position.set(0, -0.62, 0); p.tuch.castShadow = true; f.add(p.tuch); f.position.set(0, -0.28, 0); p.leute[0].M.arm[0].b.add(f); p.fahne = f;
+  }
+  let wechsel = 0, vorher = '';
+  function schritt(dt, uhr, kam, feld, laeuft) {
+    if (!posten.length) baue(); wehU.value = uhr; const sc = laeuft && Einsatz.scAktiv(), unfaelle = laeuft ? feld.filter(f => !f.raus && !f.box && (f.c.schaden.total || f.feuer > 0 || f.schlepp || f.fernSchlepp || (f.c.vx < 4 && f.c.vx > -9 && Math.abs(f.c.quer) < WAND && f.steckt > 1.5))) : [];
+    for (const p of posten) {
+      const d = Math.hypot(p.x - kam.x, p.z - kam.z); p.g.visible = d < 420; const gelb = unfaelle.some(f => { const a = rel(f.c.s - p.s); return a > -40 && a < L / posten.length * 1.15; }); const neu = !laeuft ? 'aus' : sc ? 'sc' : gelb ? 'gelb' : p.art === 'sc' || p.art === 'gelb' ? 'gruen' : p.art; if (neu !== p.art) { p.art = neu; p.uhr = 0; } p.uhr += dt; if (p.art === 'gruen' && p.uhr > 7) p.art = 'aus';
+      if (!p.g.visible) { p.leute?.forEach(m => m.zeig(false)); continue; } const b = Math.floor(uhr * 3.2) % 2; p.T.material = p.art === 'gelb' ? tafel[b ? 'gelb' : 'gelb2'] : p.art === 'sc' ? (Math.floor(uhr * 1.6) % 2 ? tafel.sc : tafel.gelb) : tafel[p.art];
+      if (d < 180) { if (!p.leute) helfer(p); const an = p.art !== 'aus'; p.leute.forEach((m, i) => { m.zeig(true); m.pose = i === 0 && an ? 'winke' : i ? 'warte' : 'steh'; m.soll = m.grund + 0.35 * Math.sin(uhr * 0.4 + p.nr + i * 2) * (an && !i ? 0.2 : 1); if (dt) m.schritt(dt); }); p.tuch.visible = an; p.fahne.visible = true; p.tuch.material = p.art === 'gruen' ? FAHNE.gruen : FAHNE.gelb; } else p.leute?.forEach(m => m.zeig(false));
+    }
+  }
+  return { schritt, posten };
 })();
 </script>
 <script>
@@ -4184,7 +4261,8 @@ const Spiel = (() => {
     if (qualm && c.untergrund !== 'gras' && !wt.schnee && wt.nass < 0.5) for (const q of [-0.76, 0.76]) { const [x, zz] = hinten(q); Effekte.rauch(x, y, zz, wx * 0.25 - co * dreht * 3, wz * 0.25 - si * dreht * 3, 'reifen', Math.min(1.4, qualm * (1 + dreht * 0.6))); }
     if (c.qualmV > 0.2 && !wt.schnee && wt.nass < 0.5) for (const q of [-0.8, 0.8]) Effekte.rauch(c.x + co * 1.75 - si * q, y, c.z + si * 1.75 + co * q, wx * (0.3 + Math.random() * 0.4), wz * (0.3 + Math.random() * 0.4), 'reifen', c.qualmV * 1.7);
     if ((c.block > 0.5 || dreht > 0.3) && (wt.nass > 0.5 || wt.schnee) && v > 1) for (const q of [-0.8, 0.8]) { const l = c.block > 0.5 ? 1.75 : -1.5; Effekte.rauch(c.x + co * l - si * q, y, c.z + si * l + co * q, wx * 0.6 - co * dreht * 5, wz * 0.6 - si * dreht * 5, wt.schnee ? 'schnee' : 'gischt', 1); }
-    if (c.untergrund === 'gras' && v > 9 && !schneeV) { const [x, zz] = hinten(Math.random() < 0.5 ? -0.8 : 0.8); Effekte.rauch(x, y, zz, wx * 0.35, wz * 0.35, 'staub', Math.min(1, v / 45)); }
+    if (c.untergrund === 'gras' && v > 3 && !schneeV && Strecke.imKies(c.i, c.quer)) for (const q of [-0.8, 0.8]) { const [x, zz] = hinten(q); if (wt.nass < 0.5) Effekte.rauch(x, y, zz, wx * 0.3, wz * 0.3, 'kies', Math.min(1.5, 0.4 + v / 25)); Effekte.steine(x, y, zz, wx * 0.45, wz * 0.45, 3 + Math.min(6, v / 6) | 0); }
+    else if (c.untergrund === 'gras' && v > 9 && !schneeV) { const [x, zz] = hinten(Math.random() < 0.5 ? -0.8 : 0.8); Effekte.rauch(x, y, zz, wx * 0.35, wz * 0.35, 'staub', Math.min(1, v / 45)); }
     if (c.schaden.total && Math.random() < (f.schlepp ? 0.04 : (f.totalUhr ?? 0) < 14 ? 0.6 : 0.6 * Math.exp(-((f.totalUhr ?? 0) - 14) / 9) + 0.03)) Effekte.rauch(c.x - co, y + 0.6 + (f.hoch ?? 0), c.z - si, wx * 0.5, wz * 0.5, (f.totalUhr ?? 0) < 14 ? 'grau' : 'dampf', (f.totalUhr ?? 0) < 14 ? 0.9 : 0.35);
     else if (c.schaden.struktur < 0.55 && Math.random() < 0.4) Effekte.rauch(c.x - co * 1.8, y + 0.5, c.z - si * 1.8, wx * 0.5, wz * 0.5, 'weiss', 0.7);
     c.schaden.raeder.forEach((h, i) => { if (!h && v > 6 && !f.box && !f.schlepp) { const [l, q] = Auto.RADORT[i]; Effekte.funken(c.x + co * l - si * q, y, c.z + si * l + co * q, wx, wz, 2); } });
@@ -4232,10 +4310,10 @@ const Spiel = (() => {
     const E = Einsatz.ich, H = Strecke.hoehe; let fov = 55, weich = 9;
     if (E.art === 'fuss') {
       const p = E.fig, w = E.yaw, y = H(p.x, p.z), n = E.nick; let d = z.sicht === 3 ? 0 : 3.5 * Math.cos(n * 0.7); while (d > 0.8 && Einsatz.innen(p.x - Math.cos(w) * d - Math.sin(w) * 0.55, p.z - Math.sin(w) * d + Math.cos(w) * 0.55)) d -= 0.2; if (z.sicht === 3) { kPos.set(p.x + Math.cos(w) * 0.22, y + 1.66, p.z + Math.sin(w) * 0.22); kZiel.set(p.x + Math.cos(w) * 9, y + 1.66 - Math.sin(n - 0.1) * 9, p.z + Math.sin(w) * 9); p.M.g.visible = false; fov = 66; }
-      else { p.M.g.visible = true; const x = p.x - Math.cos(w) * d - Math.sin(w) * 0.55, zz = p.z - Math.sin(w) * d + Math.cos(w) * 0.55; kPos.set(x, Math.max(y + 1.55 + Math.sin(n) * 2.8, H(x, zz) + 0.35), zz); kZiel.set(p.x + Math.cos(w) * 5, y + 1.35 - Math.sin(n) * 2.6, p.z + Math.sin(w) * 5); fov = 58; } weich = 16; eWinkel = w; kameraWinkel = w;
+      else { p.M.g.visible = true; const sb = E.spritzt ? 0.95 : 0.55, eng = Math.max(0, 2.2 - d), x = p.x - Math.cos(w) * d - Math.sin(w) * sb, zz = p.z - Math.sin(w) * d + Math.cos(w) * sb; kPos.set(x, Math.max(y + 1.55 + eng * 0.75 + Math.sin(n) * 2.8, H(x, zz) + 0.35), zz); kZiel.set(p.x + Math.cos(w) * 5, y + 1.35 - Math.sin(n) * 2.6, p.z + Math.sin(w) * 5); fov = 58; } weich = 16; eWinkel = w; kameraWinkel = w;
     } else {
       const F = E.F, I = F.m.info, g = F.m.g.position; if (E.arm && F.kran) { const [hx, hy, hz] = Einsatz.hakenOrt(F), a = F.kran.a, w = F.th + a * 0.35 + (a > 0 ? -1.1 : 1.1) + Math.PI, bx = F.x + (hx - F.x) * 0.6, bz = F.z + (hz - F.z) * 0.6; eWinkel = eWinkel == null ? w : eWinkel + Strecke.winkel(w - eWinkel) * (1 - Math.exp(-dt * 1.5)); kPos.set(bx + Math.cos(eWinkel) * 9.5, g.y + 5.6, bz + Math.sin(eWinkel) * 9.5); kZiel.set(bx, g.y + 1.6, bz); fov = 60; weich = 4; }
-      else if (E.arm && F.werfer) { const W = F.werfer, w = F.th + W.a + W.ka * 0.7, x = F.x - Math.cos(w) * 9.5 + Math.sin(w) * 1.6, zz = F.z - Math.sin(w) * 9.5 - Math.cos(w) * 1.6; kPos.set(x, g.y + 7.2, zz); kZiel.set(F.x + Math.cos(w) * 16, g.y + 2.2, F.z + Math.sin(w) * 16); eWinkel = w; weich = 5; fov = 60; }
+      else if (E.arm && F.werfer) { const W = F.werfer, w = F.th + W.a + W.ka * 0.7, x = F.x - Math.cos(w) * 9 - Math.sin(w) * 5.2, zz = F.z - Math.sin(w) * 9 + Math.cos(w) * 5.2; kPos.set(x, g.y + 6.4, zz); kZiel.set(F.x + Math.cos(w) * 16, g.y + 2.2, F.z + Math.sin(w) * 16); eWinkel = w; weich = 5; fov = 60; }
       else if (z.sicht === 3 || z.sicht === 2) { F.m.g.updateMatrixWorld(true); const q = I.cockpit; kPos.set(...q).applyMatrix4(F.m.auf.matrixWorld); kZiel.set(q[0] + 12, q[1] - 0.9, q[2]).applyMatrix4(F.m.auf.matrixWorld); weich = 1e3; fov = 68; }
       else { const w = F.th + (an('KeyB') ? Math.PI : 0) - (F.v < -0.5 && !an('KeyB') ? 0 : 0); eWinkel = eWinkel == null ? w : eWinkel + Strecke.winkel(w - eWinkel) * (1 - Math.exp(-dt * (an('KeyB') ? 1e3 : 5))); const d = I.laenge + (z.sicht === 1 || z.sicht === 6 ? 8.5 : 5.2) + Math.abs(F.v) * 0.03, x = F.x - Math.cos(eWinkel) * d, zz = F.z - Math.sin(eWinkel) * d; kPos.set(x, Math.max(g.y + I.hoehe * 0.72 + (z.sicht === 1 || z.sicht === 6 ? 2.9 : 1.5), H(x, zz) + 0.8), zz); kZiel.set(F.x + Math.cos(eWinkel) * 5, g.y + I.hoehe * 0.55, F.z + Math.sin(eWinkel) * 5); weich = 1e3; fov = 54 + Math.abs(F.v) * 0.17; } kameraWinkel = F.th;
     }
@@ -4366,7 +4444,7 @@ const Spiel = (() => {
       rest += dt; while (rest >= TAKT) { takt(TAKT); rest -= TAKT; }
       for (const f of feld) if (!f.raus) { ereignisse(f, dt); brand(f, dt); Auto.stelle(f.a, f.c, dt, !!f.schlepp || f.hoch > 0.02); if (f.schlepp) Einsatz.richteAuto(f); else if (f.hoch > 0) f.a.g.position.y += f.hoch; Signale.schritt(f, uhr); if (Wetter.w().nass < 0.5 && !Wetter.w().schnee) Welt.spuren(f); }
       Lenkrad.kraft(ich.c, z.modus === 'rennen' && Einsatz.ich.art === 'auto' && imFeld(), dt, z.stoss); z.stoss = (z.stoss ?? 0) * Math.exp(-dt * 12);
-      Box.schritt(feld, dt, uhr); maus.links = maus.druck && maus.fest; Einsatz.ich.mausAktiv = maus.fest; Einsatz.setzeEingabe(Einsatz.ich.art === 'auto' ? LEER : eingabe(), t => tasten.has(t) || !!finger[t], maus); Einsatz.schritt(z.modus === 'rennen' || z.modus === 'titel' ? dt : 0, uhr, kamera.position); maus.x = maus.y = maus.rad = 0; if (netz ? netz.mitCrew : z.art === 'rettung') rettungsLage(dt); Effekte.schritt(dt); zeigeGeist(); stelleKamera(dt, uhr); Wetter.schritt(dt, kamera, ton.donner); Effekte.bildhoehe(hoehe * schaerfe / (2 * Math.tan(kamera.fov * Math.PI / 360)));
+      Box.schritt(feld, dt, uhr); maus.links = maus.druck && maus.fest; Einsatz.ich.mausAktiv = maus.fest; Einsatz.setzeEingabe(Einsatz.ich.art === 'auto' ? LEER : eingabe(), t => tasten.has(t) || !!finger[t], maus); Einsatz.schritt(z.modus === 'rennen' || z.modus === 'titel' ? dt : 0, uhr, kamera.position); maus.x = maus.y = maus.rad = 0; if (netz ? netz.mitCrew : z.art === 'rettung') rettungsLage(dt); Posten.schritt(z.modus === 'rennen' || z.modus === 'titel' ? dt : 0, uhr, kamera.position, feld, z.modus === 'rennen'); Effekte.schritt(dt); zeigeGeist(); stelleKamera(dt, uhr); Wetter.schritt(dt, kamera, ton.donner); Effekte.bildhoehe(hoehe * schaerfe / (2 * Math.tan(kamera.fov * Math.PI / 360)));
     }
     klang(dt); anzeige(dt); bild.render(Welt.szene, kamera);
   }
