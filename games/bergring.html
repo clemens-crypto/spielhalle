@@ -2691,7 +2691,7 @@ const Flotte = (() => {
       for (let i = 0; i < 3; i++) { B.kiste('*blau' + i % 2, 0.03, 0.055, 0.2, 5.64, 1.33, v * (0.16 + i * 0.23)); } for (let x = 0; x < 6; x++) B.kiste('*weiss0', 0.03, 0.03, 0.12, 5.1 - 0.0, 3.05, v * (0.12 + x * 0.17));
       B.kiste('*blau0', 0.5, 0.13, 0.13, 4.45, 3.2, v * 1.26, 0, 0.03); B.kiste('*blau1', 0.5, 0.13, 0.13, 3.9, 3.23, v * 1.27, 0, 0.03); B.kiste('*blau0', 0.42, 0.13, 0.1, -5.15, 3.3, v * 1.22, 0, 0.03); B.kiste('*blau1', 0.3, 0.1, 0.03, -0.6, 3.2, v * 1.4, 0, 0.01); B.kiste('*blau0', 0.3, 0.1, 0.03, 1.95, 3.2, v * 1.4, 0, 0.01); B.kiste('*such', 0.3, 0.12, 0.05, 0.6, 3.23, v * 1.4, 0, 0.01);
       B.kiste('*brems', 0.05, 0.34, 0.12, -5.58, 1.25, v * 1.3); B.kiste('*bl' + (v > 0 ? 'R' : 'L'), 0.05, 0.14, 0.12, -5.58, 1.52, v * 1.3); B.kiste('*rueck', 0.05, 0.1, 0.1, -5.58, 1.0, v * 1.3); B.kiste('*blau' + (v > 0 ? 1 : 0), 0.05, 0.16, 0.3, -5.58, 2.98, v * 1.05);
-      B.rohr('alu', [[2.0, 3.45, v * 1.2], [2.0, 3.75, v * 1.2], [-5.2, 3.72, v * 1.2], [-5.2, 3.42, v * 1.2]], 0.022, 8, true); for (let x = -4; x < 2; x += 1.5) B.rohr('alu', [[x, 3.42, v * 1.2], [x, 3.73, v * 1.2]], 0.018); B.kiste('riffel', 0.5, 0.05, 0.25, 3.82, 0.62, v * 1.35); B.kiste('riffel', 0.5, 0.05, 0.25, 3.82, 0.35, v * 1.35);
+      B.rohr('alu', [[2.0, 3.45, v * 1.2], [2.0, 3.75, v * 1.2], [-5.2, 3.72, v * 1.2], [-5.2, 3.42, v * 1.2]], 0.022, 8, true); for (let x = -4; x < 2; x += 1.5) B.rohr('alu', [[x, 3.42, v * 1.2], [x, 3.73, v * 1.2]], 0.018); B.kiste('riffel', 0.44, 0.05, 0.25, 4.36, 0.66, v * 1.33); B.kiste('dunkel', 0.06, 0.5, 0.06, 4.36, 0.58, v * 1.24); B.kiste('riffel', 0.44, 0.05, 0.25, 4.36, 0.38, v * 1.33);
       B.kiste('dunkel', 1.2, 0.5, 0.3, -0.35, 0.68, v * 1.2, 0, 0.04);
     }
     B.kiste('rahmen', 10.4, 0.32, 0.9, -0.1, 0.92, 0, 0, 0.02); B.kiste('schwarz', 0.35, 0.3, 2.3, 5.38, 0.72, 0, 0, 0.08); B.zylX('dunkel', 0.09, 0.4, 5.55, 0.95, 0); B.add('stahl', new THREE.TorusGeometry(0.07, 0.022, 8, 18).rotateY(Math.PI / 2), 5.6, 0.72, 0.4); B.add('stahl', new THREE.TorusGeometry(0.07, 0.022, 8, 18).rotateY(Math.PI / 2), 5.6, 0.72, -0.4);
@@ -4196,18 +4196,25 @@ const Einsatz = (() => {
   // Wurfwinkel fuer einen Strahl mit Tempo v ueber Entfernung d und Hoehenunterschied h
   const wurf = (d, h, v) => { const g = 9.81, w = v ** 4 - g * (g * d * d + 2 * h * v * v); return w > 0 ? Math.atan((v * v - Math.sqrt(w)) / (g * d)) : 0.75; };
   const RICHT = V(0, 0, 0), MAUL = V(0, 0, 0);
-  // Der Wasserstrahl selbst: ein durchscheinender Schlauch entlang der Wurfbahn, der nach vorn aufreisst
-  const strahlBild = (() => { const c = document.createElement('canvas'); c.width = 512; c.height = 128; const g = c.getContext('2d'); for (let i = 0; i < 900; i++) { const y = Math.random() * 128, x = Math.random() * 512, l = 20 + Math.random() * 130; g.strokeStyle = `rgba(255,255,255,${0.05 + Math.random() * 0.28})`; g.lineWidth = 0.6 + Math.random() * 2.4; g.beginPath(); for (const o of [0, -512]) { g.moveTo(x + o, y); g.lineTo(x + l + o, y + Math.random() * 3); } g.stroke(); } const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; })(), kerne = new Set(), NK = 30, RK = 9;
+  // Der Wasserstrahl selbst: drei weiche Baender entlang der Wurfbahn, die sich immer zur Kamera drehen: dichter Kern, aufreissender Mantel und Spruehnebel,
+  // der nach unten ausregnet. Zerrissen wird das Wasser im Bildpunkt, es fliesst mit dem Tempo des Strahls.
+  const kerne = new Set(), NK = 40, strahlGeo = (() => { const g = new THREE.BufferGeometry(), a = [], ix = []; for (let l = 0; l < 3; l++) for (let i = 0; i <= NK; i++) for (const s of [-1, 1]) { const k = a.length / 3; a.push(i / NK, s, l); if (i < NK && s < 0) ix.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } g.setAttribute('position', new THREE.Float32BufferAttribute(a, 3)); g.setIndex(ix); return g; })();
+  const strahlMat = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { p0: { value: V(0, 0, 0) }, r0: { value: V(1, 0, 0) }, v: { value: 30 }, T: { value: 1 }, dick: { value: 0.08 }, uhr: { value: 0 }, licht: { value: 1 } },
+    vertexShader: `uniform vec3 p0,r0;uniform float v,T,dick,uhr;varying vec3 q;varying float weit;
+      vec3 bahn(float t){return p0+r0*v*t-vec3(0.,4.905*t*t,0.);}
+      void main(){float u=position.x,l=position.z,t=u*T;vec3 p=bahn(t),ta=normalize(bahn(t+.02)-p);float b=dick*(l<.5?1.1+2.2*u:l<1.5?1.7+9.*pow(u,1.35):2.2+19.*pow(u,1.25));
+        p.y-=l>1.5?b*.55*u:0.;vec3 s=normalize(cross(ta,cameraPosition-p));p+=s*position.y*b;p+=vec3(sin(t*9.-uhr*21.),cos(t*11.-uhr*17.),0.)*dick*.5*u;weit=u;q=vec3(t*v,position.y,l);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+    fragmentShader: `uniform float uhr,v,licht;varying vec3 q;varying float weit;
+      float h(vec2 p){return fract(sin(dot(p,vec2(12.98,78.2)))*43758.5);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+      void main(){float x=q.x-uhr*v,y=q.y,l=q.z,ra=1.-y*y;float f=n(vec2(x*.9,y*4.+l*9.))*.5+n(vec2(x*2.6,y*9.+l*5.))*.3+n(vec2(x*7.,y*21.))*.2;float a;
+        if(l<.5)a=smoothstep(0.,.7,ra)*mix(.92,.30,smoothstep(.1,.95,weit))*(.55+.75*f);
+        else if(l<1.5)a=pow(ra,1.3)*smoothstep(.30+.18*weit,.72,f)*mix(.55,.62,weit);
+        else a=pow(ra,1.6)*smoothstep(.36,.85,f)*.34*smoothstep(.08,.5,weit);
+        a*=smoothstep(1.,.93,weit)*smoothstep(0.,.012,weit);gl_FragColor=vec4(mix(vec3(.66,.74,.80),vec3(.95,.98,1.),f)*licht,a);}` });
   function kernZeichne(wer, pos, r, v, dick, dt) {
-    let K = wer.kern; if (!K) {
-      const g = new THREE.BufferGeometry(), n = (NK + 1) * (RK + 1), ix = [], uv = new Float32Array(n * 2), al = new Float32Array(n * 3); for (let i = 0; i <= NK; i++) for (let j = 0; j <= RK; j++) { const k = i * (RK + 1) + j; uv[k * 2] = i / NK * 5; uv[k * 2 + 1] = j / RK; if (i < NK && j < RK) ix.push(k, k + 1, k + RK + 1, k + 1, k + RK + 2, k + RK + 1); }
-      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(ix); const map = strahlBild.clone(); map.needsUpdate = true;
-      const mat = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, side: THREE.DoubleSide, color: 0xe4eef5, opacity: 0.85 }); mat.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <uv_pars_vertex>', '#include <uv_pars_vertex>\nvarying float vWeit;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvWeit = uv.x / 5.0;'); s.fragmentShader = s.fragmentShader.replace('#include <map_pars_fragment>', '#include <map_pars_fragment>\nvarying float vWeit;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.a = clamp(diffuseColor.a * mix(2.6, 0.75, vWeit) + (1.0 - vWeit) * 0.18, 0.0, 0.95) * smoothstep(1.0, 0.86, vWeit);'); };
-      K = wer.kern = { m: new THREE.Mesh(g, mat), uhr: 0 }; K.m.frustumCulled = false; K.m.renderOrder = 3; Welt.szene.add(K.m); kerne.add(K);
-    }
-    const h = pos.y - hoehe(pos.x, pos.z), vy = r.y * v, T = Math.min(5, (vy + Math.sqrt(Math.max(0, vy * vy + 19.62 * Math.max(h, 0.1)))) / 9.81), p = K.m.geometry.attributes.position.array, qx = -r.z, qz = r.x, ql = hyp(qx, qz) || 1; let k = 0;
-    for (let i = 0; i <= NK; i++) { const t = T * i / NK, d = dick * (1 + 5.5 * (i / NK) ** 1.5), x = pos.x + r.x * v * t, y = pos.y + vy * t - 4.905 * t * t, zz = pos.z + r.z * v * t; for (let j = 0; j <= RK; j++) { const w = j / RK * Math.PI * 2, a = co(w) * d, b = si(w) * d; p[k++] = x + qx / ql * a; p[k++] = y + b; p[k++] = zz + qz / ql * a; } }
-    K.m.geometry.attributes.position.needsUpdate = true; K.m.material.map.offset.x -= v * dt / Math.max(4, v * T) * 5; K.m.visible = true; K.uhr = 0.08; const licht = Welt.hell ?? 1; K.m.material.color.setRGB(0.88 * licht, 0.93 * licht, 0.96 * licht);
+    let K = wer.kern; if (!K) { K = wer.kern = { m: new THREE.Mesh(strahlGeo, strahlMat()), uhr: 0 }; K.m.frustumCulled = false; K.m.renderOrder = 3; Welt.szene.add(K.m); kerne.add(K); }
+    const h = pos.y - hoehe(pos.x, pos.z), vy = r.y * v, T = Math.min(5, (vy + Math.sqrt(Math.max(0, vy * vy + 19.62 * Math.max(h, 0.1)))) / 9.81), u = K.m.material.uniforms;
+    u.p0.value.copy(pos); u.r0.value.copy(r); u.v.value = v; u.T.value = T; u.dick.value = dick; u.uhr.value = (u.uhr.value + dt) % 60; u.licht.value = 0.9 * (Welt.hell ?? 1); K.m.visible = true; K.uhr = 0.08;
     // Aufprall: Gischt und Spritzer
     if (Math.random() < dt * 40) { const x = pos.x + r.x * v * T, zz = pos.z + r.z * v * T; Effekte.rauch(x + zahl(-0.6, 0.6), hoehe(x, zz) + 0.2, zz + zahl(-0.6, 0.6), r.x * 3, r.z * 3, 'gischt', dick > 0.06 ? 1.8 : 1); }
   }
