@@ -3374,6 +3374,13 @@ const Leute = (() => {
     rucksack: V([new THREE.BoxGeometry(0.14, 0.4, 0.3).translate(-0.19, 0.3, 0)]),
   };
   // art: feuer, sani, lkw, sc, fahrer (Rennanzug), helfer (Streckenposten)
+  // Weicher Schatten unter den Fuessen, damit niemand zu schweben scheint
+  let fleck = null;
+  function fussfleck() {
+    fleck ??= (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const k = c.getContext('2d'), v = k.createRadialGradient(32, 32, 2, 32, 32, 31); v.addColorStop(0, 'rgba(0,0,0,.62)'); v.addColorStop(0.45, 'rgba(0,0,0,.34)'); v.addColorStop(1, 'rgba(0,0,0,0)'); k.fillStyle = v; k.fillRect(0, 0, 64, 64);
+      return [new THREE.PlaneGeometry(0.78, 0.92).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -16 })]; })();
+    const m = new THREE.Mesh(...fleck); m.renderOrder = 1; return m;
+  }
   function neu(art, nr = 0, team = null) {
     const F = { art, H: new THREE.Group(), x: 0, z: 0, th: 0, y: null, hoch: 0, v: 0, phase: Math.random() * 6, pose: 'steh', lieg: 0, ziel: null, tempo: 1.7, blick: null, t: 0, weg: null };
     const K = { feuer: ['#3a3226', '#3a3226'], sani: ['#1d2a44', '#1d2a44'], lkw: ['#d8560f', '#d8560f'], sc: ['#a5121d', '#17191c'], helfer: ['#e06a12', '#e06a12'], presse: [['#23272c', '#3c4148', '#2b3340'][nr % 3], ['#5a6068', '#23272c', '#8a8172'][nr % 3]] }[art], anzug = K ? tuch(K[0]) : tuch(team?.basis ?? '#c4121d'), aermel = K ? tuch(K[1]) : tuch(team?.nase ?? '#f4f4f2');
@@ -3382,7 +3389,7 @@ const Leute = (() => {
     if (art === 'feuer') { k.add(n(Z.helm, gelbHelm), new THREE.Mesh(Z.nacken, tuch('#3a3226'))); o.add(n(Z.flasche, hell), n(Z.traggurt, schwarz)); const v = new THREE.Mesh(G.visier, glas); v.scale.setScalar(1.04); v.position.y = -0.03; k.add(v); }
     F.kopf = [Math.random() * 9, 0, 0];
     // Gelenkwinkel [Oberkoerper-Hoehe, Kippung, Drehung, Beine a b a b, Arme z x b z x b]
-    F.j = [0.88, 0, 0, 0, 0, 0, 0, 0.1, 0.1, 0.3, 0.1, -0.1, 0.3]; F.H.visible = false; Welt.szene.add(F.H);
+    F.j = [0.88, 0, 0, 0, 0, 0, 0, 0.1, 0.1, 0.3, 0.1, -0.1, 0.3]; F.H.visible = false; Welt.szene.add(F.H); F.fl = fussfleck(); F.H.add(F.fl);
     return Object.assign(F, { geh(x, z, tempo = 1.7, blick = null) { F.ziel = [x, z]; F.tempo = tempo; F.blick = blick; }, da: () => !F.ziel, zeig(an) { F.H.visible = an; }, setze(x, z, th = F.th) { Object.assign(F, { x, z, th, ziel: null, weg: null, v: 0 }); }, schritt: (dt, hind) => schritt(F, dt, hind), weg() { Welt.szene.remove(F.H); } });
   }
   const s = Math.sin;
@@ -3446,7 +3453,7 @@ const Leute = (() => {
     // Kopf: gleicht die Koerperneigung aus und schaut sich ruhig um
     { const um = g > 0.4 || F.lieg ? 0 : 0.42 * sanft(s(F.t * 0.43 + F.kopf[0]), 0.25, 0.6) - 0.42 * sanft(-s(F.t * 0.31 + F.kopf[0] * 2), 0.35, 0.7), k = Mm.hals.rotation; k.y += (um - k.y) * Math.min(1, dt * 4); k.z += ((F.lieg ? 0 : klemme(-j[1] * 0.65, -0.3, 0.45) + (F.pose === 'pflege' || F.pose === 'knie' ? -0.35 : 0)) - k.z) * Math.min(1, dt * 6); }
     F.l = (F.l ?? 0) + ((F.lieg ? 1 : 0) - (F.l ?? 0)) * (1 - Math.exp(-dt * 6)); Mm.g.rotation.z = F.l * Math.PI / 2; Mm.g.position.set(F.l * 0.9, F.l * 0.14, 0);
-    F.H.position.set(F.x, (F.y ?? hoehe(F.x, F.z) + 0.05) + F.hoch, F.z); F.H.rotation.y = -F.th;
+    F.H.position.set(F.x, (F.y ?? hoehe(F.x, F.z) + 0.05) + F.hoch, F.z); F.H.rotation.y = -F.th; F.fl.visible = F.y == null && F.hoch < 0.3; F.fl.position.set(F.l * 0.05, -0.035 - F.hoch, 0); F.fl.scale.set(1 + F.l * 1.5, 1, 1);
   }
 
   // ---------- Geraete ----------
@@ -4658,7 +4665,7 @@ const Einsatz = (() => {
   // Zu Fuss
   function zuFuss(dt, hind) {
     const p = ich.fig; if (!p) return; const e = eing, rennt = taste('ShiftLeft') || taste('ShiftRight'); ich.yaw += maus.x * 0.0032; ich.nick = klemme(ich.nick + maus.y * 0.0026, -0.5, 0.9);
-    let x = e.gas - e.bremse, q = e.lenk; if (!ich.mausAktiv) { ich.yaw += q * dt * 1.9; q = 0; } const l = Math.min(1, hyp(x, q)), T = ich.trage; p.ziel = null; ich.pflegt = Math.max(0, (ich.pflegt ?? 0) - dt);
+    let x = e.gas - e.bremse, q = e.lenk; if (!ich.mausAktiv) { ich.yaw += q * dt * 1.9; q = 0; } const l = Math.min(1, hyp(x, q)), T = ich.trage; p.ziel = null; ich.pflegt = Math.max(0, (ich.pflegt ?? 0) - dt); ich.pflegeBlick = (l > 0.1 && !ich.pflegt) || (ich.patient && hyp(ich.patient.x - p.x, ich.patient.z - p.z) > 3.5) ? 0 : Math.max(0, (ich.pflegeBlick ?? 0) - dt);
     if (l > 0.1 && !ich.pflegt) { const w = ich.yaw + Math.atan2(q, x), v = (T ? 1.7 : rennt ? 4.6 : 2.3) * l; const nx = p.x + co(w) * v * dt, nz = p.z + si(w) * v * dt; let X = nx, Zz = nz; for (const h of hind) { const c = co(h.th), s = si(h.th), a = c * (X - h.x) + s * (Zz - h.z), b = -s * (X - h.x) + c * (Zz - h.z), A2 = h.l + 0.3, B2 = h.b + 0.3; if (Math.abs(a) < A2 && Math.abs(b) < B2) { const da = A2 - Math.abs(a), db = B2 - Math.abs(b); let na = a, nb = b; if (da < db) na = Math.sign(a) * A2; else nb = Math.sign(b) * B2; X = h.x + c * na - s * nb; Zz = h.z + s * na + c * nb; } } const f = finde(X, Zz, P[p.i ?? 0] && hyp(P[p.i ?? 0].x - X, P[p.i ?? 0].z - Zz) < 45 ? p.i : undefined); p.i = f.i; const r = rel(f.s), max = wandRechts(f.s) - 0.5; if (f.quer < max && f.quer > -WAND + 0.5) { p.x = X; p.z = Zz; } p.fahrt = v; p.soll = w; } else p.fahrt = 0;
     const G = ich.geraet; ich.spritzt = false; if (!ich.pflegt) p.pose = T ? 'schieb' : G === 'tasche' ? 'trag' : 'steh';
     if ((G === 'schlauch' || G === 'loescher') && !ich.pflegt) { if (taste('Space') || maus.links) { p.soll = ich.yaw; p.pose = 'strahl'; ich.spritzt = true; const ny = klemme(0.25 - ich.nick, -0.35, 0.8), r = V(co(ich.yaw) * co(ny), si(ny), si(ich.yaw) * co(ny)), f = strahle(V(p.x + co(p.th) * 0.6, hoehe(p.x, p.z) + 1.08, p.z + si(p.th) * 0.6), r, G === 'schlauch' ? 16 : 9, dt, G === 'schlauch' ? 130 : 70, G === 'schlauch' ? 'wasser' : 'pulver', p); if (f) geloescht(f); } else if (p.fahrt === 0) p.pose = 'strahl'; }
@@ -4688,7 +4695,7 @@ const Einsatz = (() => {
     } return l;
   }
   const amHeckT = (F, T) => { const [x, z] = lokal(F, T.x, T.z); return x < -3 && hyp(x + 4.6, z) < 2.4; };
-  function behandle(f, i) { f.behandelt = i + 1; ich.pflegt = 1.5; const p = ich.fig, a = f.aussen; p.pose = 'pflege'; p.soll = Math.atan2(a.z - p.z, a.x - p.x); a.beh = true; a.pose = 'benommen'; ich.von.tasche.getObjectByName('inhalt').visible = true; const t = ich.von.tasche; t.position.set(p.x - si(p.th) * 0.8, hoehe(p.x, p.z) + 0.05, p.z + co(p.th) * 0.8); melde(['Wunde desinfiziert', 'Creme aufgetragen', 'Pflaster klebt', 'Verband sitzt – jetzt die Trage holen'][i], 2.2); Ton.spiele('klick'); }
+  function behandle(f, i) { f.behandelt = i + 1; ich.pflegt = 1.5; ich.pflegeBlick = 3.4; const p = ich.fig, a = f.aussen; ich.patient = a; p.pose = 'pflege'; p.soll = Math.atan2(a.z - p.z, a.x - p.x); a.beh = true; a.pose = 'benommen'; ich.von.tasche.getObjectByName('inhalt').visible = true; const t = ich.von.tasche; const ts = Math.hypot(p.x - si(p.th) - f.c.x, p.z + co(p.th) - f.c.z) >= Math.hypot(p.x + si(p.th) - f.c.x, p.z - co(p.th) - f.c.z) ? 0.8 : -0.8; t.position.set(p.x - si(p.th) * ts, hoehe(p.x, p.z) + 0.05, p.z + co(p.th) * ts); melde(['Wunde desinfiziert', 'Creme aufgetragen', 'Pflaster klebt', 'Verband sitzt – jetzt die Trage holen'][i], 2.2); Ton.spiele('klick'); }
   function unterHaken(F) { const [hx, hy, hz] = hakenOrt(F); return feld.find(f => !f.raus && !f.schlepp && !f.box && Math.abs(f.c.vx) < 1 && (f.c.schaden.total || f.spieler) && hyp(f.c.x - hx, f.c.z - hz) < 1.5 && Math.abs(hy - autoOben(f)) < 0.75); }
   function nimm(was, F) {
     const p = ich.fig; p.rohr ??= (() => { const g = Leute.geraet.rohr(); g.position.set(0.02, -0.3, 0); g.rotation.z = -1.9; p.M.arm[1].b.add(g); return g; })(); p.loesch ??= (() => { const g = Leute.geraet.loescher(); g.position.set(0.05, -0.62, 0.05); p.M.arm[1].b.add(g); return g; })(); p.rohr.visible = was === 'schlauch'; p.loesch.visible = was === 'loescher';
@@ -5552,6 +5559,9 @@ const Spiel = (() => {
     if (E.art === 'fuss') {
       const p = E.fig, w = E.yaw, y = H(p.x, p.z), n = E.nick; let d = z.sicht === 3 ? 0 : 3.5 * Math.cos(n * 0.7); while (d > 0.8 && Einsatz.innen(p.x - Math.cos(w) * d - Math.sin(w) * 0.55, p.z - Math.sin(w) * d + Math.cos(w) * 0.55)) d -= 0.2; if (z.sicht === 3) { kPos.set(p.x + Math.cos(w) * 0.22, y + 1.66, p.z + Math.sin(w) * 0.22); kZiel.set(p.x + Math.cos(w) * 9, y + 1.66 - Math.sin(n - 0.1) * 9, p.z + Math.sin(w) * 9); p.M.g.visible = false; fov = 66; }
       else { p.M.g.visible = true; const sb = E.spritzt ? 0.95 : 0.55, eng = Math.max(0, 2.2 - d), x = p.x - Math.cos(w) * d - Math.sin(w) * sb, zz = p.z - Math.sin(w) * d + Math.cos(w) * sb; kPos.set(x, Math.max(y + 1.55 + eng * 0.75 + Math.sin(n) * 2.8, H(x, zz) + 0.35), zz); kZiel.set(p.x + Math.cos(w) * 5, y + 1.35 - Math.sin(n) * 2.6, p.z + Math.sin(w) * 5); fov = 58; } weich = 16; eWinkel = w; kameraWinkel = w;
+      if (E.pflegeBlick > 0 && E.patient && z.sicht !== 3) {              // beim Behandeln von der Seite, damit man Helfer und Fahrer sieht
+        const a = E.patient, dx = a.x - p.x, dz = a.z - p.z, l = Math.hypot(dx, dz) || 1, mx = (a.x + p.x) / 2, mz = (a.z + p.z) / 2; let best = -1e9, X = 0, Z = 0; for (const s of [1, -1]) for (const v of [0, -0.6]) { const x = mx + (-dz * s + dx * v) / l * 2.5, zz = mz + (dx * s + dz * v) / l * 2.5; let g = v; for (const f of feld) if (!f.raus) g -= Math.max(0, 3.6 - Math.hypot(f.c.x - x, f.c.z - zz)) * 2; if (Einsatz.innen(x, zz)) g -= 20; if (g > best) { best = g; X = x; Z = zz; } }
+        kPos.set(X, H(X, Z) + 1.5, Z); kZiel.set(mx, y + 0.85, mz); fov = 52; weich = 5; }
     } else {
       const F = E.F, I = F.m.info, g = F.m.g.position; if (E.arm && F.kran) { const [hx, hy, hz] = Einsatz.hakenOrt(F), a = F.kran.a, w = F.th + a * 0.35 + (a > 0 ? -1.1 : 1.1) + Math.PI, bx = F.x + (hx - F.x) * 0.6, bz = F.z + (hz - F.z) * 0.6; eWinkel = eWinkel == null ? w : eWinkel + Strecke.winkel(w - eWinkel) * (1 - Math.exp(-dt * 1.5)); kPos.set(bx + Math.cos(eWinkel) * 9.5, g.y + 5.6, bz + Math.sin(eWinkel) * 9.5); kZiel.set(bx, g.y + 1.6, bz); fov = 60; weich = 4; }
       else if (E.arm && F.werfer) { const W = F.werfer, w = F.th + W.a + W.ka * 0.7, x = F.x - Math.cos(w) * 9 - Math.sin(w) * 5.2, zz = F.z - Math.sin(w) * 9 + Math.cos(w) * 5.2; kPos.set(x, g.y + 6.4, zz); kZiel.set(F.x + Math.cos(w) * 16, g.y + 2.2, F.z + Math.sin(w) * 16); eWinkel = w; weich = 5; fov = 60; }
