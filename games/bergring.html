@@ -1275,7 +1275,7 @@ const Stadt = (() => {
       if (blockiert(E)) continue;
       let f = 0; E.forEach((a, i) => { const b = E[(i + 1) % E.length]; f += a[0] * b[1] - b[0] * a[1]; }); if (f < 0) { E.reverse(); f = -f; } f /= 2;
       const h = H[0], turm = h > 48 && zufall() < 0.75, F = (turm ? glasf : putz)[(zufall() * (turm ? glasf : putz).length) | 0], art = { f: F, seed: zufall(), turm };
-      if (Staedte.code === 'newyork' && h > 90 && f > 900) { haus(E, 0, h * 0.3, art, h * 0.3); haus(kleiner(E, 0.78), h * 0.3, h * 0.72, art, h * 0.72); haus(kleiner(E, 0.56), h * 0.72, h, art, h); }
+      if (Staedte.code === 'newyork' && h > 90 && f > 900) { haus(E, 0, h * 0.3, art, h * 0.3); haus(kleiner(E, 0.78), h * 0.3, h * 0.72, art, h * 0.72); haus(kleiner(E, 0.56), h * 0.72, h, art, h); if (!turm) for (const [q, y] of [[1, h * 0.3], [0.78, h * 0.72], [0.56, h]]) dach(kleiner(E, q), y, F, art.seed); zahl++; continue; }
       else haus(E, 0, h, art, h);
       if (!turm) dach(E, h, F, art.seed);
       zahl++;
@@ -3710,7 +3710,7 @@ const Strassenrand = (() => {
     const autos = [], lampen = [];
     for (const v of [-1, 1]) {
       for (let s = 12; s < L; s += 34) { const r = rel(s); if (r > -395 && r < 300 && v > 0) continue; const [x, z, th] = ort(s, v * (WAND + 0.95)); if (!postenNah(s) && abstand(x, z) > WAND + 0.3) lampen.push([x, hoehe(x, z) - 0.05, z, th + (v > 0 ? 0 : Math.PI)]); }
-      for (let s = 0; s < L; s += 48) { const r = rel(s); if (r > -400 && r < 300) continue; const w = zufall(); if (w < 0.55) { for (let a = 0; a < 44; a += 5.6) { const p = s + a, [x, z, th] = ort(p, v * (WAND + 2.35)); if (zufall() < 0.8 && !postenNah(p) && abstand(x, z) > WAND + 1.4) autos.push([x, hoehe(x, z) - 0.04, z, th + (zufall() < 0.5 ? Math.PI : 0) + (zufall() - 0.5) * 0.05, ['#d9dcdd', '#1a1c1f', '#8b9095', '#2b3a52', '#6d1518', '#c9ccce', '#3d4247', '#e9e9e6', '#23402f', '#a58d66'][(zufall() * 10) | 0]]); } } else if (w < 0.86) { const m = s + 22; if (!postenNah(m) && !postenNah(m + 9) && !postenNah(m - 9)) gruppe(m, v, 26 + (zufall() * 22 | 0), 24, 0.75, 1.9); } }
+      for (let s = 0; s < L; s += 48) { const r = rel(s); if (r > -400 && r < 300) continue; const w = zufall(); if (w < 0.3) { for (let a = 0; a < 44; a += 5.6) { const p = s + a, [x, z, th] = ort(p, v * (WAND + 2.35)); if (zufall() < 0.8 && !postenNah(p) && abstand(x, z) > WAND + 1.4) autos.push([x, hoehe(x, z) - 0.04, z, th + (zufall() < 0.5 ? Math.PI : 0) + (zufall() - 0.5) * 0.05, ['#d9dcdd', '#1a1c1f', '#8b9095', '#2b3a52', '#6d1518', '#c9ccce', '#3d4247', '#e9e9e6', '#23402f', '#a58d66'][(zufall() * 10) | 0]]); } } else if (w < 0.96) for (const m of [s + 12, s + 34]) { const q = ort(m, v * (WAND + 2)); if (!postenNah(m) && !postenNah(m + 9) && !postenNah(m - 9) && abstand(q[0], q[1]) > WAND + 1) gruppe(m, v, 34 + (zufall() * 26 | 0), 21, 0.75, 3.1); } }
     }
     // Laterne mit zwei Armen, Kompaktwagen aus Seitenansicht mit runden Kanten
     const B = Flotte.bau(); const lm = Auto.std('#1d2224', 0.5, 0.5), lg = V([new THREE.CylinderGeometry(0.05, 0.085, 7.6, 10).translate(0, 3.8, 0), new THREE.CylinderGeometry(0.13, 0.17, 0.9, 10).translate(0, 0.45, 0), new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new THREE.Vector3(0, 7.4, 0), new THREE.Vector3(0, 8.4, -0.2), new THREE.Vector3(0, 8.35, -1.7)), 8, 0.035, 6), new THREE.BoxGeometry(0.26, 0.1, 0.62).translate(0, 8.33, -1.95)]), lk = new THREE.BoxGeometry(0.2, 0.02, 0.5).translate(0, 8.27, -1.95), licht = new THREE.MeshBasicMaterial({ color: '#e9e4d2' });
