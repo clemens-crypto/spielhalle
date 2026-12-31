@@ -90,6 +90,7 @@ dl div{display:flex;gap:7px}dt{font-weight:700}dd{margin:0}
 #ampel i{width:44px;height:44px;border-radius:50%;background:#2b2f34}#ampel .an{background:#ff1d12;box-shadow:0 0 26px #ff1d12}
 #halt{position:fixed;left:16px;bottom:16px;display:grid;grid-template-columns:auto auto;gap:8px}#halt button{padding:8px 14px}#halt button:disabled{opacity:.45;cursor:default}
 .schirm{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;background:#0b1020c4;padding:16px;text-align:center}
+#rad{z-index:9;background:#0b1020f2}#radSchritt{font-size:28px;font-weight:700;color:var(--gelb);max-width:640px}#radAnzeige{display:grid;grid-template-columns:auto 300px;gap:8px 14px;align-items:center;text-align:left}#radAnzeige span{position:relative;height:14px;border-radius:7px;background:#39425c;overflow:hidden}#radAnzeige i{position:absolute;inset:0 auto 0 0;width:0;background:#35d267}#radAnzeige #radLenk{width:3%;background:var(--gelb)}#radAnzeige #radBremse{background:#ff3b30}#radOpt{display:grid;gap:10px;text-align:left;font-size:18px}#radOpt[hidden]{display:none}#radOpt label{display:flex;gap:10px;align-items:center}#radOpt input[type=range]{width:170px}
 .schirm h2{font-size:48px}.schirm p{margin:0}.schirm button{width:260px}.haupt{background:var(--rot);color:#fff}
 #lobby{background:var(--blau);overflow-y:auto}#lobby p{max-width:46ch}#lobby label{display:flex;gap:10px;align-items:center;font-weight:700}
 #lobby input{font:inherit;min-height:44px;width:180px;padding:8px 12px;border:0;background:#fff;color:var(--tinte)}#lobby button:disabled{opacity:.45;cursor:default}
@@ -136,6 +137,7 @@ dl div{display:flex;gap:7px}dt{font-weight:700}dd{margin:0}
     <fieldset id="stufen" aria-label="Stärke der Gegner"><label><input type="radio" name="stufe" value="leicht"><span>Leicht</span></label><label><input type="radio" name="stufe" value="mittel" checked><span>Mittel</span></label><label><input type="radio" name="stufe" value="schwer"><span>Schwer</span></label></fieldset>
   </div>
   <button id="start">Rennen starten</button>
+  <button id="radKnopf">Lenkrad einrichten</button>
   <div id="fahrt"><fieldset aria-label="Fahrmodus"><label><input type="radio" name="fahrt" value="echt"><span>Realistisch</span></label><label><input type="radio" name="fahrt" value="locker"><span>Locker</span></label></fieldset>
     <label class="crash"><b>Crash-Stärke</b><input type="range" min="0" max="150" step="5"><output></output></label></div>
   <dl>
@@ -199,7 +201,14 @@ dl div{display:flex;gap:7px}dt{font-weight:700}dd{margin:0}
   <fieldset id="wetter2" class="wetter"><legend>Wetter</legend></fieldset>
   <label class="crash"><b>Crash-Stärke</b><input type="range" min="0" max="150" step="5"><output></output></label>
   <p>Reifen wechselst du in der Boxengasse.</p>
-  <button id="weiter" class="haupt">Weiterfahren</button><button id="neu">Neustart</button><button id="menue">Zum Startbild</button>
+  <button id="weiter" class="haupt">Weiterfahren</button><button id="radKnopf2">Lenkrad</button><button id="neu">Neustart</button><button id="menue">Zum Startbild</button>
+</section>
+<section id="rad" class="schirm" role="dialog" aria-label="Lenkrad einrichten" hidden>
+  <h2>Lenkrad</h2><p id="radText" role="status"></p><p id="radSchritt" hidden></p>
+  <div id="radAnzeige"><b>Lenkung</b><span><i id="radLenk"></i></span><b>Gas</b><span><i id="radGas"></i></span><b>Bremse</b><span><i id="radBremse"></i></span></div>
+  <div id="radOpt"><label>Voller Einschlag bei <input id="radWeg" type="range" min="90" max="450" step="10"><output id="radWegT"></output></label><label><input id="radHand" type="checkbox"> Selbst schalten (Schaltwippen, auf der Tastatur Bild auf und Bild ab)</label>
+    <label>Kraftrückmeldung <input id="radKraft" type="range" min="0" max="100" step="5"><output id="radKraftT"></output></label><label><input id="radUm" type="checkbox"> Kraft umdrehen, falls das Lenkrad von der Mitte wegzieht</label></div>
+  <button id="radLern" class="haupt">Lenkrad einrichten</button><button id="radSkip" hidden>Überspringen</button><button id="radHid">Kraftrückmeldung verbinden (Versuch)</button><button id="radZu">Schließen</button>
 </section>
 <section id="ende" class="schirm" hidden>
   <h2 id="endeTitel"></h2><p id="endeText"></p><ol id="endeListe"></ol>
@@ -443,7 +452,7 @@ const Physik = (() => {
 
     // Lenkung: spricht schnell an, der Einschlag passt sich dem Tempo an
     const lenkWunsch = D.total ? 0 : e.lenk;
-    const rate = Math.abs(lenkWunsch) > Math.abs(c.lenk) && lenkWunsch * c.lenk >= 0 ? 6.5 : 11;
+    const rate = Math.abs(lenkWunsch) > Math.abs(c.lenk) && lenkWunsch * c.lenk >= 0 ? (e.rad ? 26 : 6.5) : e.rad ? 26 : 11;
     c.lenk += klemme(lenkWunsch - c.lenk, -rate * dt, rate * dt);
     c.delta = c.lenk * maxLenk(tempo) + D.verzug;
     const beta = c.vx > 5 ? Math.atan2(c.vy, c.vx) : 0;
@@ -458,7 +467,11 @@ const Physik = (() => {
 
     // Motor und 8-Gang-Automatik
     const nZu = g => Math.abs(c.vx) / A.gangTempo[g - 1] * 12000;
+    const kratzt = nZu(c.gang) > 12150;
     if (c.schalt > 0) c.schalt -= dt;
+    else if (e.handschaltung) {                              // selbst schalten: Runterschalten nur, wenn der Motor nicht ueberdreht
+      const g = c.gang + (c.wunschGang ?? 0); if (c.wunschGang && g >= 1 && g <= 8 && nZu(g) < 12700) { c.schalt = c.wunschGang > 0 ? 0.05 : 0.06; c.gang = g; } c.wunschGang = 0;
+    }
     else if (c.gang < 8 && nZu(c.gang) > 11750) { c.gang++; c.schalt = 0.05; }
     else if (c.gang > 1 && nZu(c.gang - 1) < 10300) { c.gang--; c.schalt = 0.04; }
     const nSoll = D.total ? 0 : Math.max(nZu(c.gang), 4000 + 5500 * (c.vx < 15 ? gas : 0) + 2200 * c.durch);
@@ -467,7 +480,7 @@ const Physik = (() => {
     let antrieb = 0;
     if (c.rueckwaerts) antrieb = c.vx > -9 ? -5000 * bremse : 0;
     else if (c.schalt <= 0) {
-      antrieb = gas * A.leistung * klemme(c.drehzahl / 10500, 0.5, 1) * (0.55 + 0.45 * D.struktur) / Math.max(c.vx, 14);
+      antrieb = gas * A.leistung * klemme(c.drehzahl / 10500, 0.5, 1) * (0.55 + 0.45 * D.struktur) / Math.max(c.vx, 14) * (e.handschaltung ? (kratzt ? 0 : klemme(c.drehzahl / 9000, 0.25, 1)) : 1);
       if (gas < 0.05 && c.vx > 3) antrieb -= 1500;
     }
     antrieb *= [0.25, 0.6, 1][hintenHeil];
@@ -3774,6 +3787,113 @@ const Ton = (() => {
 </script>
 <script>
 // Spiel: Eingabe, Rennablauf, Zeitmessung, Kamera, Ton und Anzeige.
+// Lenkraeder (Logitech und andere) ueber die Gamepad-Schnittstelle des Browsers: Lenkung, Pedale, Schaltwippen und Knoepfe.
+// Jeder Browser meldet die Achsen anders, darum lernt das Spiel die Belegung in einem kurzen Einrichten-Dialog und merkt sie sich.
+// Dazu als Versuch: Kraftrueckmeldung fuer aeltere Logitech-Raeder (G25, G27, G29, Driving Force) ueber WebHID.
+const Lenkrad = (() => {
+  const { klemme } = Strecke, SCHRITTE = [
+    ['lenk', 'Dreh das Lenkrad ganz nach links', 'achse'], ['gas', 'Tritt das Gaspedal ganz durch und lass es wieder los', 'pedal'], ['bremse', 'Tritt die Bremse ganz durch und lass sie wieder los', 'pedal'],
+    ['hoch', 'Rechte Schaltwippe drücken (hochschalten)', 'knopf', 'PageUp'], ['runter', 'Linke Schaltwippe drücken (runterschalten)', 'knopf', 'PageDown'],
+    ['hupe', 'Knopf für die Hupe', 'knopf', 'KeyH', 'h'], ['licht', 'Knopf für das Licht', 'knopf', 'KeyL', 'l'], ['blinkL', 'Knopf für den Blinker links', 'knopf', 'Comma', ','], ['blinkR', 'Knopf für den Blinker rechts', 'knopf', 'Period', '.'],
+    ['kamera', 'Knopf für die Kamera', 'knopf', 'KeyC', 'c'], ['hinten', 'Knopf für den Blick zurück', 'knopf', 'KeyB', 'b'], ['raus', 'Knopf zum Aussteigen', 'knopf', 'KeyE', 'e'], ['pause', 'Knopf für die Pause', 'knopf', 'KeyP', 'p'],
+  ];
+  const LOGI = /logitech|046d|driving force|g2[579]\b|g29|g920|g923|wheel|lenkrad/i;
+  let alles = { weg: 180, hand: false, kraft: 0, um: false, raeder: {} }; try { const g = JSON.parse(localStorage.getItem('bergring-lenkrad')); if (g && typeof g === 'object') alles = { ...alles, ...g, raeder: g.raeder ?? {} }; } catch { /* Standard */ }
+  const merke = () => { try { localStorage.setItem('bergring-lenkrad', JSON.stringify(alles)); } catch { /* ohne Speicher weiter */ } };
+  const api = { stand: alles, da: null };
+  const liste = () => { try { return [...(navigator.getGamepads?.() ?? [])].filter(p => p && p.connected !== false && p.axes.length); } catch { return []; } };
+  // Uebliche Lage der Achsen, solange noch nichts eingerichtet ist: Lenkung 0, Gas 2, Bremse 5 (Ruhe = 1, gedrueckt = -1)
+  const ueblich = p => ({ lenk: { a: 0, links: -1 }, gas: { a: p.axes.length > 5 ? 2 : 1, von: 1, bis: -1 }, bremse: { a: p.axes.length > 5 ? 5 : 2, von: 1, bis: -1 }, hoch: { b: 4 }, runter: { b: 5 }, vermutet: true });
+  const belegung = p => alles.raeder[p.id] ?? (p.mapping !== 'standard' && (LOGI.test(p.id) || p.axes.length > 4) ? ueblich(p) : null);
+  const bewegt = new Map();                                   // eine Achse zaehlt erst, wenn sie sich einmal bewegt hat (vorher meldet der Browser 0)
+  const achse = (p, k, ruhe) => { const s = p.index + ':' + k, v = p.axes[k] ?? 0; if (v !== 0) bewegt.set(s, true); return bewegt.has(s) ? v : ruhe; };
+  const pedal = (p, m) => { if (!m) return 0; if (m.b != null) return p.buttons[m.b]?.value ?? 0; const t = klemme((achse(p, m.a, m.von) - m.von) / (m.bis - m.von), 0, 1); return t < 0.04 ? 0 : Math.min(1, (t - 0.04) / 0.92); };
+  const knopf = (p, m) => !!m && (m.b != null ? !!p.buttons[m.b]?.pressed : Math.abs((p.axes[m.a] ?? 9) - m.w) < 0.06);
+  // Traegt Lenkung und Pedale in die Eingabe e ein; true, wenn ein Lenkrad (oder ein eingerichtetes Geraet) dabei ist
+  api.lies = e => {
+    let ja = false;
+    for (const p of liste()) {
+      const B = belegung(p); if (!B) continue; ja = true; const x = achse(p, B.lenk.a, 0) * -Math.sign(B.lenk.links || -1) * 450 / alles.weg, w = klemme(x, -1, 1);
+      if (Math.abs(w) > 0.012) e.lenk = w; e.gas = Math.max(e.gas, pedal(p, B.gas)); e.bremse = Math.max(e.bremse, pedal(p, B.bremse)); e.rad = true;
+    }
+    if (alles.hand) e.handschaltung = true; return ja;
+  };
+  // Knoepfe wirken wie die passenden Tasten der Tastatur
+  const gedrueckt = new Set();
+  api.schritt = () => {
+    if (lernt) { lerne(); return; }
+    const ps = liste(); if (!ps.length && !gedrueckt.size) return;
+    for (const [name, , art, code, key] of SCHRITTE) {
+      if (art !== 'knopf') continue; const an = ps.some(p => { const B = belegung(p); return B && knopf(p, B[name]); }); if (an === gedrueckt.has(name)) continue;
+      an ? gedrueckt.add(name) : gedrueckt.delete(name); if (an && (name === 'hoch' || name === 'runter') && !alles.hand) { alles.hand = true; merke(); zeige(); api.melde?.('Handschaltung an (im Menü „Lenkrad“ umstellbar)'); }
+      dispatchEvent(new KeyboardEvent(an ? 'keydown' : 'keyup', { code, key: key ?? code, bubbles: true }));
+    }
+  };
+
+  // ---------- Einrichten ----------
+  const $ = id => document.getElementById(id); let lernt = null;
+  const schnapp = () => liste().map(p => ({ id: p.id, index: p.index, axes: [...p.axes], buttons: p.buttons.map(b => b.pressed) }));
+  function beginne() { lernt = { nr: 0, start: schnapp(), min: {}, max: {}, ruhe: {}, neu: null, id: null, warte: 0.3 }; zeige(); }
+  function weiter(wert) {
+    const S = SCHRITTE[lernt.nr]; if (wert) lernt.neu = { ...(lernt.neu ?? {}), [S[0]]: wert }; lernt.nr++; Object.assign(lernt, { start: null, min: {}, max: {}, ruhe: {} });
+    if (lernt.nr >= SCHRITTE.length) { if (lernt.id && lernt.neu?.lenk) { alles.raeder[lernt.id] = lernt.neu; if (lernt.neu.hoch) alles.hand = true; merke(); } lernt = null; } zeige();
+  }
+  function lerne() {
+    const ps = schnapp(); if (!ps.length) { zeige(); return; } if (!lernt.start) { if (!ps.some(p => p.buttons.some(Boolean))) lernt.start = ps; return; }
+    const [name, , art] = SCHRITTE[lernt.nr];
+    for (const p of ps) {
+      const s = lernt.start.find(q => q.index === p.index); if (!s || (lernt.id && p.id !== lernt.id)) continue;
+      if (art === 'knopf') { const b = p.buttons.findIndex((v, i) => v && !s.buttons[i]); if (b >= 0) return weiter({ b }); const h = p.axes.findIndex((v, i) => i >= 6 && Math.abs(v - s.axes[i]) > 0.2 && Math.abs(v) <= 1.01); if (h >= 0 && ![lernt.neu?.lenk?.a, lernt.neu?.gas?.a, lernt.neu?.bremse?.a].includes(h)) return weiter({ a: h, w: Math.round(p.axes[h] * 1000) / 1000 }); continue; }
+      for (let i = 0; i < p.axes.length; i++) {
+        const k = p.index + ':' + i, v = p.axes[i]; if (v === s.axes[i] && lernt.min[k] == null) continue; lernt.ruhe[k] ??= s.axes[i] !== 0 ? s.axes[i] : v; lernt.min[k] = Math.min(lernt.min[k] ?? v, v); lernt.max[k] = Math.max(lernt.max[k] ?? v, v);
+        if (art === 'achse') { if (Math.abs(v - s.axes[i]) > 0.35) { lernt.id = p.id; return weiter({ a: i, links: Math.sign(v - s.axes[i]) }); } }
+        else if (i !== lernt.neu?.lenk?.a) {
+          const r = lernt.ruhe[k], hub = Math.max(lernt.max[k] - r, r - lernt.min[k]); if (hub > 0.5 && Math.abs(v - r) < hub * 0.12) { const bis = lernt.max[k] - r > r - lernt.min[k] ? lernt.max[k] : lernt.min[k]; if (name === 'bremse' && lernt.neu?.gas?.a === i && Math.sign(bis - r) === Math.sign(lernt.neu.gas.bis - lernt.neu.gas.von)) continue; return weiter({ a: i, von: r, bis }); }
+        }
+      }
+      if (art === 'pedal') { const b = p.buttons.findIndex((v, i) => v && !s.buttons[i]); if (b >= 0 && navigator.getGamepads()[p.index]?.buttons[b].value > 0.9) return weiter({ b }); }
+    }
+  }
+  function zeige() {
+    if (!$('rad') || $('rad').hidden) return; const ps = liste(), p = ps.find(q => belegung(q)) ?? ps[0], S = lernt && SCHRITTE[lernt.nr];
+    $('radText').textContent = lernt ? `Schritt ${lernt.nr + 1} von ${SCHRITTE.length}` : p ? `Erkannt: ${p.id.replace(/\s*\(.*$/, '')}. ${alles.raeder[p.id] ? 'Eingerichtet, du kannst losfahren.' : 'Bitte einmal einrichten, damit Lenkung und Pedale sicher stimmen.'}` : 'Kein Lenkrad erkannt. Steck es an und drück einen Knopf am Lenkrad.';
+    $('radSchritt').textContent = S ? S[1] : ''; $('radSchritt').hidden = $('radSkip').hidden = !lernt; $('radLern').textContent = lernt ? 'Abbrechen' : 'Lenkrad einrichten'; $('radLern').disabled = !p; $('radSkip').disabled = !!S && S[2] !== 'knopf';
+    $('radOpt').hidden = !!lernt; $('radWeg').value = alles.weg; $('radWegT').textContent = alles.weg + '°'; $('radKraft').value = alles.kraft; $('radKraftT').textContent = alles.kraft ? alles.kraft + ' %' : 'aus'; $('radHand').checked = alles.hand; $('radUm').checked = alles.um; $('radHid').hidden = !navigator.hid; $('radHid').textContent = hid ? 'Kraftrückmeldung verbunden' : 'Kraftrückmeldung verbinden (Versuch)';
+  }
+  let probe = 0;
+  function balken() { if (!$('rad') || $('rad').hidden) return; if (++probe % 20 === 0) zeige(); const e = { lenk: 0, gas: 0, bremse: 0 }; api.lies(e); $('radLenk').style.left = 50 + e.lenk * 47 + '%'; $('radGas').style.width = e.gas * 100 + '%'; $('radBremse').style.width = e.bremse * 100 + '%'; }
+  api.oeffne = () => { $('rad').hidden = false; zeige(); }; api.offen = () => !!$('rad') && !$('rad').hidden;
+  api.bereite = melde => {
+    api.melde = melde;
+    $('radZu').onclick = () => { lernt = null; $('rad').hidden = true; }; $('radLern').onclick = () => { if (lernt) { lernt = null; zeige(); } else beginne(); }; $('radSkip').onclick = () => weiter(null);
+    $('radWeg').oninput = e => { alles.weg = +e.target.value; merke(); zeige(); }; $('radKraft').oninput = e => { alles.kraft = +e.target.value; merke(); zeige(); }; $('radHand').onchange = e => { alles.hand = e.target.checked; merke(); }; $('radUm').onchange = e => { alles.um = e.target.checked; merke(); }; $('radHid').onclick = verbinde;
+    addEventListener('gamepadconnected', e => { const p = e.gamepad; if (p.mapping !== 'standard' || LOGI.test(p.id)) melde(alles.raeder[p.id] ? 'Lenkrad verbunden' : 'Lenkrad erkannt: im Startbild oder in der Pause auf „Lenkrad“ einrichten', 4); zeige(); }); addEventListener('gamepaddisconnected', zeige);
+    addEventListener('pagehide', () => sende([0x13, 0, 0, 0, 0, 0, 0]));
+    setInterval(() => { if (api.offen()) { if (lernt) lerne(); balken(); } }, 40);
+    navigator.hid?.getDevices?.().then(l => { const d = l.find(q => KRAFT.includes(q.productId)); if (d && alles.kraft) oeffneHid(d); }).catch(() => {});
+  };
+
+  // ---------- Kraftrueckmeldung (klassisches Logitech-Protokoll, 7 Byte je Befehl) ----------
+  const KRAFT = [0xc24f, 0xc29b, 0xc299, 0xc29a, 0xc298, 0xc294]; let hid = null, letzte = 0, stufe = -1, led = -1, frei = true;
+  const sende = b => { if (!hid || !frei) return; frei = false; hid.sendReport(0, new Uint8Array(b)).then(() => { frei = true; }, () => { frei = true; hid = null; zeige(); }); };
+  async function oeffneHid(d) { try { if (!d.opened) await d.open(); hid = d; frei = true; await d.sendReport(0, new Uint8Array([0xf8, 0x81, 0x84, 0x03, 0, 0, 0])); await d.sendReport(0, new Uint8Array([0xf5, 0, 0, 0, 0, 0, 0])); if (!alles.kraft) { alles.kraft = 40; merke(); } } catch { hid = null; api.melde?.('Das Lenkrad lässt sich für die Kraftrückmeldung nicht öffnen', 3); } zeige(); }
+  async function verbinde() { try { const l = await navigator.hid.requestDevice({ filters: KRAFT.map(productId => ({ vendorId: 0x046d, productId })) }); if (l[0]) await oeffneHid(l[0]); else api.melde?.('Kein passendes Logitech-Lenkrad gewählt', 3); } catch { api.melde?.('Dieser Browser erlaubt die Kraftrückmeldung hier nicht', 3); } }
+  // c = Auto, faehrt = gerade am Steuer. Rueckstellkraft waechst mit Tempo und Querkraft, Randsteine und Kies ruetteln, Aufprall schlaegt durch
+  api.kraft = (c, faehrt, dt, stoss = 0) => {
+    if (!hid) return; letzte += dt; if (letzte < 0.016) return; letzte = 0;
+    const v = Math.abs(c.vx), t = performance.now() / 1000; let k = 0;
+    if (faehrt && alles.kraft) {
+      k = -c.lenk * (0.12 + Math.min(1, v / 55) * 0.55) - klemme(c.ay / 45, -0.35, 0.35) * Math.min(1, v / 20); if (Math.abs(c.vy) > 3) k *= 0.55;                // rutscht das Auto, wird das Lenkrad leicht
+      if (c.untergrund === 'kerb') k += Math.sin(t * 95) * 0.28 * Math.min(1, v / 20); else if (c.untergrund === 'gras') k += (Math.random() - 0.5) * 0.4 * Math.min(1, v / 15); if (c.block > 0.5) k += Math.sin(t * 60) * 0.12;
+      k += klemme(stoss, -1, 1) * 0.8; k = klemme(k, -1, 1) * alles.kraft / 100 * (alles.um ? -1 : 1);
+    }
+    const s = Math.round(klemme(128 + k * 110, 18, 238)); if (Math.abs(s - stufe) >= 2 && frei) { stufe = s; sende(k === 0 ? [0x13, 0, 0, 0, 0, 0, 0] : [0x11, 0x08, s, 0x80, 0, 0, 0]); return; }
+    const l = faehrt ? [0, 1, 3, 7, 15, 31][klemme(Math.floor((c.drehzahl - 7000) / 850), 0, 5)] : 0; if (l !== led && frei) { led = l; sende([0xf8, 0x12, l, 0, 0, 0, 0]); }
+  };
+  return api;
+})();
+</script>
+<script>
 const Spiel = (() => {
   const $ = id => document.getElementById(id);
   const { P, L, DS, klemme, rel, BOX } = Strecke;
@@ -3861,10 +3981,11 @@ const Spiel = (() => {
     };
     let pads = []; try { pads = navigator.getGamepads?.() ?? []; } catch { /* im Rahmen evtl. gesperrt */ }
     for (const p of pads) {
-      if (!p || p.mapping !== 'standard') continue;
+      if (!p || p.mapping !== 'standard' || Lenkrad.stand.raeder[p.id]) continue;
       const x = p.axes[0]; if (Math.abs(x) > 0.08) e.lenk = Math.sign(x) * ((Math.abs(x) - 0.08) / 0.92) ** 1.4;
       e.gas = Math.max(e.gas, p.buttons[7].value); e.bremse = Math.max(e.bremse, p.buttons[6].value); e.hand = e.hand || p.buttons[0].pressed;
     }
+    Lenkrad.lies(e); const gw = (tasten.delete('PageUp') ? 1 : 0) - (tasten.delete('PageDown') ? 1 : 0); if (gw && !z.pause) ich.c.wunschGang = gw;
     return e;
   }
 
@@ -3927,7 +4048,7 @@ const Spiel = (() => {
     f.c = Object.assign(Physik.neu(alt.s, 0), { schaden: alt.schaden, schutz: 2 }); f.weg += rel(f.c.s - alt.s); f.spur = null; kameraWinkel = f.c.th;
   }
   function zeige() {
-    document.body.dataset.modus = z.modus; document.body.dataset.art = z.art;
+    $('radKnopf').onclick = $('radKnopf2').onclick = () => Lenkrad.oeffne(); document.body.dataset.modus = z.modus; document.body.dataset.art = z.art;
     $('titel').hidden = z.modus !== 'titel'; $('pause').hidden = z.modus !== 'pause' && !z.menue; $('pauseTitel').textContent = netz ? 'Menü, das Rennen läuft weiter' : 'Pause'; $('neu').hidden = $('wetter2').hidden = !!netz; $('nochmal').textContent = netz ? 'Zurück in die Lobby' : 'Neues Rennen'; $('ende').hidden = !z.ende || !z.gezeigt;
     $('beste').textContent = text(z.art === 'zeit' ? z.bestrunde?.zeit : ich.beste); $('beste2').textContent = text(z.bestrunde?.zeit);
     $('medaille').textContent = z.bestrunde ? medaille(z.bestrunde.zeit) : ''; $('letzte').textContent = text(z.letzte);
@@ -4023,6 +4144,7 @@ const Spiel = (() => {
     const c = f.c, a = f.a, co = Math.cos(c.th), si = Math.sin(c.th), wx = co * c.vx - si * c.vy, wz = si * c.vx + co * c.vy, y = Strecke.hoehe(c.x, c.z), nah = Math.hypot(c.x - kamera.position.x, c.z - kamera.position.z) < 260;
     let staerkste = 0;
     for (const e of c.ereignisse) {
+      if (f === ich && e.v > 1) z.stoss = (Math.random() < 0.5 ? -1 : 1) * Math.min(1, e.v / 14);
       if (e.typ === 'kontakt') { staerkste = Math.max(staerkste, e.v); if (nah && (e.v > 1.5 || Math.random() < 0.25)) Effekte.funken(e.x, y + 0.25, e.z, wx, wz, Math.min(26, 2 + e.v * 2 | 0)); }
       if (e.typ === 'teil') { if (e.teil.startsWith('rad')) a.raeder[+e.teil[3]].halter.visible = false; else a[e.teil].visible = false; Effekte.abgerissen(a, c, e.teil, e.v); if (f.spieler && !c.schaden.total && z.modus === 'rennen') melde({ front: 'Frontflügel ab – ab in die Box!', heck: 'Heckflügel ab – ab in die Box!' }[e.teil] ?? 'Rad verloren – schlepp dich in die Box!', 3); }
       if (e.typ === 'delle') Auto.delle(a, e.vorn, e.rechts, e.v);
@@ -4207,7 +4329,7 @@ const Spiel = (() => {
   // ---------- Hauptschleife ----------
   let breite = 0, hoehe = 0, vorherZeit = null, schaerfe = Math.min(devicePixelRatio, 1.25), mittel = 1 / 60, geprueft = 0;
   function schleife(jetzt) {
-    requestAnimationFrame(schleife);
+    requestAnimationFrame(schleife); if (!Lenkrad.offen()) Lenkrad.schritt();
     const dt = Math.min(0.1, vorherZeit == null ? 0 : (jetzt - vorherZeit) / 1000); vorherZeit = jetzt;
     if (dt > 0 && dt < 0.1) mittel += (dt - mittel) * 0.03;     // Ruckelt es laenger, sinkt die Aufloesung schrittweise
     if (jetzt - geprueft > 1500) { geprueft = jetzt; if (mittel > 0.0195 && schaerfe > 0.7) { schaerfe = Math.max(0.7, schaerfe * 0.86); breite = 0; } }
@@ -4221,6 +4343,7 @@ const Spiel = (() => {
       if (netz) netzSchritt(dt);
       rest += dt; while (rest >= TAKT) { takt(TAKT); rest -= TAKT; }
       for (const f of feld) if (!f.raus) { ereignisse(f, dt); brand(f, dt); Auto.stelle(f.a, f.c, dt, !!f.schlepp || f.hoch > 0.02); if (f.schlepp) Einsatz.richteAuto(f); else if (f.hoch > 0) f.a.g.position.y += f.hoch; Signale.schritt(f, uhr); if (Wetter.w().nass < 0.5 && !Wetter.w().schnee) Welt.spuren(f); }
+      Lenkrad.kraft(ich.c, z.modus === 'rennen' && Einsatz.ich.art === 'auto' && imFeld(), dt, z.stoss); z.stoss = (z.stoss ?? 0) * Math.exp(-dt * 12);
       Box.schritt(feld, dt, uhr); maus.links = maus.druck && maus.fest; Einsatz.ich.mausAktiv = maus.fest; Einsatz.setzeEingabe(Einsatz.ich.art === 'auto' ? LEER : eingabe(), t => tasten.has(t) || !!finger[t], maus); Einsatz.schritt(z.modus === 'rennen' || z.modus === 'titel' ? dt : 0, uhr, kamera.position); maus.x = maus.y = maus.rad = 0; if (z.art === 'rettung') rettungsLage(dt); Effekte.schritt(dt); zeigeGeist(); stelleKamera(dt, uhr); Wetter.schritt(dt, kamera, ton.donner); Effekte.bildhoehe(hoehe * schaerfe / (2 * Math.tan(kamera.fov * Math.PI / 360)));
     }
     klang(dt); anzeige(dt); bild.render(Welt.szene, kamera);
@@ -4368,7 +4491,7 @@ for (const [typ, id] of [['sc', 'rufSc'], ['lkw', 'rufLkw'], ['feuer', 'rufFeuer
   const stamm = STAMM.some(q => q.team.code === nation);
   if (!stamm) Nationen.bereit.then(() => { if (z.modus === 'titel' && ich.team.code === 'AUT') waehleNation(nation); });      // braucht erst die Flaggenschrift
   if (stamm) waehleNation(nation); else { const merk = nation; waehleNation('AUT'); try { localStorage.setItem('bergring-nation', merk); } catch { /* egal */ } }
-  requestAnimationFrame(schleife); $('laden').hidden = true; Einsatz.bereite();
+  requestAnimationFrame(schleife); $('laden').hidden = true; Einsatz.bereite(); Lenkrad.bereite(melde);
   { let b = null; try { b = localStorage.getItem('bergring-beitritt'); localStorage.removeItem('bergring-beitritt'); } catch { /* nichts gemerkt */ } if (b && Code.strecke(b) === Staedte.code) { document.querySelector('[name=art][value=freunde]').checked = true; $('start').textContent = 'Zur Lobby'; zurLobby().then(() => mitCode(b)); } }
   // "fahrer" kann fuer Tests gesetzt werden, z. B. Spiel.fahrer = Gegner.denke
   return { z, alle, ich, start, titel, takt, male, bild, kamera, rangliste, feld: () => feld, fahrer: null };
