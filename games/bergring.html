@@ -929,14 +929,10 @@ rohr(randKurve(40), 0.013, 120, true), wanne(), ...beide(v => kiste(0.3, 0.1, 0.
     const p = [[0.225, -h * 0.9], [0.24, -h], [R - 0.05, -h], [R - 0.012, -h * 0.86], [R, -h * 0.6], [R + 0.002, 0], [R, h * 0.6], [R - 0.012, h * 0.86], [R - 0.05, h], [0.24, h], [0.225, h * 0.9]];
     return new THREE.LatheGeometry(p.map(q => new THREE.Vector2(...q)), 28).rotateX(Math.PI / 2);
   };
-  // Felge: tiefes Bett mit Horn, sieben geschwungene Doppelspeichen je Seite, Bremsscheibe
+  // Felge: tiefes Bett mit Horn und Bremsscheibe; Speichen gibt es nicht, die Radkappe ist geschlossen
   const felge = b => {
     const h = b / 2, bett = [[0.222, -h * 0.97], [0.236, -h * 0.95], [0.232, -h * 0.86], [0.205, -h * 0.7], [0.196, 0], [0.205, h * 0.7], [0.232, h * 0.86], [0.236, h * 0.95], [0.222, h * 0.97]];
     const l = [new THREE.LatheGeometry(bett.map(q => new THREE.Vector2(...q)), 40).rotateX(Math.PI / 2), new THREE.CylinderGeometry(0.17, 0.17, b * 0.34, 28).rotateX(Math.PI / 2)];
-    for (const v of [-1, 1]) {
-      l.push(new THREE.CylinderGeometry(0.052, 0.07, 0.05, 20).rotateX(v * Math.PI / 2).translate(0, 0, v * h * 0.72));
-      for (let s = 0; s < 7; s++) for (const w of [-1, 1]) l.push(loft([[0.045, w * 0.012, 0.014, 0.02, v * h * 0.72, 3], [0.12, w * 0.018, 0.0095, 0.016, v * h * 0.76, 3], [0.18, w * 0.03, 0.009, 0.013, v * h * 0.82, 3], [0.222, w * 0.044, 0.013, 0.014, v * h * 0.86, 3]], 2, 8).rotateZ(s * Math.PI * 2 / 7));
-    }
     return vereine(l);
   };
   // Blank gedrehtes Horn und Zentralmutter
@@ -2191,6 +2187,20 @@ const Welt = (() => {
     F.an = Math.min(1, F.an + zu); const gr = (art ? 4 + 8 * F.an : 4.6 + 2.4 * F.an); if (Math.abs(gr - F.gr) > 0.15) { F.gr = gr; const p = F.m.geometry.attributes.position, nn = F.m.geometry.attributes.normal, co = Math.cos(F.dreh), si = Math.sin(F.dreh); for (let i = 0; i < 81; i++) { const a = (i % 9 / 8 - 0.5) * gr, b = ((i / 9 | 0) / 8 - 0.5) * gr, X = F.x + a * co - b * si, Z = F.z + a * si + b * co; p.setXYZ(i, X, hoehe(X, Z) + (art ? 0.058 : 0.052), Z); nn.setXYZ(i, 0, 1, 0); } p.needsUpdate = nn.needsUpdate = true; F.m.material.side = THREE.DoubleSide; }
   };
   api.fleckZeit = dt => { for (const F of flecken) { F.an = Math.max(0, F.an - dt * (F.art ? 0.006 : 0.0015)); F.m.visible = F.an > 0; F.m.material.opacity = F.art ? Math.min(0.62, F.an * 2.2) : Math.min(0.72, F.an * 1.1); } };
+
+  // Viele kleine feste Quader und Schilder mit gleichem Werkstoff zu wenigen Netzen je Streckenabschnitt zusammenfassen
+  api.buendle = () => {
+    szene.updateMatrixWorld(true); const topf = new Map();
+    szene.traverse(o => {
+      if (!o.isMesh || o.isInstancedMesh || !o.visible || o.children.length || Array.isArray(o.material) || !o.material.isMeshStandardMaterial || o.material.transparent || !/^(Box|Plane)Geometry$/.test(o.geometry.type) || !o.geometry.parameters || o.geometry.index.count > 36 || o.userData.fest === false) return;
+      for (let p = o; p; p = p.parent) if (!p.visible) return; const e = o.matrixWorld.elements, k = [o.material.uuid, o.castShadow, o.receiveShadow, o.renderOrder, Math.round(e[12] / 180), Math.round(e[14] / 180)].join(); topf.has(k) || topf.set(k, []); topf.get(k).push(o);
+    });
+    let weg = 0; for (const l of topf.values()) {
+      if (l.length < 4) continue; const P0 = [], N0 = [], U0 = []; for (const o of l) { const g = o.geometry.toNonIndexed().applyMatrix4(o.matrixWorld); P0.push(...g.attributes.position.array); N0.push(...g.attributes.normal.array); U0.push(...g.attributes.uv.array); o.parent.remove(o); weg++; }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P0, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N0, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U0, 2)); const m = new THREE.Mesh(g, l[0].material); m.castShadow = l[0].castShadow; m.receiveShadow = l[0].receiveShadow; m.renderOrder = l[0].renderOrder; szene.add(m);
+    }
+    return weg;
+  }; api.gebuendelt = api.buendle();
 
   return Object.assign(api, { W, SONNE, sonne, himmelU, randU, dunstU, neuerHimmel: () => himmelNeu(), szene, sonneAuf, baueHimmel, spuren });
 })();
