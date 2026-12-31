@@ -4798,6 +4798,41 @@ const Ton = (() => {
 })();
 </script>
 <script>
+// ---------- Nachbild ----------
+// Bildnachbearbeitung wie bei einer Fernsehkamera: helle Stellen ueberstrahlen weich, bei hohem Tempo verwischen die Bildraender,
+// die Ecken werden etwas dunkler. Laeuft nur auf Rechnern mit WebGL 2 und schaltet sich ab, wenn es ruckelt.
+const Nachbild = (() => {
+  let an = !matchMedia('(pointer: coarse)').matches, ziel = null, klein = [], B = 0, H = 0, tempo = 0, nass = 0;
+  const kam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), szene = new THREE.Scene(), blatt = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); blatt.frustumCulled = false; szene.add(blatt);
+  const V = 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', mat = (uniforms, f) => new THREE.ShaderMaterial({ uniforms, vertexShader: V, fragmentShader: f, depthTest: false, depthWrite: false, toneMapped: false });
+  const hell = mat({ t: { value: null }, d: { value: new THREE.Vector2() } }, `uniform sampler2D t;uniform vec2 d;varying vec2 u;void main(){vec3 s=vec3(0.);for(int i=0;i<4;i++){vec2 o=vec2(i<2?-1.:1.,(i==0||i==2)?-1.:1.);vec3 c=texture2D(t,u+o*d).rgb;c*=c;float l=max(c.r,max(c.g,c.b));s+=c*smoothstep(.70,1.,l);}gl_FragColor=vec4(s*.25,1.);}`);
+  const weich = mat({ t: { value: null }, d: { value: new THREE.Vector2() } }, `uniform sampler2D t;uniform vec2 d;varying vec2 u;void main(){vec3 s=texture2D(t,u).rgb*.227;s+=(texture2D(t,u+d*1.385).rgb+texture2D(t,u-d*1.385).rgb)*.316;s+=(texture2D(t,u+d*3.231).rgb+texture2D(t,u-d*3.231).rgb)*.0703;gl_FragColor=vec4(s,1.);}`);
+  const fertig = mat({ t: { value: null }, a: { value: null }, b: { value: null }, c: { value: null }, v: { value: 0 }, seite: { value: 1.7 }, nass: { value: 0 }, uhr: { value: 0 }, wind: { value: 0 } }, `uniform sampler2D t,a,b,c;uniform float v,seite,nass,uhr,wind;varying vec2 u;
+    float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+    // Regentropfen auf der Kameralinse: sitzende Perlen und laufende Tropfen, beide brechen das Bild
+    vec3 perlen(vec2 p,float n,float menge,float lauf){p*=n;p-=vec2(0.,lauf>0.?-uhr*.25:0.);vec2 i=floor(p),f=fract(p)-.5;float z1=h1(i),z2=h1(i+7.7),z3=h1(i+19.1);vec2 o=vec2(z1-.5,z2-.5)*.55;vec2 d=f-o;d.y*=lauf>0.?.72:.95;float ra=(.06+.20*z3*z3)*step(z1*.999,menge)*smoothstep(0.,.12,fract(z2+uhr*.055*(.5+z3)))*(1.-smoothstep(.82,1.,fract(z2+uhr*.055*(.5+z3))));float l=length(d);float k=(1.-smoothstep(ra*.75,ra,l))*step(.012,ra);return vec3(d/max(ra,.01)*k,k);}
+    void main(){vec2 m=u-vec2(.5,.54);float r=length(m*vec2(seite,1.15));vec3 f;float tr=0.;vec2 br=vec2(0.);if(nass>.01){vec2 p=vec2(u.x*seite,u.y);vec3 q=perlen(p,9.,.30*nass,0.);vec3 q2=perlen(p+3.3,21.,.42*nass,0.);vec3 q3=perlen(p+8.1,11.,.16*nass,1.);vec3 z=q.z>q3.z?q:q3;if(q2.z>z.z)z=q2;tr=z.z;br=z.xy;}
+      float w=v*smoothstep(.42,1.05,r);if(w>.002){f=vec3(0.);float g=0.,j=fract(sin(dot(gl_FragCoord.xy,vec2(12.98,78.2)))*43758.5);for(int i=0;i<8;i++){float k=(float(i)+j)/8.;f+=texture2D(t,u-m*w*k).rgb;}f*=.125;}else f=texture2D(t,u).rgb;if(tr>.001){vec3 g0=texture2D(t,clamp(u-br*vec2(.10/seite,.13),.002,.998)).rgb;float rd=dot(br,br);g0*=.80+.34*smoothstep(-.7,.8,br.y)-.35*smoothstep(.55,1.,rd);g0+=.35*smoothstep(.16,.02,length(br-vec2(-.32,.42)));f=mix(f,g0,tr*.94);}
+      vec3 g=texture2D(a,u).rgb*.42+texture2D(b,u).rgb*.36+texture2D(c,u).rgb*.30;g=sqrt(max(g,0.));f=1.-(1.-f)*(1.-g*.42);
+      f=mix(f,f*f*(3.-2.*f),.10);float l=dot(f,vec3(.3,.59,.11));f=mix(vec3(l),f,1.06);f*=1.-.20*smoothstep(.55,1.35,r);gl_FragColor=vec4(f,1.);}`);
+  function baue(bild) {
+    const q = bild.getDrawingBufferSize(new THREE.Vector2()); if (ziel && q.x === B && q.y === H) return; ziel?.dispose(); klein.flat().forEach(k => k.dispose()); B = q.x; H = q.y;
+    ziel = new THREE.WebGLMultisampleRenderTarget(B, H, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat, encoding: THREE.sRGBEncoding, stencilBuffer: false }); ziel.samples = 4;
+    klein = [4, 8, 20].map(n => [0, 1].map(() => new THREE.WebGLRenderTarget(Math.max(2, B / n | 0), Math.max(2, H / n | 0), { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false })));
+  }
+  function male(bild, m, z) { blatt.material = m; bild.setRenderTarget(z); bild.render(szene, kam); }
+  // tempo 0 bis 1: wie stark die Raender verwischen
+  function zeige(bild, welt, kamera, wie, dt, regen = 0) {
+    if (!an || !bild.capabilities.isWebGL2) { bild.setRenderTarget(null); bild.render(welt, kamera); return; }
+    baue(bild); tempo += (wie - tempo) * Math.min(1, dt * 5); bild.setRenderTarget(ziel); bild.render(welt, kamera);
+    const sch = bild.shadowMap.autoUpdate; bild.shadowMap.autoUpdate = false; hell.uniforms.t.value = ziel.texture; hell.uniforms.d.value.set(1 / B, 1 / H); let quelle = null;
+    klein.forEach(([p, q], i) => { if (i) { weich.uniforms.t.value = quelle.texture; weich.uniforms.d.value.set(1 / p.width, 0); male(bild, weich, p); } else male(bild, hell, p); for (let k = 0; k < 2; k++) { weich.uniforms.t.value = p.texture; weich.uniforms.d.value.set(1 / p.width, 0); male(bild, weich, q); weich.uniforms.t.value = q.texture; weich.uniforms.d.value.set(0, 1 / p.height); male(bild, weich, p); } quelle = p; });
+    const U = fertig.uniforms; U.t.value = ziel.texture; [U.a.value, U.b.value, U.c.value] = klein.map(k => k[0].texture); U.v.value = tempo * 0.085; nass += (regen - nass) * Math.min(1, dt * 1.2); U.nass.value = nass; U.uhr.value = (U.uhr.value + dt) % 900; U.seite.value = B / H; male(bild, fertig, null); bild.shadowMap.autoUpdate = sch;
+  }
+  return { zeige, wert: n => (n != null && (nass = n), [nass, tempo]),  aus() { an = false; ziel?.dispose(); klein.flat().forEach(k => k.dispose()); ziel = null; klein = []; B = 0; }, get an() { return an; } };
+})();
+</script>
+<script>
 // Spiel: Eingabe, Rennablauf, Zeitmessung, Kamera, Ton und Anzeige.
 // Lenkraeder (Logitech und andere) ueber die Gamepad-Schnittstelle des Browsers: Lenkung, Pedale, Schaltwippen und Knoepfe.
 // Jeder Browser meldet die Achsen anders, darum lernt das Spiel die Belegung in einem kurzen Einrichten-Dialog und merkt sie sich.
@@ -5349,7 +5384,7 @@ const Spiel = (() => {
     requestAnimationFrame(schleife); if (!Lenkrad.offen()) Lenkrad.schritt();
     const dt = Math.min(0.1, vorherZeit == null ? 0 : (jetzt - vorherZeit) / 1000); vorherZeit = jetzt;
     if (dt > 0 && dt < 0.1) mittel += (dt - mittel) * 0.03;     // Ruckelt es laenger, sinkt die Aufloesung schrittweise
-    if (jetzt - geprueft > 1500) { geprueft = jetzt; if (mittel > 0.0195 && schaerfe > 0.7) { schaerfe = Math.max(0.7, schaerfe * 0.86); breite = 0; } else if (mittel > 0.0215 && !sparsam) { sparsam = true; Wald.spar(); Publikum.spar(); if (Welt.sonne.shadow.mapSize.x > 1024) { Welt.sonne.shadow.mapSize.set(1024, 1024); Welt.sonne.shadow.map?.dispose(); Welt.sonne.shadow.map = null; } } }
+    if (jetzt - geprueft > 1500) { geprueft = jetzt; if (mittel > 0.0195 && schaerfe <= 1 && Nachbild.an) Nachbild.aus(); else if (mittel > 0.0195 && schaerfe > 0.7) { schaerfe = Math.max(0.7, schaerfe * 0.86); breite = 0; } else if (mittel > 0.0215 && !sparsam) { sparsam = true; Wald.spar(); Publikum.spar(); if (Welt.sonne.shadow.mapSize.x > 1024) { Welt.sonne.shadow.mapSize.set(1024, 1024); Welt.sonne.shadow.map?.dispose(); Welt.sonne.shadow.map = null; } } }
     male(dt, jetzt / 1000);
   }
   function male(dt, uhr) {
@@ -5365,7 +5400,7 @@ const Spiel = (() => {
     }
     klang(dt); anzeige(dt);
     const innen = z.modus === 'pause' ? null : kabineAn ? Einsatz.ich.F : ich.a.cockpit?.g.visible ? ich : null; if (!innen) spiegelTakt = 0; else if (spiegelTakt++ % (schaerfe > 0.85 ? 2 : 5) === 0) { if (innen === ich) Cockpit.spiegelBild(bild, Welt.szene, ich.a.aufbau, [-1.1, 1.22, 0], 1.1); else { kamera.layers.disable(2); Cockpit.spiegelBild(bild, Welt.szene, innen.m.auf, [innen.m.info.cockpit[0] - (innen.typ === 'sc' ? 2.2 : 4), innen.typ === 'sc' ? 1.2 : 2.1, 0], innen.typ === 'sc' ? 0.7 : 1.6); } }
-    Wald.schritt(kamera.position); Publikum.schritt(kamera); Dorf.schritt(kamera); bild.render(Welt.szene, kamera);
+    Wald.schritt(kamera.position); Publikum.schritt(kamera); Dorf.schritt(kamera); Nachbild.zeige(bild, Welt.szene, kamera, z.modus === 'pause' || Einsatz.ich.art !== 'auto' || z.sicht >= 6 ? 0 : Math.min(1, Math.max(0, Math.abs(ich.c.vx) - 38) / 50) * ([2, 3].includes(z.sicht) ? 0.3 : 1), dt, z.modus === 'titel' || z.modus === 'pause' || kabineAn ? 0 : Math.min(1, Wetter.w().tropfen / 6000) * ([2, 3, 4, 5].includes(z.sicht) ? 1 : z.sicht === 7 ? 0.5 : 0.22));
   }
 
   $('start').onclick = start; $('weiter').onclick = pause; $('neu').onclick = start; $('nochmal').onclick = () => netz ? zurLobby() : start(); $('menue').onclick = $('menue2').onclick = () => netz ? verlasse() : titel(); $('pauseKnopf').onclick = pause; $('kameraKnopf').onclick = e => { waehleSicht(z.sicht + 1); e.currentTarget.blur(); };
