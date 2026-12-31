@@ -1689,7 +1689,7 @@ const Welt = (() => {
             float na=abs(abs(mq.x+.05*n2(vec2(mq.y*.4,1.)))-4.);diffuseColor.rgb*=1.-.42*(1.-smoothstep(.012,.045,na))*smoothstep(.25,.6,n2(vec2(mq.y*.09,5.)));     // Bahnnaht
             vec2 fz=floor(vec2(mq.x/4.+.5,mq.y/11.));float fh=h2(fz+.7);vec2 fr=abs(fract(vec2(mq.x/4.+.5,mq.y/11.))-.5);                                          // ausgebesserte Stellen
             float fl=step(.955,fh)*step(fr.x,.5)*step(fr.y,.34);diffuseColor.rgb*=mix(1.,.74+.12*h2(fz),fl);diffuseColor.rgb*=1.-.5*fl*(1.-smoothstep(.0,.006,.34-fr.y));
-            float cv=n2(mq*vec2(.35,.22)+n2(mq*1.9)*.35),ri=abs(cv-.5)*length(fwidth(mq))/(fwidth(cv)+1e-5),rm=smoothstep(.68,.8,n2(mq*vec2(.07,.025)+21.));diffuseColor.rgb*=1.-.5*(1.-smoothstep(.008,.03,ri))*rm;       // verfuellte Risse
+            float cv=mq.x*.34+mq.y*.012+n2(mq*vec2(.25,.14)+3.)*.62+n2(mq*vec2(1.1,.8))*.11+n2(mq*4.3)*.02,ri=abs(fract(cv)-.5)*length(fwidth(mq))/(fwidth(cv)+1e-5),rm=smoothstep(.62,.76,n2(mq*vec2(.07,.025)+21.))*step(.45,h2(vec2(floor(cv),floor(mq.y/60.))));diffuseColor.rgb*=1.-.5*(1.-smoothstep(.008,.03,ri))*rm;       // verfuellte Risse
           }
           if(alt>1.5){                                       // Stadtkurs: abgefahrene Strassenmarkierung und Kanaldeckel des Alltags
             float px=max(fwidth(mq.x),.004),py=max(fwidth(mq.y),.004),weg=smoothstep(150.,190.,abs(mod(mq.y-zielS+laenge*.5,laenge)-laenge*.5));
@@ -5598,6 +5598,7 @@ const Spiel = (() => {
     }
     const w = kamera.position.distanceTo(kPos) > 30 ? 1 : 1 - Math.exp(-dt * weich); kamera.position.lerp(kPos, w); blick.lerp(kZiel, w > 0.9 ? 1 : w); return fov;
   }
+  let kamHoch = 0;
   function stelleKamera(dt, uhr) {
     const c = ich.c, a = ich.a, H = Strecke.hoehe; let fov = 52; kamera.up.set(0, 1, 0);
     ich.a.helm.visible = !ich.aussen; kamera.near = 0.25; kamera.layers.enable(2); if (kabineAn) { kabineAn.g.visible = false; kabineAn = null; } if (a.cockpit?.g.visible) { a.cockpit.g.visible = false; if (!ich.aussen) a.lenker.visible = a.fahrer.visible = true; }
@@ -5637,6 +5638,8 @@ const Spiel = (() => {
       const w = V.tv && !zurueckBlick ? 0 : ruettel + (v / 95) ** 2 * 0.012 + (c.untergrund === 'asphalt' ? 0 : Math.min(1, v / 40) * 0.025);
       kamera.position.y += (Math.random() - 0.5) * w; kamera.position.x += (Math.random() - 0.5) * w * 0.6; kamera.position.z += (Math.random() - 0.5) * w * 0.6;
     }
+    // Steht ein Einsatzfahrzeug genau dort, wo die Kamera waere, schaut sie ueber dessen Dach
+    { const zu = z.modus === 'rennen' && Einsatz.ich.art === 'auto' && Math.hypot(kamera.position.x - c.x, kamera.position.z - c.z) > 2.6 && Einsatz.innen(kamera.position.x, kamera.position.z, 1.1); kamHoch += ((zu ? 4 : 0) - kamHoch) * (1 - Math.exp(-dt * (zu ? 7 : 2))); if (kamHoch > 0.02) { kamera.position.y += kamHoch; blick.lerp(kZiel.set(c.x, H(c.x, c.z) + 0.6, c.z), Math.min(0.85, kamHoch / 4)); } }
     ruettel *= Math.exp(-dt * 5); kamera.lookAt(blick);
     if (kamera.aspect < 1) fov += 16; kamera.fov += (fov - kamera.fov) * (1 - Math.exp(-dt * 5)); kamera.updateProjectionMatrix();
     if (dt > 0) Welt.feiere(dt, feld, z.modus === 'ampel');
