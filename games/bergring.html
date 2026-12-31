@@ -2116,8 +2116,8 @@ const Welt = (() => {
   {
     const texte = [[Staedte.wahl.name.toUpperCase(), '#0f1a3d', '#ffffff'], ['ALPENSTROM', '#f2f2ee', '#0a6b3a'], ['GIPFELREIFEN', '#f2c51a', '#111111'], ['NORDWAND', '#b3121b', '#ffffff']].map(t => schild(t[0], 11.6, 0.95, t[1], t[2]));
     const setze = (s, q, k) => { const [x, z, th] = ort(s, q), m = texte[k % 4].clone(); m.position.set(x, hoehe(x, z) + 0.62, z); m.rotation.y = q > 0 ? -th + Math.PI : -th; szene.add(m); };
-    for (let i = 0, k = 0; i < N; i += 6) if (![0, 3, 6].some(j => Math.abs(P[um(i + j)].k) > 1 / 700)) { setze(P[i].s, -WAND + 0.12, k++); }
-    for (let i = 0, k = 1; i < N; i += 12) { const r = rel(P[i].s); if (![0, 3, 6].some(j => Math.abs(P[um(i + j)].k) > 1 / 700) && (r < -380 || r > 300)) setze(P[i].s, WAND - 0.02, k++); }
+    for (let i = 0, k = 0; i <= N - 6; i += 6) if (![0, 3, 6].some(j => Math.abs(P[um(i + j)].k) > 1 / 700)) { setze(P[i].s, -WAND + 0.12, k++); }
+    for (let i = 0, k = 1; i <= N - 6; i += 12) { const r = rel(P[i].s); if (![0, 3, 6].some(j => Math.abs(P[um(i + j)].k) > 1 / 700) && (r < -380 || r > 300)) setze(P[i].s, WAND - 0.02, k++); }
     for (let i = 0; i < N; i++) {
       if (!(P[i].v < 58 && P[um(i + 3)].v >= P[i].v - 0.5 && P[um(i - 45)].v > P[i].v + 14)) continue;
       const v = P[um(i + 14)].k > 0 ? -1 : 1;
@@ -3622,14 +3622,30 @@ const Publikum = (() => {
   function sammle() {
     liste = []; quellen = Welt.leute.length; for (const q of Welt.leute) { q.o.updateWorldMatrix(true, false); const w = q.wer; for (let i = 0; i < q.o.count; i++) { q.o.getMatrixAt(i, M); M.premultiply(q.o.matrixWorld); V.setFromMatrixPosition(M); const a = w[i * 4], b = w[i * 4 + 1], c = w[i * 4 + 2]; liste.push({ x: V.x, y: V.y, z: V.z, m: M.clone(), q, i, w: [a, b, c, w[i * 4 + 3]], art: bruch(a * 11.3) > 0.62 ? 2 : b > 0.55 && c < 0.8 ? 1 : 0, d: 0 }); } }
   }
+  // Regenschirme: bei Regen haelt etwa jeder sechste Zuschauer einen, gebaut beim ersten Schauer
+  let schirme = null; const FARBEN = ['#16181c', '#16181c', '#1f2c4a', '#7d1620', '#2c4a38', '#d9d6cc', '#e0a81c', '#2b6fb0', '#c8202c', '#50535a'];
+  function schirmGeo() {
+    const g = new THREE.SphereGeometry(0.72, 16, 4, 0, Math.PI * 2, 0, 0.82).toNonIndexed(), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), r = hypot(x, z), a = Math.atan2(z, x), k = abs(((a / (Math.PI / 4) % 1) + 1) % 1 - 0.5) * 2; p.setY(i, p.getY(i) - 0.72 + 0.42 - (1 - k) * 0.055 * (r / 0.52) ** 2); } g.computeVertexNormals();
+    return Auto.vereine([g, new THREE.CylinderGeometry(0.009, 0.009, 0.74, 5).translate(0, 0.07, 0), new THREE.CylinderGeometry(0.012, 0.004, 0.07, 5).translate(0, 0.45, 0)]);
+  }
+  function regnet(an) {
+    if (an && !schirme) {
+      if (quellen !== Welt.leute.length) sammle(); const g = schirmGeo(), m = new THREE.MeshStandardMaterial({ roughness: 0.42, side: THREE.DoubleSide }), topf = new Map(); m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\nif(!gl_FrontFacing)diffuseColor.rgb*=.45;'); };
+      for (const p of liste) if (bruch(p.w[0] * 5.17 + p.w[1] * 3.3 + p.w[2]) < 0.17) { const k = Math.round(p.x / 90) + ',' + Math.round(p.z / 90); topf.has(k) || topf.set(k, []); topf.get(k).push(p); }
+      schirme = [...topf.values()].map(l => { const o = new THREE.InstancedMesh(g, m, l.length), Q = new THREE.Quaternion(), E = new THREE.Euler(), S = new THREE.Vector3(1, 1, 1); let x = 0, z = 0; l.forEach((p, i) => { const a = p.w[0] * 91, n = 0.1 + 0.14 * bruch(a * 3.7); E.set(Math.cos(a) * n, a, Math.sin(a) * n); V.set(p.x + Math.cos(a) * 0.1, p.y + (p.q.sitzt ? 1.5 : 1.93) + 0.12 * bruch(a * 1.9), p.z + Math.sin(a) * 0.1); o.setMatrixAt(i, M.compose(V, Q.setFromEuler(E), S)); o.setColorAt(i, C.set(FARBEN[Math.floor(bruch(a) * FARBEN.length)]).convertSRGBToLinear()); x += p.x / l.length; z += p.z / l.length; }); o.userData = { x, z }; o.frustumCulled = false; o.castShadow = false; Welt.szene.add(o); return o; });
+    }
+    schirme?.forEach(o => { o.visible = an && hypot(o.userData.x - V0.x, o.userData.z - V0.z) < 420; });
+  }
+  const V0 = new THREE.Vector3(); let schauer = false;
   function schritt(kam) {
+    V0.copy(kam.position); { const an = Wetter.w().tropfen > 0 && !Wetter.w().schnee; if (an || schauer) regnet(an); schauer = an; }
     const u = Welt.leuteU; if (!u) return; if (takt++ % 4 && netze && hypot(u.nahP.value.x - kam.position.x, u.nahP.value.z - kam.position.z) < 4) return; if (!netze) baue(); if (quellen !== Welt.leute.length) sammle();
     const k = kam.position; kam.getWorldDirection(V); const nah = []; for (const p of liste) { const x = p.x - k.x, y = p.y - k.y, z = p.z - k.z; if (abs(x) > WEIT || abs(z) > WEIT) continue; p.d = hypot(x, y, z); if (p.d < WEIT && x * V.x + y * V.y + z * V.z > -1.5) nah.push(p); }
     nah.sort((a, b) => a.d - b.d); const Z = min(ZAHL, grenze), n = min(Z, nah.length); u.nahP.value.set(k.x, k.y, k.z, nah.length > Z ? (nah[n - 1].d + nah[n].d) / 2 : WEIT); u.nahD.value.copy(V);
     const z = [0, 0, 0, 0, 0, 0]; for (let j = 0; j < n; j++) { const p = nah[j], t = p.art + (j < NAH ? 0 : 3), o = netze[t], i = z[t]++; o.setMatrixAt(i, p.m); p.q.o.getColorAt(p.i, C); o.setColorAt(i, C); o.geometry.attributes.wer.array.set(p.w, i * 4); }
     netze.forEach((o, a) => { o.count = z[a]; o.visible = z[a] > 0; if (z[a]) { o.instanceMatrix.needsUpdate = o.instanceColor.needsUpdate = o.geometry.attributes.wer.needsUpdate = true; } });
   }
-  return { spar() { grenze = 24; }, schritt, netze: () => netze };
+  return { spar() { grenze = 24; }, schritt, schirme: () => schirme, netze: () => netze };
 })();
 </script>
 <script>
