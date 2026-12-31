@@ -1134,7 +1134,7 @@ const Stadt = (() => {
   const { P, N, DS, STADT: S, zuWelt, drehung, rel, WAND } = Strecke;
   const geo = (lat, lon) => zuWelt((lon - S.mitte[1]) * 111319.5 * Math.cos(S.mitte[0] * Math.PI / 180), (S.mitte[0] - lat) * 111319.5);
 
-  function baue({ szene, W, himmelU, std, farbe, leinwand, textur, lage, zufall, rauschGLSL, stahl }) {
+  function baue({ szene, W, himmelU, std, farbe, leinwand, textur, lage, zufall, rauschGLSL, stahl, gras }) {
     const bild = new Image(), tex = new THREE.Texture(bild); tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 16; bild.onload = () => { tex.needsUpdate = true; }; bild.src = STADT.bild;
     const nacht = himmelU.abend, U = { ...W, nacht };
     const kopf = '#include <common>\nuniform float nass,schnee,nacht;\n' + rauschGLSL;
@@ -1143,10 +1143,11 @@ const Stadt = (() => {
     // ---------- Boden ----------
     const bodenMat = std({ map: tex, color: new THREE.Color(1.12, 1.1, 1.06), roughness: 0.95 });
     bodenMat.onBeforeCompile = s => {
-      Object.assign(s.uniforms, U); s.fragmentShader = s.fragmentShader.replace('#include <common>', kopf).replace('#include <map_fragment>', `#include <map_fragment>
+      Object.assign(s.uniforms, U, { gras: { value: gras } }); s.fragmentShader = s.fragmentShader.replace('#include <common>', kopf + '\nuniform sampler2D gras;').replace('#include <map_fragment>', `#include <map_fragment>
         vec2 bm=vUv*3400.;float nahb=1.-smoothstep(60.,260.,length(vViewPosition));
-        diffuseColor.rgb*=min(1.,.30/max(.02,dot(diffuseColor.rgb,vec3(.33))));float gruen=smoothstep(.0,.03,diffuseColor.g-max(diffuseColor.r,diffuseColor.b)*1.02);float grau=dot(diffuseColor.rgb,vec3(.33));
+        diffuseColor.rgb*=min(1.,.30/max(.02,dot(diffuseColor.rgb,vec3(.33))));float gw=diffuseColor.g-max(diffuseColor.r,diffuseColor.b)*1.02+(fbm(bm*.12)-.5)*.010+(n2(bm*2.5)-.5)*.004;float gruen=smoothstep(.0075,.0095+.004*(1.-nahb),gw);float grau=dot(diffuseColor.rgb,vec3(.33));
         diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(grau),vec3(.23,.225,.215),.45),nahb*(1.-gruen)*.8);diffuseColor.rgb*=1.+nahb*((fbm(bm*.55)-.5)*.45+(n2(bm*9.)-.5)*.3);
+        {vec3 gt=sRGBToLinear(texture2D(gras,bm/3.1)).rgb,g2=sRGBToLinear(texture2D(gras,bm.yx/11.3+.37)).rgb;vec3 ga=(gt*.72+g2*.42)*mix(vec3(.88,.86,.66),vec3(1.12,1.16,.92),fbm(bm*.09))*1.25;diffuseColor.rgb=mix(diffuseColor.rgb,ga,gruen);diffuseColor.rgb*=1.-.45*nahb*smoothstep(.0045,.0078,gw)*(1.-gruen);}      // Parkflaechen: Rasen mit dunkler Kante
         vec2 pf=vec2(bm.x/.6,bm.y/.4);pf.x+=.5*mod(floor(pf.y),2.);vec2 pq=abs(fract(pf)-.5);float pn=(1.-smoothstep(12.,48.,length(vViewPosition)))*(1.-gruen);diffuseColor.rgb*=1.+pn*(h2(floor(pf))-.5)*.28;diffuseColor.rgb*=1.-pn*.45*max(smoothstep(.475,.49,pq.x),smoothstep(.465,.485,pq.y));
         diffuseColor.rgb*=1.-.35*nass;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.74,.79,.87),smoothstep(.15,.4,schnee-fbm(bm*.05)*.45)*.9);`)
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.3,nass);');
@@ -2146,7 +2147,7 @@ const Welt = (() => {
     Q.setFromAxisAngle(AX, Math.atan2(SONNE.z, -SONNE.x)); nah.forEach(([x, y, z, g], i) => s.setMatrixAt(i, M.compose(new THREE.Vector3(x, y + 0.1, z), Q, new THREE.Vector3(g, 1, g)))); s.frustumCulled = false; szene.add(s);
   }
 
-  if (STADT) Stadt.baue({ szene, W, himmelU, std, farbe, textur, leinwand, lage, zufall, rauschGLSL, mitWetter, stahl });
+  if (STADT) Stadt.baue({ szene, W, himmelU, std, farbe, textur, leinwand, lage, zufall, rauschGLSL, mitWetter, stahl, gras: T.gras });
 
   // ---------- Reifenspuren als Ringpuffer ----------
   const MAX = 4800, spurPos = new Float32Array(MAX * 18), spurFarb = new Float32Array(MAX * 18), spurGeo = new THREE.BufferGeometry(); spurGeo.setAttribute('color', new THREE.BufferAttribute(spurFarb, 3).setUsage(THREE.DynamicDrawUsage));
