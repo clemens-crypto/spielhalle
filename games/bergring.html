@@ -1802,7 +1802,7 @@ const Welt = (() => {
   const asphalt = (f, alt = 1) => nasserAsphalt(std({ map: T.asphalt, normalMap: T.asphaltN, normalScale: new THREE.Vector2(0.55, 0.55), roughness: 0.88, vertexColors: true, side: THREE.DoubleSide, ...lage(f) }), 3, alt);
   const dicht = (von, bis, n, y) => Array.from({ length: n + 1 }, (_, i) => [von + (bis - von) * i / n, y]);
   // Fahrbahn mit dunklem Gummiabrieb auf der Ideallinie
-  band(() => dicht(-HALB, HALB, 20, 0.05), asphalt(2, STADT?.palmen ? 3 : STADT ? 2 : 1), {
+  band(() => dicht(-HALB, HALB, 20, 0.05), asphalt(2, STADT?.palmen || STADT?.name === 'New York' ? 3 : STADT ? 2 : 1), {
     uvQuer: true, kachel: 3, farbe: (i, q) => 1.12 - (0.3 + 0.26 * klemme(Math.abs(P[i].ki) * 90, 0, 1)) * (Math.exp(-(((q - P[i].ideal - 0.8) / 0.75) ** 2)) + Math.exp(-(((q - P[i].ideal + 0.8) / 0.75) ** 2)) + 0.45 * Math.exp(-(((q - P[i].ideal) / 3.2) ** 2))) });
   // Boxengasse, gemaehter Seitenstreifen
   const gasse = i => { const r = rel(P[i].s), q = gassenQuer(r), b = sanft(r, -235, -200) * (1 - sanft(r, 120, 150)); return [q - 5, q + 5 + b * 4.4 - 2.4 * (1 - sanft(r, BOX.von, BOX.von + 60) * (1 - sanft(r, BOX.bis - 60, BOX.bis)))]; };
@@ -3859,7 +3859,7 @@ const Strassenrand = (() => {
     hof(new THREE.PlaneGeometry(15, 13).rotateX(-Math.PI / 2).translate(0, 0.12, -2.6), new THREE.Color(1, 0.72, 0.38), false); hof(new THREE.PlaneGeometry(1, 1).translate(0, 8, -2), new THREE.Color(1, 0.8, 0.5), true);
     parke(autos);
     // Ampeln an den Zebrastreifen (gleiche Rechnung wie im Bodenbild): waehrend des Rennens blinken sie gelb
-    const US = !!STADT.palmen, NAME = { 'Las Vegas': 'Las Vegas Blvd', Miami: 'Ocean Drive', Paris: 'Rue de Rivoli', Wien: 'Ringstraße', Rom: 'Via del Corso', Berlin: 'Unter den Linden', London: 'Regent Street', Amsterdam: 'Damrak' }[STADT.name] ?? STADT.name;
+    const US = !!STADT.palmen || STADT.name === 'New York', NAME = { 'Las Vegas': 'Las Vegas Blvd', Miami: 'Biscayne Blvd', 'New York': 'Broadway', Paris: 'Av. des Champs-Élysées', Wien: 'Ringstraße', Rom: 'Via dei Fori Imperiali', Amsterdam: 'Prinsengracht' }[STADT.name] ?? STADT.name;
     const gelb = new THREE.MeshBasicMaterial({ color: 0xffa000 }), tafelM = (() => { const c = document.createElement('canvas'); c.width = 512; c.height = 96; const k = c.getContext('2d'); k.fillStyle = US ? '#0b5f3a' : '#123f86'; k.fillRect(0, 0, 512, 96); k.strokeStyle = '#eef1f2'; k.lineWidth = 6; k.strokeRect(6, 6, 500, 84); k.fillStyle = '#f4f6f6'; k.font = '600 56px Arial, sans-serif'; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillText(NAME, 256, 51, 470); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return new THREE.MeshStandardMaterial({ map: t, roughness: 0.5 }); })();
     for (const v of [-1, 1]) {
       const l = []; for (let k = 0; k < Math.floor(L / 170); k++) { if ((k * 5) % 9 > 4.5) continue; const s = (k + 0.5) * 170 + ((k * 7) % 11 / 11 - 0.45) * 60 + (v > 0 ? -4.6 : 4.6), q = rel(s); if (Math.abs(q) < 190 || (v > 0 && q > -400 && q < 300)) continue; const [x, z, th] = ort(s, v * (WAND + 0.95)); if (!postenNah(s) && abstand(x, z) > WAND + 0.3) l.push([x, hoehe(x, z) - 0.05, z, th + (v > 0 ? 0 : Math.PI)]); }
