@@ -1176,7 +1176,9 @@ const Stadt = (() => {
             float zf=h2(id+hs*91.);vec3 wand=diffuseColor.rgb;vec3 rahmen=hs>.6?vec3(.42,.44,.46):vec3(.10,.115,.13);
             vec3 gf=wand*(.30+.16*zf);gf=mix(gf,gf*1.9,step(.8,zf)*(1.-weg)*.5);gf=mix(gf,wand*.55,bruest);diffuseColor.rgb=mix(rahmen,gf,fen);float tech=step(vH.z-3.4,vM.y);diffuseColor.rgb=mix(diffuseColor.rgb,rahmen*.8*(.7+.3*step(.5,fract(vM.y*3.))),tech);
             gl=fen*(1.-tech)*(1.-bruest*.5);if(vM.y<4.6){diffuseColor.rgb*=.75;}
-            float an=step(.62,zf)*gl*(1.-bruest);schein=mix(vec3(1.,.74,.42),vec3(.86,.93,1.),step(.6,fract(zf*7.)))*an*nacht*(.4+.5*fract(zf*31.))*.8;
+            // Bueros: je drei bis vier Fenster gehoeren zusammen, manche Stockwerke arbeiten noch, viele sind dunkel
+            float zs=h2(vec2(id.y+3.,hs*53.)),zg=h2(vec2(floor((id.x+floor(zs*7.))/(3.+floor(fract(zs*13.)*2.))),id.y)+hs*37.),an=step(1.-mix(.07,.62,zs*zs),zg)*step(.14,zf)*gl*(1.-bruest);
+            schein=mix(vec3(1.,.72,.38),vec3(.93,.95,.90),step(.72,fract(zg*9.)))*an*nacht*(.10+.42*pow(fract(zg*31.),1.6)+.10*fract(zf*31.))*mix(.62+.55*f.y,.9,weg);
           }else{
             float eg=4.6,stock=STOCK,bw=ACHSE+.55*(hs-.5);vec2 g=vec2(vM.x/bw,(vM.y-eg)/stock),f=fract(g),id=floor(g);float px=max(fwidth(vM.x),fwidth(vM.y));
             float weg=smoothstep(.34,1.05,px),ho=vM.y,oben=vH.z-ho;float e=px*.7+.004;
@@ -1216,7 +1218,7 @@ const Stadt = (() => {
               // Stockwerksgesims
               float gs=ST(stock-.16,stock+.05,Q);col=mix(col,hell,gs*.8*(1.-weg));col*=1.-.26*ST(stock-.30,stock-.16,Q)*(1.-weg);
               float mitt=2.*hw*(u1-u0)/(bw*stock);vec3 fern=mix(wand,mix(vec3(.06,.07,.08),RAHMEN,.22),mitt*.85);col=mix(col,fern,weg);gl=mix(gl,mitt*.6,weg);
-              float an=step(.70,zf)*gl;schein=mix(vec3(1.,.70,.36),vec3(.88,.93,1.),step(.85,fract(zf*7.)))*an*nacht*(.5+.5*fract(zf*31.))*.85;
+              float an=step(.70,zf)*gl;schein=mix(vec3(1.,.66,.31),vec3(.95,.90,.78),step(.8,fract(zf*7.)))*an*nacht*(.16+.62*pow(fract(zf*31.),1.5));
             }else if(ho<eg){
               // Erdgeschoss: Geschaefte mit Schaufenster, Schild und Markise, dazwischen Haustore
               float lb=4.4,lx=vM.x/lb,li=floor(lx),X=(fract(lx)-.5)*lb,ax=abs(X),hl=h2(vec2(li,hs*77.)),h3=fract(hl*9.7);bool tor=hl<.20;vec3 marke=.5+.5*cos(6.28*(h3+vec3(0.,.33,.67)));marke=mix(vec3(dot(marke,vec3(.33))),marke,.45);marke=mix(marke*marke*.30,vec3(.03,.045,.04),step(.55,fract(hl*31.)));
