@@ -3417,7 +3417,7 @@ const Leute = (() => {
     const m = new THREE.Mesh(...fleck); m.renderOrder = 1; return m;
   }
   function neu(art, nr = 0, team = null) {
-    const F = { art, H: new THREE.Group(), x: 0, z: 0, th: 0, y: null, hoch: 0, v: 0, phase: Math.random() * 6, pose: 'steh', lieg: 0, ziel: null, tempo: 1.7, blick: null, t: 0, weg: null };
+    const F = { art, H: new THREE.Group(), x: 0, z: 0, th: 0, y: null, hoch: 0, v: 0, phase: Math.random() * 6, pose: 'steh', lieg: 0, ziel: null, tempo: 1.7, blick: null, t: 0, pfad: null };
     const K = { feuer: ['#3a3226', '#3a3226'], sani: ['#1d2a44', '#1d2a44'], lkw: ['#d8560f', '#d8560f'], sc: ['#a5121d', '#17191c'], helfer: ['#e06a12', '#e06a12'], presse: [['#23272c', '#3c4148', '#2b3340'][nr % 3], ['#5a6068', '#23272c', '#8a8172'][nr % 3]] }[art], anzug = K ? tuch(K[0]) : tuch(team?.basis ?? '#c4121d'), aermel = K ? tuch(K[1]) : tuch(team?.nase ?? '#f4f4f2');
     const OPT = { feuer: { dick: true, band: true, rennanzug: false, ohneHaar: true, handschuh: '#3b3326', schuh: '#111' }, sani: { band: true, weste: '#c9d410', rennanzug: false, handschuh: '#2f74d0' }, lkw: { band: true, rennanzug: false, kappe: '#22262b', ohneHaar: false, handschuh: '#5b5042' }, helfer: { band: true, rennanzug: false, kappe: '#e8e6df', handschuh: '#e8e6df' }, presse: { weste: ['#2f7fc4', '#d9dbd6', '#2f7fc4'][nr % 3], rennanzug: false, kappe: nr % 2 ? '#1d2126' : undefined, ohneHaar: false }, sc: { streifen: '#d8dadd' }, fahrer: {} }[art];
     const M = mensch(anzug, team?.helm ?? rot, team ? flaggenStoff(team.code) : null, nr, art !== 'fahrer', aermel, OPT); F.M = M; F.H.add(M.g); const o = M.o, k = M.kopf;
@@ -3427,7 +3427,7 @@ const Leute = (() => {
     F.j = [0.88, 0, 0, 0, 0, 0, 0, 0.1, 0.1, 0.3, 0.1, -0.1, 0.3]; F.H.visible = false; Welt.szene.add(F.H); F.fl = fussfleck(); F.H.add(F.fl);
     return Object.assign(F, { geh(x, z, tempo = 1.7, blick = null) { F.ziel = [x, z]; F.tempo = tempo; F.blick = blick; }, da: () => !F.ziel, zeig(an) { F.H.visible = an; },
       // 3 = Pflaster am Unterarm, 4 = Verband um den Unterarm
-      verband(n) { if ((F.vb ?? 0) === n) return; F.vb = n; if (!F.vg) { if (n < 3) return; const g = F.vg = new THREE.Group(), w = Auto.std('#f1efe8', 0.95), pf = new THREE.Mesh(new THREE.CylinderGeometry(0.049, 0.047, 0.035, 12, 1, true, -0.7, 1.4), Auto.std('#d9a878', 0.8)); pf.position.y = -0.1; pf.material.side = THREE.DoubleSide; const vb = new THREE.Group(); for (let i = 0; i < 6; i++) { const q = new THREE.Mesh(new THREE.TorusGeometry(0.047 - i * 0.0012, 0.0125, 8, 20).rotateX(Math.PI / 2 + (i % 2 ? 0.16 : -0.12)), w); q.position.y = -0.07 - i * 0.018; q.castShadow = true; vb.add(q); } g.add(pf, vb); M.arm[0].b.add(g); } F.vg.children[0].visible = n >= 3; F.vg.children[1].visible = n >= 4; }, setze(x, z, th = F.th) { Object.assign(F, { x, z, th, ziel: null, weg: null, v: 0 }); }, schritt: (dt, hind) => schritt(F, dt, hind), weg() { Welt.szene.remove(F.H); } });
+      verband(n) { if ((F.vb ?? 0) === n) return; F.vb = n; if (!F.vg) { if (n < 3) return; const g = F.vg = new THREE.Group(), w = Auto.std('#f1efe8', 0.95), pf = new THREE.Mesh(new THREE.CylinderGeometry(0.049, 0.047, 0.035, 12, 1, true, -0.7, 1.4), Auto.std('#d9a878', 0.8)); pf.position.y = -0.1; pf.material.side = THREE.DoubleSide; const vb = new THREE.Group(); for (let i = 0; i < 6; i++) { const q = new THREE.Mesh(new THREE.TorusGeometry(0.047 - i * 0.0012, 0.0125, 8, 20).rotateX(Math.PI / 2 + (i % 2 ? 0.16 : -0.12)), w); q.position.y = -0.07 - i * 0.018; q.castShadow = true; vb.add(q); } g.add(pf, vb); M.arm[0].b.add(g); } F.vg.children[0].visible = n >= 3; F.vg.children[1].visible = n >= 4; }, setze(x, z, th = F.th) { Object.assign(F, { x, z, th, ziel: null, pfad: null, v: 0 }); }, schritt: (dt, hind) => schritt(F, dt, hind), weg() { Welt.szene.remove(F.H); } });
   }
   const s = Math.sin;
   const POSEN = {
@@ -3473,8 +3473,8 @@ const Leute = (() => {
   function schritt(F, dt, hind = []) {
     F.t += dt; let v = 0;
     if (F.ziel) {
-      const [zx, zz] = F.ziel; if (!F.weg || Math.hypot(F.weg[0] - F.x, F.weg[1] - F.z) < 0.28) F.weg = umweg(F.x, F.z, zx, zz, hind); const [wx, wz] = F.weg ?? F.ziel, dx = wx - F.x, dz = wz - F.z, d = Math.hypot(dx, dz);
-      if (!F.weg && d < 0.12) { F.ziel = null; if (F.blick) { F.soll = Math.atan2(F.blick[1] - F.z, F.blick[0] - F.x); } } else { v = Math.min(F.tempo, F.weg ? F.tempo : d * 3 + 0.35); const m = Math.min(d, v * dt); F.x += dx / d * m; F.z += dz / d * m; F.soll = Math.atan2(dz, dx); }
+      const [zx, zz] = F.ziel; if (!F.pfad || Math.hypot(F.pfad[0] - F.x, F.pfad[1] - F.z) < 0.28) F.pfad = umweg(F.x, F.z, zx, zz, hind); const [wx, wz] = F.pfad ?? F.ziel, dx = wx - F.x, dz = wz - F.z, d = Math.hypot(dx, dz);
+      if (!F.pfad && d < 0.12) { F.ziel = null; if (F.blick) { F.soll = Math.atan2(F.blick[1] - F.z, F.blick[0] - F.x); } } else { v = Math.min(F.tempo, F.pfad ? F.tempo : d * 3 + 0.35); const m = Math.min(d, v * dt); F.x += dx / d * m; F.z += dz / d * m; F.soll = Math.atan2(dz, dx); }
     } else if (F.fahrt) { v = F.fahrt; }
     if (F.soll != null) F.th += winkel(F.soll - F.th) * (1 - Math.exp(-dt * 9));
     F.v += (v - F.v) * (1 - Math.exp(-dt * 10)); stelle(F, dt);
