@@ -1976,21 +1976,18 @@ const Welt = (() => {
       }
       const g = new THREE.BufferGeometry(); for (const [k, a, z] of [['position', pos, 3], ['normal', nor, 3], ['teil', teil, 1], ['stoff', stoff, 1]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, z)); return g;
     };
-    const pm = std({ roughness: 0.88, side: THREE.DoubleSide }), PU = { uhr: W.uhr, jubel: api.jubelU = { value: new THREE.Vector2(0, 0) } };
-    pm.onBeforeCompile = s => {
-      Object.assign(s.uniforms, PU);
-      s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-        uniform float uhr;uniform vec2 jubel;attribute float teil,stoff;attribute vec4 wer;varying vec3 vStoff,vOrt;varying float vArt;
+    api.leute = []; api.leuteGLSL = `uniform float uhr;uniform vec2 jubel;attribute vec4 wer;uniform vec4 nahP;uniform vec3 nahD;
+        float nahe(){vec3 d=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz-nahP.xyz;return length(d)<nahP.w&&dot(d,nahD)>-1.5?1.:0.;}
         mat3 dx(float a){float c=cos(a),s=sin(a);return mat3(1.,0.,0.,0.,c,s,0.,-s,c);}
         mat3 dz(float a){float c=cos(a),s=sin(a);return mat3(c,s,0.,-s,c,0.,0.,0.,1.);}
         mat3 dy(float a){float c=cos(a),s=sin(a);return mat3(c,0.,-s,0.,1.,0.,s,0.,c);}
-        mat3 mR;vec3 mT;
-        void koerper(){
+        mat3 mR;vec3 mT;float mJ;
+        void koerper(float teil){
           float a=wer.x,b=wer.y,c=wer.z,J=wer.w<.5?jubel.x:wer.w<1.5?jubel.y:wer.w<2.5?0.:.62+.5*sin(uhr*.33+wer.x*6.3+wer.y*4.);
           float st=smoothstep(a*.62,a*.62+.34,J);st=max(st,step(.965,c)*.96);                 // jeder steht zu seiner Zeit auf
           float ju=smoothstep(.55,1.,st)*smoothstep(a*.62+.1,a*.62+.45,J),t=uhr*(5.4+b*3.4)+a*40.,ru=uhr*(.5+b*.5)+c*30.;
           float art=fract(b*7.13+c*3.7),huepf=ju*step(.62,fract(c*9.7))*max(0.,sin(t))*.13;
-          float gr=.93+.13*fract(a*5.3);
+          mJ=ju;float gr=.93+.13*fract(a*5.3);
           vec3 hu=vec3(0.,mix(.5,.86,st)+huepf,mix(.12,-.24,st));
           float bein=(1.-st)*1.42+ .05*sin(ru);float neig=mix(.10+.32*step(.6,b)-.12*step(b,.25),.03+.05*sin(t*.5)*ju,st);
           float seit=.05*sin(ru*.8)+ju*.07*sin(t*.5),dreh=.35*(b-.5)*(1.-ju)+.10*sin(ru*.37);
@@ -2014,16 +2011,21 @@ const Welt = (() => {
             if(teil<7.5){mR=A;mT=S;}else{mR=A*dy(v*in1)*dx(e);mT=S+A*vec3(0.,-.275,0.);}
           }
           mR*=gr;mT.y*=gr;
-        }`).replace('#include <beginnormal_vertex>', 'koerper();vec3 objectNormal=mR*normal;')
+        }`; api.leuteFarben = `float hw=fract(wer.x*13.7+wer.y*3.1);vec3 haut=hw<.45?vec3(.62,.36,.24):hw<.72?vec3(.48,.26,.16):hw<.88?vec3(.27,.135,.075):vec3(.70,.43,.31);
+          float aw=fract(wer.y*17.9+wer.z);vec3 haar=aw<.3?vec3(.018,.014,.012):aw<.6?vec3(.07,.036,.018):aw<.78?vec3(.26,.15,.055):aw<.9?vec3(.30,.29,.28):vec3(.14,.045,.02);
+          float bw=fract(wer.z*23.3+wer.x*2.);vec3 hose=bw<.42?vec3(.028,.045,.10):bw<.62?vec3(.02,.02,.024):bw<.8?vec3(.25,.20,.13):bw<.9?vec3(.10,.10,.105):vec3(.35,.35,.34);`;
+    const pm = std({ roughness: 0.88, side: THREE.DoubleSide }), PU = { uhr: W.uhr, jubel: api.jubelU = { value: new THREE.Vector2(0, 0) }, nahP: { value: new THREE.Vector4(0, 0, 0, 0) }, nahD: { value: new THREE.Vector3(0, 0, 1) } }; api.leuteU = PU;
+    pm.onBeforeCompile = s => {
+      Object.assign(s.uniforms, PU);
+      s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
+        attribute float teil,stoff;varying vec3 vStoff,vOrt;varying float vArt;` + api.leuteGLSL + ``).replace('#include <beginnormal_vertex>', 'koerper(teil);vec3 objectNormal=mR*normal;')
         .replace('#include <begin_vertex>', `
           vec3 pp=position;if(stoff>6.5)pp*=step(.55,wer.y)*step(wer.z,.8);else if(stoff>4.5&&stoff<5.5)pp*=step(.62,fract(wer.x*11.3));if(teil<.5)pp.xz*=.92+.24*fract(wer.z*17.3);
           vec3 transformed=mR*pp+mT;vOrt=position+wer.xyz*3.*step(teil,.5);vArt=teil>.5&&teil<1.5&&stoff<1.5?1.:stoff<.5||(stoff>1.5&&stoff<2.5)?2.:0.;vOrt.y+=vArt>1.5?wer.x*9.:0.;
-          float hw=fract(wer.x*13.7+wer.y*3.1);vec3 haut=hw<.45?vec3(.62,.36,.24):hw<.72?vec3(.48,.26,.16):hw<.88?vec3(.27,.135,.075):vec3(.70,.43,.31);
-          float aw=fract(wer.y*17.9+wer.z);vec3 haar=aw<.3?vec3(.018,.014,.012):aw<.6?vec3(.07,.036,.018):aw<.78?vec3(.26,.15,.055):aw<.9?vec3(.30,.29,.28):vec3(.14,.045,.02);
-          float bw=fract(wer.z*23.3+wer.x*2.);vec3 hose=bw<.42?vec3(.028,.045,.10):bw<.62?vec3(.02,.02,.024):bw<.8?vec3(.25,.20,.13):bw<.9?vec3(.10,.10,.105):vec3(.35,.35,.34);
+          ` + api.leuteFarben + `
           vStoff=stoff<.5?instanceColor:stoff<1.5?haut:stoff<2.5?hose:stoff<3.5?haar:stoff<4.5?mix(vec3(.6),vec3(.03),step(.4,bw)):stoff<5.5?mix(instanceColor,vec3(.5,.02,.02),step(.5,aw)):stoff<6.5?mix(haut,instanceColor,step(.6,fract(wer.x*7.7+wer.z))):haar;
           if(stoff<.5&&fract(wer.y*31.)>.72&&teil<.5)vStoff*=1.-.45*step(.30,position.y)*step(position.y,.37);                       // Streifen auf dem Hemd
-          vStoff*=.55+.45*smoothstep(.0,.75,transformed.y);`);
+          vStoff*=.55+.45*smoothstep(.0,.75,transformed.y);if(nahe()>.5)transformed=vec3(0.,-400.,0.);`);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vStoff,vOrt;varying float vArt;' + rauschGLSL).replace('#include <color_fragment>', `diffuseColor.rgb=vStoff;
         if(vArt>1.5)diffuseColor.rgb*=.72+.5*n2(vec2(vOrt.x*9.+vOrt.y*7.,vOrt.y*15.-vOrt.z*6.));                         // Falten im Stoff
         else if(vArt>.5&&vOrt.z<-.03){vec2 f=vec2(abs(vOrt.x),vOrt.y);float au=length((f-vec2(.034,.014))*vec2(1.,1.7));
@@ -2039,12 +2041,12 @@ const Welt = (() => {
       l.forEach((q, i) => wer.set([zufall(), zufall(), zufall(), nr], i * 4)); const wa = new THREE.InstancedBufferAttribute(wer, 4), mx = l.reduce((s, q) => s + q[0], 0) / l.length, mz = l.reduce((s, q) => s + q[2], 0) / l.length;
       const geo = stufen3.map(g => { const k = new THREE.BufferGeometry(); for (const n in g.attributes) k.setAttribute(n, g.attributes[n]); k.setAttribute('wer', wa); k.boundingSphere = new THREE.Sphere(new THREE.Vector3(mx, 6, mz), br / 8 + 6); return k; }), o = new THREE.InstancedMesh(geo[0], pm, l.length);
       l.forEach((q, i) => { o.setMatrixAt(i, M.makeRotationY((zufall() - 0.5) * 0.3).setPosition(q[0], q[1], q[2])); o.setColorAt(i, C.copy(bunt[(zufall() * bunt.length) | 0]).multiplyScalar(0.7 + zufall() * 0.4)); });
-      o.frustumCulled = true; o.receiveShadow = true; szene.add(o); api.publikum.push(o); api.reihen.push({ o, geo, x: 2 * X0 - mx, z: -mz, b: br / 8 });
+      o.frustumCulled = true; o.receiveShadow = true; szene.add(o); api.publikum.push(o); api.leute.push({ o, wer }); api.reihen.push({ o, geo, x: 2 * X0 - mx, z: -mz, b: br / 8 });
     }
     // Einzelne Menschen fuer andere Bauwerke: { x, y, z, th, farbe, steht, feiert }
     api.menschen = (l, ziel) => {
       const wer = new Float32Array(l.length * 4); l.forEach((q, i) => wer.set([Math.random(), Math.random(), q.steht ? 0.97 + Math.random() * 0.029 : Math.random() * 0.94, q.w ?? (q.feiert ? 0 : 2)], i * 4)); const g = new THREE.BufferGeometry(); for (const n in stufen3[1].attributes) g.setAttribute(n, stufen3[1].attributes[n]); g.setAttribute('wer', new THREE.InstancedBufferAttribute(wer, 4));
-      const o = new THREE.InstancedMesh(g, pm, l.length); l.forEach((q, i) => { o.setMatrixAt(i, M.makeRotationY(q.th ?? 0).setPosition(q.x, q.y, q.z)); o.setColorAt(i, C.copy(farbe(q.farbe))); }); { const k = new THREE.Box3(); l.forEach(q => k.expandByPoint(new THREE.Vector3(q.x, q.y + 1, q.z))); g.boundingSphere = k.getBoundingSphere(new THREE.Sphere()); g.boundingSphere.radius += 1.5; o.frustumCulled = true; } o.receiveShadow = true; ziel.add(o);
+      const o = new THREE.InstancedMesh(g, pm, l.length); l.forEach((q, i) => { o.setMatrixAt(i, M.makeRotationY(q.th ?? 0).setPosition(q.x, q.y, q.z)); o.setColorAt(i, C.copy(farbe(q.farbe))); }); { const k = new THREE.Box3(); l.forEach(q => k.expandByPoint(new THREE.Vector3(q.x, q.y + 1, q.z))); g.boundingSphere = k.getBoundingSphere(new THREE.Sphere()); g.boundingSphere.radius += 1.5; o.frustumCulled = true; } o.receiveShadow = true; ziel.add(o); api.leute.push({ o, wer });
       return { o, farbe(i, f) { o.setColorAt(i, C.copy(farbe(f))); o.instanceColor.needsUpdate = true; } };
     };
     // Fahnen auf den Masten und in der Menge, alle Nationen
@@ -2851,6 +2853,7 @@ const Koerper = (() => {
   const wirr = (x, y, z) => sin(x * 190 + sin(z * 120) * 2) * sin(z * 170 + sin(y * 90) * 2) * 0.0016 + sin(x * 71 + z * 63) * 0.0016;
   function haar(x, y, z) { let d = ell(x + 0.016, y - 0.83, z, 0.108, 0.102, 0.0845) + wirr(x, y, z); const linie = 0.87 - st(x, 0.055, -0.01) * 0.075 - st(x, -0.03, -0.075) * 0.08, ohr = -ell(x + 0.008, y - 0.782, 0.0765 - abs(z), 0.026, 0.036, 0.03); d = sx(d, linie - y, 0.012); return sx(d, ohr, 0.008); }
   function kappe(x, y, z) { let d = ell(x + 0.012, y - 0.835, z, 0.111, 0.099, 0.0875); d = sx(d, 0.852 + x * 0.12 - y, 0.004); const w = y - 0.856 + (x - 0.09) * 0.22 + z * z * 5; return sm(d, max(ell(x - 0.105, 0, z, 0.072, 1, 0.071), abs(w) - 0.0042), 0.006); }
+  function kappeGrob(x, y, z) { let d = ell(x + 0.012, y - 0.835, z, 0.117, 0.106, 0.095); d = sx(d, 0.85 + x * 0.12 - y, 0.004); const w = y - 0.858 + (x - 0.09) * 0.22 + z * z * 5; return sm(d, max(ell(x - 0.105, 0, z, 0.076, 1, 0.074), abs(w) - 0.0085), 0.006); }
   // Vollvisierhelm: laenglich, mit vorgezogenem Kinnteil und kleinem Heckspoiler
   function helmF(x, y, z) { let d = ell(x + 0.008, y - 0.806, z, 0.146, 0.135, 0.123); d = sm(d, ell(x - 0.05, y - 0.735, z, 0.098, 0.062, 0.088), 0.05); d = sx(d, 0.672 - y + max(0, -x) * 0.1, 0.012); d = sm(d, ell(x + 0.125, y - 0.868, z, 0.035, 0.012, 0.07), 0.02); return d; }
   const visier = (x, y, z) => max(helmF(x, y, z) - 0.0035, abs(y - 0.8 + abs(z) * 0.05) - 0.043 + max(0, 0.05 - x) * 0.3, 0.012 - x);
@@ -2890,12 +2893,12 @@ const Koerper = (() => {
   // Augenlider: zwei Kugelschalen ueber dem Augapfel mit mandelfoermiger Oeffnung
   function lider() { const P = [], N = [], A = [], I = [], R = 0.0141, nu = 14, nv = 5; for (const o of [1, -1]) { const ab = P.length / 3; for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const a = (i / nu - 0.5) * 2.9, rand = (o > 0 ? 0.36 : -0.27) * max(0, cos(a * 1.12)) ** 0.7 - 0.02, e = rand + (o * 1.45 - rand) * j / nv, q = R - (j ? 0 : 0.0009), n = [cos(e) * cos(a), sin(e), cos(e) * sin(a)]; P.push(...n.map(w => w * q)); N.push(...n); A.push(j ? 1 : 0.35); } for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = ab + i * (nv + 1) + j, b = a + nv + 1; o > 0 ? I.push(a, a + 1, b, b, a + 1, b + 1) : I.push(a, b, a + 1, b, b + 1, a + 1); } } return { P, N, A, I }; }
   function baue(stufe, art) {
-    const grob = stufe > 0, H = grob ? [0.036, 0.015, 0.0135, 0.019] : [0.018, 0.0068, 0.006, 0.0085], roh = [];
+    const grob = stufe > 0, H = [[0.018, 0.0068, 0.006, 0.0085], [0.036, 0.015, 0.0135, 0.019], [0.052, 0.024, 0.021, 0.03]][stufe], roh = [];
     const nimm = (name, mach) => (teile[name + stufe] ??= mach());
     roh.push([0, nimm('k' + (art.dick ? 1 : 0), () => netz(koerper(art.dick ? 0.017 : 0.003), [-0.24, -0.93, -0.64], [0.24, 0.7, 0.64], H[0]))]);
     const hd = nimm('h', () => netz(hand, [-0.08, -0.2, -0.13], [0.08, 0.09, 0.06], H[1])); for (const v of [-1, 1]) roh.push([1, hd, v]);
-    if (art.kopf) { roh.push([2, nimm('kopf', () => netz(kopf, [-0.15, 0.5, -0.12], [0.15, 0.96, 0.12], H[2]))]); const a = nimm('auge', () => { const g = new THREE.SphereGeometry(0.0128, grob ? 8 : 16, grob ? 6 : 12); return { P: [...g.attributes.position.array], N: [...g.attributes.normal.array], A: Array(g.attributes.position.count).fill(1), I: [...g.index.array] }; }); for (const v of [-1, 1]) roh.push([4, a, v]); const l = nimm('lid', lider); for (const v of [-1, 1]) roh.push([2, l, v, 1]); }
-    if (art.haar) roh.push([3, nimm('haar', () => netz(haar, [-0.16, 0.68, -0.13], [0.15, 0.97, 0.13], H[3]))]); if (art.kappe) roh.push([5, nimm('kappe', () => netz(kappe, [-0.16, 0.78, -0.13], [0.22, 0.97, 0.13], H[3] * 0.62))]);
+    if (art.kopf) { roh.push([2, nimm('kopf', () => netz(kopf, [-0.15, 0.5, -0.12], [0.15, 0.96, 0.12], H[2]))]); const a = nimm('auge', () => { const g = new THREE.SphereGeometry(0.0128, [16, 8, 5][stufe], [12, 6, 4][stufe]); return { P: [...g.attributes.position.array], N: [...g.attributes.normal.array], A: Array(g.attributes.position.count).fill(1), I: [...g.index.array] }; }); for (const v of [-1, 1]) roh.push([4, a, v]); const l = stufe < 2 && nimm('lid', lider); if (l) for (const v of [-1, 1]) roh.push([2, l, v, 1]); }
+    if (art.haar) roh.push([3, nimm('haar', () => netz(haar, [-0.16, 0.68, -0.13], [0.15, 0.97, 0.13], H[3]))]); if (art.kappe) roh.push([5, nimm('kappe', () => netz(stufe ? kappeGrob : kappe, [-0.16, 0.77, -0.14], [0.23, 0.98, 0.14], H[3] * (stufe > 1 ? 0.8 : 0.62)))]);
     if (art.haube) roh.push([2, nimm('kopf', () => netz(kopf, [-0.15, 0.5, -0.12], [0.15, 0.96, 0.12], H[2]))]);
     const P = [], N = [], T = [], A = [], SI = [], SW = [], I = [];
     for (const [t, m, v, lid] of roh) {
@@ -2911,7 +2914,7 @@ const Koerper = (() => {
     }
     const g = new THREE.BufferGeometry(); for (const [n, a, k] of [['position', P, 3], ['normal', N, 3], ['teil', T, 1], ['ecke', A, 1], ['skinWeight', SW, 4]]) g.setAttribute(n, new THREE.Float32BufferAttribute(a, k)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(SI, 4)); g.setIndex(I); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), 1.5); return g;
   }
-  const lager = {}, geo = art => { const k = [art.dick, art.kopf, art.haar, art.kappe, art.haube].map(q => q ? 1 : 0).join(''); return lager[k] ??= [baue(0, art), baue(1, art)]; };
+  const lager = {}, geo = art => { const k = [art.dick, art.kopf, art.haar, art.kappe, art.haube].map(q => q ? 1 : 0).join(''); return lager[k] ??= [baue(0, art), baue(1, art)]; }, geoFern = art => baue(2, art);
   // Helm und Visier als eigene Netze (andere Materialien)
   const lose = {}, fest = (n, f, a, b, h) => lose[n] ??= (() => { const m = netz(f, a, b, h), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(m.P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(m.N, 3)); g.setIndex(m.I); return g; })();
 
@@ -2989,7 +2992,7 @@ const Koerper = (() => {
     const sk = new THREE.Skeleton(kn, inv), neu = sk.update; sk.update = function () { for (const b of kn) b.rechne?.(); neu.call(this); };
     k.bind(sk, new THREE.Matrix4()); M.g.add(k); k.onBeforeRender = (r, s, kam) => { const e = k.matrixWorld.elements, w = hypot(e[12] - kam.position.x, e[13] + 1 - kam.position.y, e[14] - kam.position.z) * (kam.fov ?? 50) / 50, z = G2[w > 9 ? 1 : 0]; if (k.geometry !== z) k.geometry = z; }; return k;
   }
-  return { geo, figur, material, netz, kap, ell, sm, sx, helm: () => fest('helm', helmF, [-0.2, 0.62, -0.17], [0.2, 0.98, 0.17], 0.0095), visier: () => fest('visier', visier, [-0.02, 0.72, -0.17], [0.2, 0.88, 0.17], 0.0062), NEIG };
+  return { geo, geoFern, figur, material, netz, kap, ell, sm, sx, helm: () => fest('helm', helmF, [-0.2, 0.62, -0.17], [0.2, 0.98, 0.17], 0.0095), visier: () => fest('visier', visier, [-0.02, 0.72, -0.17], [0.2, 0.88, 0.17], 0.0062), NEIG };
 })();
 </script>
 <script>
@@ -3431,6 +3434,96 @@ const Boxenhaus = (() => {
   // Garage auf eine andere Nation umlackieren
   Welt.garage = (i, t) => { const g = garagen[i]; if (!g || g.t === t) return; g.t = t; for (const [o, m] of [[g.s, blende], [g.w, rueckwand], [g.f, boxenplatz]]) { o.material.map.dispose(); o.material.map = bildTex(m(t)); if (o.material.emissiveMap) o.material.emissiveMap = o.material.map; } const f = new THREE.Color(t.basis).convertSRGBToLinear(); g.h.color.copy(f); staende[i].color.copy(f); g.n2.color.copy(new THREE.Color(t.nase ?? t.basis).convertSRGBToLinear()); leute.forEach((q, k) => { if (q[4] === i) teamLeute.farbe(k, t.basis); }); };
   return { schritt, G, garagen };
+})();
+</script>
+<script>
+// ---------- Publikum ----------
+// Die Zuschauer, die der Kamera am naechsten sind, bekommen den modellierten Koerper statt der einfachen Figur: gleiche Haltung,
+// gleiche Farben, gleicher Jubel, aber mit Gesicht, Haaren, Haenden und Kleidung. Weiter weg bleibt die einfache Figur stehen.
+const Publikum = (() => {
+  const { min, max, abs, sin, hypot } = Math, KLEIN = matchMedia('(pointer: coarse)').matches, ZAHL = KLEIN ? 40 : 130, NAH = KLEIN ? 5 : 14, WEIT = KLEIN ? 18 : 34;
+  let netze = null, liste = [], quellen = 0, takt = 0; const M = new THREE.Matrix4(), C = new THREE.Color(), V = new THREE.Vector3();
+  function langhaar(x, y, z) {
+    const s = (a, b, k) => Koerper.sx(a, b, k); let d = Koerper.ell(x + 0.018, y - 0.828, z, 0.112, 0.107, 0.09); d = Koerper.sm(d, Koerper.ell(x + 0.062, y - 0.69, z, 0.052, 0.17, 0.098), 0.05);
+    d += sin(z * 150 + sin(y * 24) * 1.6) * 0.0022 + sin(z * 61 + y * 13) * 0.002; const stirn = 0.868 - max(0, min(1, (0.05 - x) / 0.055)) * 0.42; return s(d, stirn - y, 0.012);
+  }
+  function geo(art, fein) {
+    const w = { kopf: 1, haar: art !== 1, kappe: art === 2 }, alt = fein ? Koerper.geo(w)[1] : Koerper.geoFern(w), P = [...alt.attributes.position.array], N = [...alt.attributes.normal.array], T = [...alt.attributes.teil.array], A = [...alt.attributes.ecke.array], I = [...alt.index.array], K = [], sw = alt.attributes.skinWeight.array, si = alt.attributes.skinIndex.array, n0 = T.length;
+    const TEIL = [[0], [0, 2], [2], [2, 4], [4], [0, 3], [3], [3, 5], [5], [0, 6], [6], [6, 8], [8], [0, 7], [7], [7, 9], [9], [1]];
+    for (let i = 0; i < n0; i++) { const g = {}; for (let k = 0; k < 4; k++) { const w = sw[i * 4 + k], z = TEIL[si[i * 4 + k]]; for (const t of z) g[t] = (g[t] ?? 0) + w / z.length; } const l = Object.entries(g).sort((a, b) => b[1] - a[1]); if (T[i] === 0 && P[i * 3 + 1] > 0.5 && abs(P[i * 3 + 2]) < 0.1) { K.push(0, 1, max(0, min(0.8, (P[i * 3 + 1] - 0.52) / 0.12))); continue; } const b = l[1] ?? [l[0][0], 0]; K.push(+l[0][0], +b[0], b[1] / (l[0][1] + b[1])); }
+    if (art === 1) { const m = Koerper.netz(langhaar, [-0.17, 0.44, -0.14], [0.13, 0.97, 0.14], fein ? 0.02 : 0.032), ab = P.length / 3; for (let i = 0; i < m.P.length; i += 3) { P.push(m.P[i], m.P[i + 1], m.P[i + 2]); N.push(m.N[i], m.N[i + 1], m.N[i + 2]); T.push(3); A.push(m.A[i / 3]); K.push(1, 1, 0); } for (const i of m.I) I.push(ab + i); }
+    const g = new THREE.BufferGeometry(); for (const [n, a, k] of [['position', P, 3], ['normal', N, 3], ['stueck', T, 1], ['ecke', A, 1], ['kn', K, 3]]) g.setAttribute(n, new THREE.Float32BufferAttribute(a, k)); g.setIndex(I); return g;
+  }
+  function material() {
+    const m = new THREE.MeshStandardMaterial({ roughness: 0.85 }), N = Koerper.NEIG.toFixed(4); m.onBeforeCompile = s => {
+      Object.assign(s.uniforms, Welt.leuteU);
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float stueck,ecke;attribute vec3 kn;varying vec3 vS,vB;varying float vT,vE,vH;varying vec4 vW;' + Welt.leuteGLSL + `
+        vec3 los(float t,vec3 p){float v=mod(t,2.)<.5?-1.:1.;if(t<.5)return p;if(t<1.5)return p-vec3(0.,.692,-.012);if(t<3.5)return p-vec3(v*.104,-.01,0.);if(t<5.5)return p-vec3(v*.107,-.42,0.);
+          vec3 q=dz(-v*${N})*(p-vec3(v*.2,.445,0.));return t<7.5?q:q+vec3(0.,.3,0.);}
+        vec3 losN(float t,vec3 n){float v=mod(t,2.)<.5?-1.:1.;return t<5.5?n:dz(-v*${N})*n;}`)
+        .replace('#include <beginnormal_vertex>', `vec3 p0=vec3(position.z,position.y,-position.x),n0=vec3(normal.z,normal.y,-normal.x);koerper(kn.x);vec3 pp=mR*los(kn.x,p0)+mT;vec3 objectNormal=mR*losN(kn.x,n0);
+          if(kn.z>.004){koerper(kn.y);pp=mix(pp,mR*los(kn.y,p0)+mT,kn.z);objectNormal=mix(objectNormal,mR*losN(kn.y,n0),kn.z);}objectNormal=normalize(objectNormal);`)
+        .replace('#include <begin_vertex>', 'vec3 transformed=pp;transformed.xz*=.95+.14*fract(wer.z*17.3);vS=position;vT=stueck;vE=ecke;vW=wer;vH=transformed.y;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+        #define wer vW
+        varying vec3 vS,vB;varying float vT,vE,vH;varying vec4 vW;float falte=0.,rauh=.85;
+        float sh(vec3 p){return fract(sin(dot(p,vec3(12.98,78.2,37.7)))*43758.5);}
+        float sn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(sh(i),sh(i+vec3(1,0,0)),f.x),mix(sh(i+vec3(0,1,0)),sh(i+vec3(1,1,0)),f.x),f.y),mix(mix(sh(i+vec3(0,0,1)),sh(i+vec3(1,0,1)),f.x),mix(sh(i+vec3(0,1,1)),sh(i+vec3(1,1,1)),f.x),f.y),f.z);}
+        float li(float x,float b){float w=fwidth(x)*.75+1e-5;return 1.-smoothstep(b-w,b+w,abs(x));}
+        float ab(float x){float w=fwidth(x)*.75+1e-5;return smoothstep(-w,w,x);}`)
+        .replace('#include <color_fragment>', 'vec3 hemd=vColor;' + Welt.leuteFarben + `
+          vec3 p=vS,c;float v=abs(p.z);float x1=fract(wer.x*7.7+wer.z),x2=fract(wer.y*31.),x3=fract(wer.x*3.9+wer.y*5.3);
+          if(vT<.5){
+            float ry=p.y-.445,rz=v-.2,lang=ry*-.8678+rz*.4969,grenze=mix(.158,.2,smoothstep(.46,.3,p.y)),arm=step(-.1,p.y)*ab(v-grenze),bein=step(p.y,-.06)*(1.-arm),vorn=step(0.,p.x);
+            float gel=max(max(exp(-pow((lang-.3)/.07,2.))*arm,exp(-pow((p.y+.42)/.09,2.))),max(exp(-pow((p.y-.08)/.09,2.))*(1.-arm),exp(-pow((p.y+.09)/.07,2.))));
+            float la=mix(p.y,lang,arm),wq=sn(p*vec3(11.,5.,11.)+wer.xyz*9.),fq=la*88.+wq*11.+p.x*20.*(1.-arm);
+            falte=(sn(p*vec3(12.,7.,12.)+wer.zxy*7.)*.9+sn(p*vec3(28.,16.,28.))*.35)*.007+(.5+.5*sin(fq))*(.35+.65*sn(p*vec3(22.,9.,22.)+7.))*.0065*gel;float hoch=.80+.34*clamp(falte*62.,0.,1.);
+            c=hemd;
+            if(x2>.72)c=mix(c,c*.35+vec3(.02),ab(.035-abs(p.y-.335)));                                         // Querstreifen
+            else if(x2>.52)c=mix(c,mix(vec3(.7),vec3(.03),step(.4,dot(hemd,vec3(.4)))),ab(grenze-v)*vorn*step(x1,.6)*max(li(length(vec2(p.z,p.y-.33))-.036,.006),max(ab(.075-v)*li(p.y-.262,.007),ab(.05-v)*li(p.y-.242,.004))));   // Aufdruck
+            else if(x2<.16){float ka=step(.5,fract(p.z*14.))*.5+step(.5,fract(la*14.))*.5;c*=.45+.75*ka;}        // kariert
+            if(x1>.6){c=mix(c,c*.6,li(p.z,.006)*vorn);c=mix(c,vec3(.4),li(p.z,.002)*vorn*.8);}                    // Jacke mit Reissverschluss
+            float kurz=x1>.6?1.:0.,sl=ab(lang-.185);c=mix(c,c*.7,li(lang-.18,.006)*arm*(1.-kurz));float haut1=arm*sl*(1.-kurz);
+            float hals=ab(p.y-.50)*ab(.073+.012*step(.3,x3)-length(vec2(p.x+.004,v*.88)))*(1.-arm);c=mix(c,c*.72,ab(p.y-.50)*li(length(vec2(p.x+.004,v*.88))-.083-.012*step(.3,x3),.007)*(1.-arm));
+            float bu=ab(-.045-p.y)*(1.-arm);vec3 ho=hose*(.86+.25*sn(p*vec3(9.,3.,9.)));ho*=1.-.35*li(v-.185+p.y*.05,.002);c=mix(c,ho,bu);c=mix(c,vec3(.02,.013,.01),li(p.y+.035,.012)*(1.-arm)*step(x1,.45));
+            float knie=x3>.80?ab(-.43-p.y):0.,schuh=ab(-.785-p.y);c*=hoch;vec3 hk=haut*(.94+.1*sn(p*60.));c=mix(c,hk,max(haut1,max(hals,knie*bein)));falte*=1.-.85*max(haut1,max(hals,knie*bein));
+            vec3 sf=x3<.45?vec3(.55):x3<.8?vec3(.03):hemd*.8;c=mix(c,mix(sf,vec3(.5),ab(-.862-p.y)),schuh);
+          }
+          else if(vT<1.5){c=haut*(.95+.1*sn(p*90.));rauh=.6;}
+          else if(vT<2.5){
+            c=haut*(.93+.12*sn(p*70.));float vorn=smoothstep(.02,.07,p.x);c=mix(c,c*vec3(1.12,.8,.76),vorn*exp(-pow(length(vec2(v-.045,p.y-.762))/.02,2.))*.55);
+            float lip=smoothstep(1.05,.85,length(vec2(v/.0265,(p.y-.7335)/(.0115-v*.12))))*step(.07,p.x);c=mix(c,c*vec3(.82,.45,.44),lip*.85);
+            float mund=vF>.5?1.:0.;vec2 mo=vec2(v/.021,(p.y-.731)/.0125);float mm=(1.-smoothstep(.85,1.,length(mo)))*step(.07,p.x)*mund;c=mix(c,mix(vec3(.09,.015,.015),vec3(.55,.51,.46),ab(p.y-.7335)),mm);   // jubelnd: Mund offen
+            float bt=smoothstep(.756,.735,p.y)*smoothstep(.672,.69,p.y)*smoothstep(.0,.03,p.x)*(1.-lip)*(1.-mm);bt=max(bt,exp(-pow((p.y-.7505)/.005,2.))*step(v,.024)*step(.07,p.x));float ba=vArtL>.5?0.:x3<.3?.95:x3<.6?.4:.08;c=mix(c,c*.35+haar*.4,bt*ba);
+            float br=smoothstep(1.,.55,length(vec2((v-.033)/.0195,(p.y-.8185-.0035*cos((v-.026)*90.))/.0046)))*step(.05,p.x);c=mix(c,haar*.8,br*.85);
+            c*=1.-.35*exp(-pow(length(vec2((v-.032)/.02,(p.y-.797)/.0095)),2.))*step(.06,p.x);rauh=mix(.55,.4,lip);
+            if(x2>.44&&x2<.56){float gl=1.-smoothstep(.92,1.,length(vec2((v-.034)/.027,(p.y-.796)/.0175)));gl=max(gl,li(p.y-.803,.003)*step(-.02,p.x)*step(v,.1));gl*=step(-.01,p.x)*step(.735,p.y);c=mix(c,vec3(.008),gl);rauh=mix(rauh,.12,gl);}   // Sonnenbrille
+          }
+          else if(vT<3.5){float s=sn(vec3(p.x*60.,p.y*40.,p.z*420.))*.6+sn(vec3(p.x*30.,p.y*90.,p.z*700.))*.4;c=haar*(.55+.9*s);rauh=.5;falte=s*.0014;}
+          else if(vT<4.5){float r=length(vec2(v-.032,p.y-.797));c=vec3(.42,.39,.36);c=mix(c,vec3(.06,.035,.02),smoothstep(.0075,.0064,r));c=mix(c,vec3(.004),smoothstep(.0035,.0026,r));rauh=.15;if(x2>.44&&x2<.56){c=vec3(.008);}}
+          else{c=x2>.5?hemd:vec3(.42,.02,.02);c*=.9+.2*sn(p*300.);float na=li(fract(atan(p.z,p.x+.012)*.9549)-.5,.012)*step(p.x,.1);c*=1.-.3*na;}
+          diffuseColor.rgb=c*(vT>1.5&&vT<2.5?mix(.8,1.,smoothstep(.25,.8,vE)):mix(.42,1.,vE))*(.6+.4*smoothstep(.0,.75,vH));`)
+        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=rauh;')
+        .replace('#include <normal_fragment_maps>', 'vec3 dxx=dFdx(-vViewPosition),dyy=dFdy(-vViewPosition);float hx=dFdx(falte),hy=dFdy(falte);vec3 qa=cross(dyy,normal),qb=cross(normal,dxx);float qd=dot(dxx,qa);normal=normalize(abs(qd)*normal-sign(qd)*(hx*qa+hy*qb));')
+        .replace('varying vec3 vS,vB;', 'varying float vF,vArtL;varying vec3 vS;');
+      s.vertexShader = s.vertexShader.replace('varying vec3 vS,vB;', 'attribute float langes;varying float vF,vArtL;varying vec3 vS;').replace('vH=transformed.y;', 'vH=transformed.y;vF=mJ;vArtL=langes;');
+    }; return m;
+  }
+  function baue() {
+    const m = material(); netze = [0, 1, 2, 3, 4, 5].map(b => { const a = b % 3, g = geo(a, b < 3), o = new THREE.InstancedMesh(g, m, ZAHL); g.setAttribute('wer', new THREE.InstancedBufferAttribute(new Float32Array(ZAHL * 4), 4)); g.setAttribute('langes', new THREE.InstancedBufferAttribute(new Float32Array(ZAHL).fill(a === 1 ? 1 : 0), 1)); o.setColorAt(0, C); o.count = 0; o.frustumCulled = false; o.receiveShadow = true; o.matrixAutoUpdate = false; Welt.szene.add(o); return o; });
+  }
+  const bruch = x => x - Math.floor(x);
+  function sammle() {
+    liste = []; quellen = Welt.leute.length; for (const q of Welt.leute) { q.o.updateWorldMatrix(true, false); const w = q.wer; for (let i = 0; i < q.o.count; i++) { q.o.getMatrixAt(i, M); M.premultiply(q.o.matrixWorld); V.setFromMatrixPosition(M); const a = w[i * 4], b = w[i * 4 + 1], c = w[i * 4 + 2]; liste.push({ x: V.x, y: V.y, z: V.z, m: M.clone(), q, i, w: [a, b, c, w[i * 4 + 3]], art: bruch(a * 11.3) > 0.62 ? 2 : b > 0.55 && c < 0.8 ? 1 : 0, d: 0 }); } }
+  }
+  function schritt(kam) {
+    const u = Welt.leuteU; if (!u) return; if (takt++ % 4 && netze && hypot(u.nahP.value.x - kam.position.x, u.nahP.value.z - kam.position.z) < 4) return; if (!netze) baue(); if (quellen !== Welt.leute.length) sammle();
+    const k = kam.position; kam.getWorldDirection(V); const nah = []; for (const p of liste) { const x = p.x - k.x, y = p.y - k.y, z = p.z - k.z; if (abs(x) > WEIT || abs(z) > WEIT) continue; p.d = hypot(x, y, z); if (p.d < WEIT && x * V.x + y * V.y + z * V.z > -1.5) nah.push(p); }
+    nah.sort((a, b) => a.d - b.d); const n = min(ZAHL, nah.length); u.nahP.value.set(k.x, k.y, k.z, nah.length > ZAHL ? (nah[n - 1].d + nah[n].d) / 2 : WEIT); u.nahD.value.copy(V);
+    const z = [0, 0, 0, 0, 0, 0]; for (let j = 0; j < n; j++) { const p = nah[j], t = p.art + (j < NAH ? 0 : 3), o = netze[t], i = z[t]++; o.setMatrixAt(i, p.m); p.q.o.getColorAt(p.i, C); o.setColorAt(i, C); o.geometry.attributes.wer.array.set(p.w, i * 4); }
+    netze.forEach((o, a) => { o.count = z[a]; o.visible = z[a] > 0; if (z[a]) { o.instanceMatrix.needsUpdate = o.instanceColor.needsUpdate = o.geometry.attributes.wer.needsUpdate = true; } });
+  }
+  return { schritt, netze: () => netze };
 })();
 </script>
 <script>
@@ -5131,7 +5224,7 @@ const Spiel = (() => {
     }
     klang(dt); anzeige(dt);
     const innen = z.modus === 'pause' ? null : kabineAn ? Einsatz.ich.F : ich.a.cockpit?.g.visible ? ich : null; if (!innen) spiegelTakt = 0; else if (spiegelTakt++ % (schaerfe > 0.85 ? 2 : 5) === 0) { if (innen === ich) Cockpit.spiegelBild(bild, Welt.szene, ich.a.aufbau, [-1.1, 1.22, 0], 1.1); else { kamera.layers.disable(2); Cockpit.spiegelBild(bild, Welt.szene, innen.m.auf, [innen.m.info.cockpit[0] - (innen.typ === 'sc' ? 2.2 : 4), innen.typ === 'sc' ? 1.2 : 2.1, 0], innen.typ === 'sc' ? 0.7 : 1.6); } }
-    Wald.schritt(kamera.position); bild.render(Welt.szene, kamera);
+    Wald.schritt(kamera.position); Publikum.schritt(kamera); bild.render(Welt.szene, kamera);
   }
 
   $('start').onclick = start; $('weiter').onclick = pause; $('neu').onclick = start; $('nochmal').onclick = () => netz ? zurLobby() : start(); $('menue').onclick = $('menue2').onclick = () => netz ? verlasse() : titel(); $('pauseKnopf').onclick = pause; $('kameraKnopf').onclick = e => { waehleSicht(z.sicht + 1); e.currentTarget.blur(); };
