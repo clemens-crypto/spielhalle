@@ -410,7 +410,7 @@ const Physik = (() => {
     return {
       x, z, th, vx: 0, vy: 0, r: 0,    // Tempo vorwaerts, seitwaerts, Drehrate
       lenk: 0, delta: 0, gang: 1, schalt: 0, drehzahl: 4000, rueckwaerts: false,
-      ax: 0, ay: 0, rutsch: 0, untergrund: 'asphalt', i: f.i, s: f.s, quer: f.quer, gas: 0, bremse: 0,
+      ax: 0, ay: 0, rutsch: 0, block: 0, durch: 0, qualmV: 0, untergrund: 'asphalt', i: f.i, s: f.s, quer: f.quer, gas: 0, bremse: 0,
       seite: -1, schutz: 0, schaden: heil(), ereignisse: [],
     };
   }
@@ -450,7 +450,7 @@ const Physik = (() => {
     if (c.schalt > 0) c.schalt -= dt;
     else if (c.gang < 8 && nZu(c.gang) > 11750) { c.gang++; c.schalt = 0.05; }
     else if (c.gang > 1 && nZu(c.gang - 1) < 10300) { c.gang--; c.schalt = 0.04; }
-    const nSoll = D.total ? 0 : Math.max(nZu(c.gang), 4000 + 5500 * (c.vx < 15 ? gas : 0));
+    const nSoll = D.total ? 0 : Math.max(nZu(c.gang), 4000 + 5500 * (c.vx < 15 ? gas : 0) + 2200 * c.durch);
     c.drehzahl += (Math.min(nSoll, 12200) - c.drehzahl) * Math.min(1, dt * 25);
     const hintenHeil = (D.raeder[2] ? 1 : 0) + (D.raeder[3] ? 1 : 0), vornHeil = (D.raeder[0] ? 1 : 0) + (D.raeder[1] ? 1 : 0);
     let antrieb = 0;
@@ -468,7 +468,12 @@ const Physik = (() => {
 
     // Laengskraefte: Bremsen mit ABS, Antrieb hinten mit Traktionshilfe
     const vz = klemme(c.vx / 0.5, -1, 1), br = c.rueckwaerts ? 0 : bremse * A.bremse;
-    const xV = -vz * Math.min(br * A.bremseVorn, maxV * (e.hilfe ? 0.88 : 0.95));
+    // Vollbremsung: im Trockenen qualmen die Vorderraeder, auf Nasse und Schnee blockieren sie und das Auto rutscht weiter
+    const rutschig = Math.max(glatt, wetter.grip < 0.97 ? 0.3 : 0, c.untergrund === 'gras' ? 0.5 : 0), voll = !D.total && !c.rueckwaerts && c.vx > 1.5 && bremse > 0.82;
+    c.block += ((voll ? (rutschig > 0.25 ? (e.hilfe ? 0.9 : 1) : e.hilfe ? 0.12 : 0.55) : 0) - c.block) * Math.min(1, dt * (voll ? 7 : 14));
+    c.qualmV = voll && c.vx > 7 && br > maxV * 0.5 && c.untergrund !== 'gras' ? klemme(c.vx / 30, 0.3, 1) * (rutschig > 0.25 ? 0.5 : 1) : 0;
+    const gleit = c.block * (rutschig > 0.25 ? 1 : 0) * (e.mensch ? 1 : 0.3);
+    const xV = -vz * Math.min(br * A.bremseVorn, maxV * (e.hilfe ? 0.88 : 0.95) * (1 - gleit * 0.22));
     let xH = -vz * Math.min(br * (1 - A.bremseVorn), maxH * (e.hilfe ? 0.7 : 0.85)) + antrieb;
     let quote = 1;
     if (e.hand && !D.total) { xH = -vz * maxH * 0.55 + antrieb * 0.35; quote = 0.4; }
@@ -477,7 +482,7 @@ const Physik = (() => {
     const nenn = Math.max(Math.abs(c.vx), 5), kurve = a => Math.sin(A.reifenC * Math.atan(A.reifenB * a));
     const aV = Math.atan2(c.vy + A.vorn * c.r, nenn) - c.delta * (c.vx < 0 ? -1 : 1);
     const aH = Math.atan2(c.vy - A.hinten * c.r, nenn);
-    const yV = -kurve(aV) * maxV * Math.sqrt(Math.max(0.1, 1 - (xV / maxV) ** 2));
+    const yV = -kurve(aV) * maxV * (1 - gleit * 0.55) * Math.sqrt(Math.max(0.1, 1 - (xV / maxV) ** 2));
     const wunschH = -kurve(aH) * maxH;
     if (e.hilfe && !e.hand) {
       const frei = Math.sqrt(Math.max(0.06, 1 - (wunschH / maxH) ** 2)) * maxH * (0.94 + ((e.mensch ? glatt * 0.3 : 0) + falsch * 0.32) * Math.min(1, Math.abs(wunschH / maxH) * 1.2));      // geradeaus stabil, in Kurven bricht das Heck aus
@@ -504,6 +509,9 @@ const Physik = (() => {
     c.vx += (ax + c.vy * c.r) * dt;
     c.vy += (ay - c.vx * c.r) * dt;
     c.r += (dr - c.r * (e.hilfe ? 1.4 : 1) * (1 - falsch * 0.5)) * dt;
+
+    // Durchdrehende Hinterraeder beim Anfahren und bei zu viel Gas
+    const dreh = !c.rueckwaerts && gas > 0.75 && hintenHeil ? Math.max(klemme(1 - c.vx / (13 + rutschig * 26), 0, 1), ueber > 1.02 ? 0.7 : 0) * gas : 0; c.durch += (dreh - c.durch) * Math.min(1, dt * (dreh > c.durch ? 10 : 5));
 
     // Bei Schritttempo rollt das Auto ohne Schlupf, sonst wird das Modell instabil
     const misch = klemme(1 - (tempo - 2) / 3, 0, 1) * Math.min(1, dt * 20) * (gas > 0.8 && e.hand ? 0 : 1);
@@ -977,7 +985,7 @@ const Auto = (() => {
     if (geist) {      const m = new THREE.MeshBasicMaterial({ color: farbe('#cfe6ff'), transparent: true, opacity: 0.22, depthWrite: false });
       g.traverse(o => { if (o.isMesh) { o.material = m; o.castShadow = false; } });
     }
-    return { g, aufbau, glut, ring, rumpf, front, heck, helm, raeder, team, drehung: 0, nick: 0, roll: 0, sack: 0, hub: 0 };
+    return { g, aufbau, glut, ring, rumpf, front, heck, helm, raeder, team, drehung: 0, drehV: 0, nick: 0, roll: 0, sack: 0, hub: 0 };
   }
 
   // Blech verbeulen: Punkte nahe der Aufprallstelle zurueckdruecken und verwerfen
@@ -997,8 +1005,10 @@ const Auto = (() => {
   }
   function repariere(a) {
     a.rumpf.children.forEach((m, i) => { const o = i ? GEO.rumpfDunkel : GEO.rumpfLack; if (m.geometry !== o) { m.geometry.dispose(); m.geometry = o; } });
-    a.front.visible = a.heck.visible = true; a.raeder.forEach(r => { r.halter.visible = true; });
+    a.front.visible = a.heck.visible = true; a.raeder.forEach(r => { r.halter.visible = true; }); russ(a, 0);
   }
+  // Nach einem Brand ist der Lack schwarz verkohlt
+  function russ(a, w) { if (a.russ === w) return; a.russ = w; a.team.lack.color.setScalar(1 - 0.88 * w); a.team.lack.clearcoat = 0.8 * (1 - w); a.team.lack.roughness = 0.42 + 0.5 * w; }
 
   const X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), B = new THREE.Matrix4();
   // Auto auf das Gelaende stellen; Aufbau nickt, rollt und sackt bei fehlenden Raedern ab
@@ -1019,15 +1029,15 @@ const Auto = (() => {
     const v = Math.abs(c.vx), rau = c.untergrund === 'asphalt' ? 0.0012 : c.untergrund === 'kerb' ? 0.006 : 0.007;
     const zitter = Math.min(1, v / 40) * rau * (Math.sin(performance.now() / 9) + Math.sin(performance.now() / 23));
     a.aufbau.rotation.set(a.roll, 0, a.nick + zitter); a.aufbau.position.y = a.sack + zitter * 0.6;
-    if (!fest) a.drehung -= c.vx / 0.36 * dt;             // auf dem Abschleppwagen stehen die Raeder
+    if (!fest) { a.drehV -= c.vx / 0.36 * (1 - (c.block ?? 0)) * dt; a.drehung -= (c.vx / 0.36 * (1 - (c.block ?? 0) * 0.55) + (c.durch ?? 0) * 75) * dt; }             // auf dem Abschleppwagen stehen die Raeder
     a.hitze = klemme((a.hitze ?? 0) + ((c.ax < -8 && v > 12 && !fest ? klemme((-c.ax - 6) / 18, 0, 1.6) * Math.min(1, v / 40) : 0) - (a.hitze ?? 0) * 0.55) * dt, 0, 1); if (a.glut) a.glut.opacity = a.hitze * 0.95;
     a.raeder.forEach((r, i) => {
-      r.rad.rotation.z = a.drehung; r.halter.rotation.y = i < 2 ? -c.delta : 0;
+      r.rad.rotation.z = i < 2 ? a.drehV : a.drehung; r.halter.rotation.y = i < 2 ? -c.delta : 0;
       r.halter.rotation.x = i < 2 ? (i ? 0.04 : -0.04) : 0;
     });
   }
 
-  return { TEAMS, RADORT, MAT, baue, teil, delle, repariere, stelle, vereine, std, loft, lackiere };
+  return { TEAMS, RADORT, MAT, baue, teil, delle, repariere, russ, stelle, vereine, std, loft, lackiere };
 })();
 </script>
 <script>
@@ -1615,21 +1625,23 @@ const Welt = (() => {
   if (STADT) Stadt.baue({ szene, W, himmelU, std, farbe, textur, leinwand, lage, zufall, rauschGLSL, mitWetter, stahl });
 
   // ---------- Reifenspuren als Ringpuffer ----------
-  const MAX = 2400, spurPos = new Float32Array(MAX * 18), spurGeo = new THREE.BufferGeometry();
+  const MAX = 4800, spurPos = new Float32Array(MAX * 18), spurGeo = new THREE.BufferGeometry();
   spurGeo.setAttribute('position', new THREE.BufferAttribute(spurPos, 3).setUsage(THREE.DynamicDrawUsage));
   const spurMesh = new THREE.Mesh(spurGeo, new THREE.MeshBasicMaterial({ color: farbe('#0c0c0d'), transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide, ...lage(6) }));
   spurMesh.frustumCulled = false; szene.add(spurMesh);
   let naechste = 0;
   function spuren(f) {
-    const c = f.c; if (c.rutsch < 0.22) { f.spur = null; return; }
-    const co = Math.cos(c.th), si = Math.sin(c.th), jetzt = [-0.95, -0.58, 0.58, 0.95].map(q => { const x = c.x - co * 1.5 - si * q, z = c.z - si * 1.5 + co * q; return [x, hoehe(x, z) + 0.065, z]; });
-    const alt = f.spur;
-    if (alt && Math.hypot(jetzt[0][0] - alt[0][0], jetzt[0][2] - alt[0][2]) < 0.4) return;
-    if (alt && Math.hypot(jetzt[0][0] - alt[0][0], jetzt[0][2] - alt[0][2]) < 8) for (const k of [0, 2]) {
-      [alt[k], alt[k + 1], jetzt[k], jetzt[k], alt[k + 1], jetzt[k + 1]].forEach((v, i) => spurPos.set(v, naechste * 18 + i * 3)); naechste = (naechste + 1) % MAX;
-      spurGeo.attributes.position.needsUpdate = true;
-    }
-    f.spur = jetzt;
+    const c = f.c, co = Math.cos(c.th), si = Math.sin(c.th); f.spur ??= [null, null];
+    [[-1.5, Math.max(c.rutsch, (c.durch ?? 0) * (c.vx > 0.5 ? 1 : 0)), 0.58], [1.75, Math.max((c.qualmV ?? 0) * 0.6, c.rutsch - 0.35), 0.6]].forEach(([l, stark, innen], a) => {
+      if (stark < 0.22) { f.spur[a] = null; return; }
+      const jetzt = [-innen - 0.36, -innen, innen, innen + 0.36].map(q => { const x = c.x + co * l - si * q, z = c.z + si * l + co * q; return [x, hoehe(x, z) + 0.065, z]; }), alt = f.spur[a], weg = alt ? Math.hypot(jetzt[0][0] - alt[0][0], jetzt[0][2] - alt[0][2]) : 0;
+      if (alt && weg < 0.4) return;
+      if (alt && weg < 8) for (const k of [0, 2]) {
+        [alt[k], alt[k + 1], jetzt[k], jetzt[k], alt[k + 1], jetzt[k + 1]].forEach((v, i) => spurPos.set(v, naechste * 18 + i * 3)); naechste = (naechste + 1) % MAX;
+        spurGeo.attributes.position.needsUpdate = true;
+      }
+      f.spur[a] = jetzt;
+    });
   }
 
   return Object.assign(api, { W, SONNE, sonne, himmelU, randU, dunstU, neuerHimmel: () => himmelNeu(), szene, sonneAuf, baueHimmel, spuren });
@@ -1649,7 +1661,9 @@ const Effekte = (() => {
       transparent: true, depthWrite: false, blending: funken ? THREE.AdditiveBlending : THREE.NormalBlending, uniforms: { bild: { value: 900 } },
       vertexShader: 'attribute float groesse;attribute vec4 farbe;varying vec4 f;varying float n;uniform float bild;void main(){f=farbe;n=fract(sin(float(position.x*7.+position.z))*43.);vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=min(groesse*bild/max(-p.z,.5),420.);}',
       fragmentShader: funken
-        ? 'varying vec4 f;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(f.rgb,f.a*smoothstep(.5,.05,d));}'
+        ? 'varying vec4 f;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(f.rgb,f.a*smoothstep(.5,.05,d));}'.replace('varying vec4 f;void main(){float d=length(gl_PointCoord-.5);', funken === 'feuer' ? `varying vec4 f;varying float n;
+           float h(vec2 p){return fract(sin(dot(p,vec2(12.98,78.2)))*43758.5);}float r(vec2 p){vec2 i=floor(p),q=fract(p);q=q*q*(3.-2.*q);return mix(mix(h(i),h(i+vec2(1,0)),q.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),q.x),q.y);}
+           void main(){vec2 p=gl_PointCoord;float w=r(vec2(p.x*5.,p.y*3.)+f.a*9.+n*40.)*.65+r(p*11.+n*70.)*.35;float d=length((p-vec2(.5,.56))*vec2(1.35,1.))+(w-.5)*.55;` : 'varying vec4 f;void main(){float d=length(gl_PointCoord-.5);')
         : `varying vec4 f;varying float n;
            float h(vec2 p){return fract(sin(dot(p,vec2(12.98,78.2)))*43758.5);}
            float r(vec2 p){vec2 i=floor(p),q=fract(p);q=q*q*(3.-2.*q);return mix(mix(h(i),h(i+vec2(1,0)),q.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),q.x),q.y);}
@@ -1664,27 +1678,37 @@ const Effekte = (() => {
         for (let i = liste.length - 1; i >= 0; i--) {
           const t = liste[i]; t.alter += dt; if (t.alter > t.dauer) { liste.splice(i, 1); continue; }
           t.x += t.vx * dt; t.y += t.vy * dt; t.z += t.vz * dt;
-          if (funken) { t.vy -= 9.8 * dt; const b = hoehe(t.x, t.z) + 0.05; if (t.y < b) { t.y = b; t.vy = Math.abs(t.vy) * 0.35; } }
-          else { const w = Math.exp(-dt * 1.8); t.vx *= w; t.vz *= w; t.vy = t.vy * w + 0.25 * dt; }
+          if (funken === 'feuer') { t.vx *= 1 - dt * 1.5; t.vz *= 1 - dt * 1.5; } else if (funken) { t.vy -= 9.8 * dt; const b = hoehe(t.x, t.z) + 0.05; if (t.y < b) { t.y = b; t.vy = Math.abs(t.vy) * 0.35; } }
+          else if (t.fall) { t.vy -= 9.8 * dt; const b = hoehe(t.x, t.z); if (t.y < b + 0.1 && t.vy < 0) { t.y = b + 0.1; t.vy = 0.6; t.vx *= 0.2; t.vz *= 0.2; t.fall = false; t.a *= 0.6; } } else { const w = Math.exp(-dt * 1.8); t.vx *= w; t.vz *= w; t.vy = t.vy * w + 0.25 * dt; }
         }
         liste.forEach((t, i) => {
           const a = t.alter / t.dauer; pos.set([t.x, t.y, t.z], i * 3); daten[i] = t.g0 + (t.g1 - t.g0) * Math.sqrt(a);
+          if (funken === 'feuer') { col.set([1.9 - a * 0.9, 0.85 * (1 - a) ** 1.3 + 0.1, 0.22 * (1 - a) ** 3, t.a * Math.min(1, a * 9) * (1 - a)], i * 4); return; }
           col.set([...t.f, t.a * (funken ? 1 - a : Math.min(1, a * 8) * (1 - a) ** 1.4)], i * 4);
         });
         g.setDrawRange(0, liste.length); for (const n in g.attributes) g.attributes[n].needsUpdate = true;
       },
     };
   }
-  const wolken = teilchen(700, false), blitze = teilchen(500, true);
+  const wolken = teilchen(1100, false), blitze = teilchen(500, true), flammen = teilchen(420, 'feuer');
   const z = w => (Math.random() - 0.5) * w;
 
   function rauch(x, y, zz, vx, vz, art, menge = 1) {
-    const A = { reifen: [[0.82, 0.83, 0.85], 0.32, 0.6, 3.4, 1.5], staub: [[0.45, 0.4, 0.27], 0.34, 0.6, 3, 1.1], schwarz: [[0.09, 0.09, 0.1], 0.6, 0.6, 4.6, 3.2], weiss: [[0.86, 0.87, 0.89], 0.4, 0.4, 3.2, 1.8], gischt: [[0.7, 0.74, 0.79], 0.17, 0.7, 4.4, 1.0], schnee: [[0.92, 0.95, 1], 0.32, 0.5, 3.2, 0.9] }[art];
-    wolken.neu({ x: x + z(0.4), y: y + 0.15, z: zz + z(0.4), vx: vx + z(1.4), vy: 0.4 + Math.random() * (art === 'schwarz' ? 2.2 : 0.7), vz: vz + z(1.4), f: A[0], a: A[1] * menge, g0: A[2], g1: A[3], dauer: A[4] * (0.8 + Math.random() * 0.5) });
+    const A = { reifen: [[0.82, 0.83, 0.85], 0.32, 0.6, 3.4, 1.5], staub: [[0.45, 0.4, 0.27], 0.34, 0.6, 3, 1.1], schwarz: [[0.09, 0.09, 0.1], 0.6, 0.6, 4.6, 3.2], qualm: [[0.2, 0.2, 0.21], 0.62, 0.9, 7.5, 5], grau: [[0.4, 0.4, 0.41], 0.62, 0.8, 7, 4.2], dampf: [[0.9, 0.92, 0.94], 0.5, 0.5, 5.5, 3], wasser: [[0.82, 0.88, 0.93], 0.5, 0.25, 1.5, 0.7], pulver: [[0.95, 0.95, 0.93], 0.6, 0.25, 2.6, 1.1], weiss: [[0.86, 0.87, 0.89], 0.4, 0.4, 3.2, 1.8], gischt: [[0.7, 0.74, 0.79], 0.17, 0.7, 4.4, 1.0], schnee: [[0.92, 0.95, 1], 0.32, 0.5, 3.2, 0.9] }[art];
+    wolken.neu({ x: x + z(0.4), y: y + 0.15, z: zz + z(0.4), vx: vx + z(1.4), vy: 0.4 + Math.random() * (/schwarz|qualm|dampf/.test(art) ? 2.4 : art === 'grau' ? 1.5 : 0.7), vz: vz + z(1.4), f: A[0], a: A[1] * menge, g0: A[2], g1: A[3], dauer: A[4] * (0.8 + Math.random() * 0.5) });
   }
   function funken(x, y, zz, vx, vz, n) {
     for (let i = 0; i < n; i++) blitze.neu({ x, y: y + 0.1, z: zz, vx: vx * 0.75 + z(9), vy: Math.random() * 5, vz: vz * 0.75 + z(9), f: [1, 0.62 + Math.random() * 0.25, 0.22], a: 1, g0: 0.09, g1: 0.03, dauer: 0.25 + Math.random() * 0.6 });
   }
+
+  // Offene Flammen, w = Staerke 0..1
+  function feuer(x, y, zz, w, breit = 1) {
+    flammen.neu({ x: x + z(1.5 * breit), y: y + 0.1 + Math.random() * 0.3, z: zz + z(1.1 * breit), vx: z(0.7), vy: 1.4 + Math.random() * 2.2 * w, vz: z(0.7), a: 0.42, g0: 0.7 + 0.8 * w, g1: 0.25, dauer: 0.35 + Math.random() * 0.55 * (0.5 + w) });
+    if (Math.random() < 0.12) blitze.neu({ x, y: y + 0.6, z: zz, vx: z(2), vy: 3 + Math.random() * 3, vz: z(2), f: [1, 0.55, 0.15], a: 1, g0: 0.05, g1: 0.02, dauer: 0.9 });
+    if (Math.random() < 0.05) flammen.neu({ x, y: y + 0.7, z: zz, vx: 0, vy: 0.2, vz: 0, a: 0.16 * w, g0: 6, g1: 6, dauer: 0.25 });      // Lichtschein
+  }
+  // Wassertropfen fuer Strahlrohr und Werfer: fliegen im Bogen und zerstaeuben
+  function tropfen(x, y, zz, vx, vy, vz, streu = 1, art = 'wasser') { wolken.neu({ x, y, z: zz, vx: vx + z(streu), vy: vy + z(streu), vz: vz + z(streu), f: art === 'pulver' ? [0.95, 0.95, 0.93] : [0.8, 0.87, 0.93], a: art === 'pulver' ? 0.5 : 0.42, g0: 0.14, g1: art === 'pulver' ? 2 : 1.3, dauer: art === 'pulver' ? 0.9 : 1.7, fall: art !== 'pulver' }); }
 
   // Abgebrochene Teile mit einfacher Wurf- und Rollbewegung
   const truemmer = [], splitterGeo = new THREE.BoxGeometry(0.22, 0.02, 0.13); splitterGeo.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(72).fill(1), 3));
@@ -1711,7 +1735,7 @@ const Effekte = (() => {
     }
   }
   function schritt(dt) {
-    wolken.schritt(dt); blitze.schritt(dt);
+    wolken.schritt(dt); blitze.schritt(dt); flammen.schritt(dt);
     for (let k = truemmer.length - 1; k >= 0; k--) {
       const t = truemmer[k], p = t.o.position; t.alter += dt;
       if (t.alter > 45) { Welt.szene.remove(t.o); truemmer.splice(k, 1); continue; }
@@ -1731,9 +1755,9 @@ const Effekte = (() => {
       }
     }
   }
-  function leer() { truemmer.forEach(t => Welt.szene.remove(t.o)); truemmer.length = 0; wolken.leer(); blitze.leer(); }
-  const bildhoehe = h => { wolken.m.uniforms.bild.value = blitze.m.uniforms.bild.value = h; };
-  return { rauch, funken, abgerissen, splitter, schritt, leer, bildhoehe };
+  function leer() { truemmer.forEach(t => Welt.szene.remove(t.o)); truemmer.length = 0; wolken.leer(); blitze.leer(); flammen.leer(); }
+  const bildhoehe = h => { wolken.m.uniforms.bild.value = blitze.m.uniforms.bild.value = flammen.m.uniforms.bild.value = h; };
+  return { rauch, funken, feuer, tropfen, abgerissen, splitter, schritt, leer, bildhoehe };
 })();
 </script>
 <script>
@@ -2411,6 +2435,211 @@ const Mehr = (() => {
 })();
 </script>
 <script>
+// Ton: alle Geraeusche werden berechnet, es gibt keine Tondateien.
+// Motoren entstehen aus einzelnen Zuendungen (wie bei einem echten Motor), Sirenen, Hupen, Reifen, Aufprall und Publikum aus Schwingungen und Rauschen.
+const Ton = (() => {
+  const { klemme } = Strecke, PI2 = Math.PI * 2;
+  let k = null, haupt, ende, aus = false, rausch, laerm = {}, stimmen = {}, jetzt = 0;
+  const ohr = { x: 0, z: 0, th: 0 };
+
+  // ---------- Klangbausteine ----------
+  const zerre = m => { const w = k.createWaveShaper(), n = 513, c = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i / 256 - 1; c[i] = Math.tanh(x * m) / Math.tanh(m); } w.curve = c; return w; };
+  const pegel = v => { const g = k.createGain(); g.gain.value = v; return g; };
+  const filter = (typ, f, q = 0.7) => { const b = k.createBiquadFilter(); b.type = typ; b.frequency.value = f; b.Q.value = q; return b; };
+  const kette = (...l) => { for (let i = 0; i < l.length - 1; i++) l[i].connect(l[i + 1]); return l[0]; };
+  const schleife = (b, start = true) => { const s = k.createBufferSource(); s.buffer = b; s.loop = true; if (start) s.start(0, Math.random() * b.duration); return s; };
+  const s = (p, w, t = 0.03) => p.setTargetAtTime(w, k.currentTime, t);
+  const puffer = (sek, f) => { const n = Math.round(sek * k.sampleRate), b = k.createBuffer(1, n, k.sampleRate); f(b.getChannelData(0), n, k.sampleRate); return b; };
+  function norm(d, ziel) { let m = 0; for (const v of d) m += v * v; m = ziel / Math.sqrt(m / d.length + 1e-9); for (let i = 0; i < d.length; i++) d[i] = Math.tanh(d[i] * m); }
+
+  // Ein Motorband: viele Arbeitsspiele hintereinander, jede Zuendung etwas anders stark und etwas anders in der Zeit.
+  // o = { zyl, rpm, form: [[Frequenz, Abklingzeit, Pegel]...], streu, rau }
+  function motorband(o) {
+    const T = 120 / o.rpm, spiele = Math.max(8, Math.round(0.9 / T)), fest = Array.from({ length: o.zyl }, () => 1 + (Math.random() - 0.5) * o.streu);
+    return puffer(T * spiele, (d, n, sr) => {
+      for (let c = 0; c < spiele; c++) for (let z = 0; z < o.zyl; z++) {
+        const t0 = (c + (z + (Math.random() - 0.5) * 0.05 + (o.ungleich ? (z % 2) * o.ungleich : 0)) / o.zyl) * T, a = fest[z] * (1 + (Math.random() - 0.5) * o.streu), i0 = Math.round(t0 * sr), lang = Math.min(n, Math.round(sr * 0.03));
+        const ph = o.form.map(() => Math.random() * 0.5); let r = 0;
+        for (let i = 0; i < lang; i++) {
+          const t = i / sr; let v = 0; for (let j = 0; j < o.form.length; j++) { const f = o.form[j]; v += f[2] * Math.exp(-t / f[1]) * Math.sin(PI2 * f[0] * t + ph[j]); }
+          r += ((Math.random() * 2 - 1) - r) * 0.5; v += r * o.rau * Math.exp(-t / 0.003); d[(((i0 + i) % n) + n) % n] += v * a;
+        }
+      }
+      norm(d, 0.3);
+    });
+  }
+  const F1 = { zyl: 6, streu: 0.16, rau: 1.1, form: [[210, 0.0055, 1], [540, 0.0035, 0.9], [1180, 0.0022, 0.7], [2300, 0.0012, 0.5], [3900, 0.0007, 0.3]] };
+  const F1LEER = { zyl: 6, streu: 0.5, rau: 1.6, form: [[170, 0.007, 1], [420, 0.004, 0.6], [900, 0.002, 0.25]] };
+  const ANDERE = {
+    lkw: { zyl: 6, streu: 0.22, rau: 2.6, rpm: 1100, form: [[52, 0.016, 1.3], [118, 0.011, 1], [260, 0.006, 0.7], [820, 0.002, 0.5], [1900, 0.001, 0.35]] },
+    feuer: { zyl: 8, streu: 0.2, rau: 2.4, rpm: 1300, form: [[60, 0.016, 1.3], [140, 0.011, 1.1], [330, 0.006, 0.8], [1000, 0.002, 0.45], [2100, 0.001, 0.3]] },
+    rtw: { zyl: 8, streu: 0.3, rau: 1.2, rpm: 1700, ungleich: 0.14, form: [[74, 0.017, 1.4], [150, 0.011, 1], [360, 0.005, 0.5], [900, 0.002, 0.25]] },
+    sc: { zyl: 8, streu: 0.24, rau: 1.1, rpm: 3600, ungleich: 0.1, form: [[95, 0.012, 1.3], [230, 0.008, 1.1], [520, 0.004, 0.7], [1250, 0.002, 0.4], [2500, 0.001, 0.2]] },
+  };
+
+  function f1Stimme(voll) {
+    const aus1 = pegel(0), pan = k.createStereoPanner(), tief = filter('lowpass', 6000, 0.6), leib = filter('peaking', 330, 0.9); leib.gain.value = 5;
+    const zerr = zerre(voll ? 2.2 : 1.6); kette(zerr, leib, tief, aus1, pan, haupt);
+    const B = laerm.f1, baender = (voll ? [0, 1, 2, 3] : [1, 3]).map(i => { const q = schleife(B.last[i]), g = pegel(0); kette(q, g, zerr); return { q, g, rpm: B.rpm[i] }; });
+    const leer = (voll ? [1, 3] : [2]).map(i => { const q = schleife(B.leer[i]), g = pegel(0); kette(q, g, zerr); return { q, g, rpm: B.rpm[i] }; });
+    let turbo = null, strom = null, getriebe = null;
+    if (voll) {
+      const ton = (typ, f, ziel) => { const o = k.createOscillator(), g = pegel(0); o.type = typ; o.frequency.value = f; kette(o, g, ziel); o.start(); return { o, g }; };
+      turbo = ton('sine', 5000, aus1); strom = ton('sine', 900, aus1); const h = filter('bandpass', 1500, 0.8); h.connect(aus1); getriebe = ton('sawtooth', 700, h);
+    }
+    return { aus: aus1, pan, tief, baender, leer, turbo, strom, getriebe, last: 0, lader: 0, gang: 1 };
+  }
+  // Blende zwischen den Drehzahlbaendern, damit die Klangfarbe des Auspuffs gleich bleibt
+  function blende(b, rpm, wie, dopp) {
+    b.forEach((x, i) => {
+      const u = b[i - 1]?.rpm ?? 0, o = b[i + 1]?.rpm ?? 1e9; const w = rpm < x.rpm ? (i ? klemme((rpm - u) / (x.rpm - u), 0, 1) : 1) : (i < b.length - 1 ? klemme((o - rpm) / (o - x.rpm), 0, 1) : 1);
+      s(x.g.gain, Math.sqrt(w) * wie, 0.02); s(x.q.playbackRate, klemme(rpm / x.rpm * dopp, 0.2, 4), 0.012);
+    });
+  }
+  function f1Setze(M, c, laut, dopp, seite, dt) {
+    const rpm = Math.max(3600, c.drehzahl), voll = c.schalt > 0 ? 0.12 : c.gas; M.last += (voll - M.last) * Math.min(1, dt * 28);
+    blende(M.baender, rpm, 0.25 + 0.85 * M.last, dopp); blende(M.leer, rpm, (1 - M.last) * 0.75, dopp);
+    s(M.tief.frequency, 900 + M.last * 5200 + rpm * 0.18); s(M.aus.gain, laut * (0.55 + 0.45 * M.last)); s(M.pan.pan, seite);
+    if (M.turbo) {
+      M.lader += (c.gas * klemme(rpm / 11000, 0.3, 1) - M.lader) * Math.min(1, dt * 2.2);
+      s(M.turbo.o.frequency, 2600 + M.lader * 5600); s(M.turbo.g.gain, 0.012 + M.lader * 0.03);
+      const brems = c.bremse > 0.1 && c.vx > 12 ? 1 : 0; s(M.strom.o.frequency, 250 + Math.abs(c.vx) * 21); s(M.strom.g.gain, brems * 0.05 + 0.006);
+      s(M.getriebe.o.frequency, 120 + Math.abs(c.vx) * 26); s(M.getriebe.g.gain, klemme(Math.abs(c.vx) / 60, 0, 1) * 0.035);
+      if (c.gang !== M.gang) {                             // Schalten: Zuendunterbrechung und Knall, beim Runterschalten Schubblubbern
+        if (c.vx > 8) { if (c.gang > M.gang) knall(0.35 * laut * (0.4 + c.gas), 900); else { knall(0.3 * laut, 420); if (c.gas < 0.2) for (const t of [0.05, 0.09, 0.15]) if (Math.random() < 0.7) knall(0.22 * laut * Math.random(), 500 + Math.random() * 600, t); } }
+        M.gang = c.gang;
+      }
+    }
+  }
+  function stoss(typ, f, q, laut, dauer, wann = 0, ziel = haupt, runter = 0) {
+    const t = k.currentTime + wann, q1 = k.createBufferSource(), b = filter(typ, f, q), g = k.createGain(); q1.buffer = rausch; if (runter) b.frequency.exponentialRampToValueAtTime(runter, t + dauer);
+    g.gain.setValueAtTime(0, k.currentTime); g.gain.setValueAtTime(laut, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dauer); kette(q1, b, g, ziel); q1.start(t, Math.random() * 1.5); q1.stop(t + dauer + 0.02);
+  }
+  const knall = (laut, f, wann = 0) => { stoss('lowpass', f * 2.2, 1.5, laut * 1.6, 0.07, wann); stoss('bandpass', f, 2, laut * 1.2, 0.045, wann); };
+
+  // ---------- Fremde Fahrzeuge: Motor, Sirene, Hupe, Rueckfahrwarner ----------
+  // Sirenen wie in den USA: [Wellenform der Modulation, Takt in Hz, Mitte, Hub]
+  const SIRENEN = [['Wail', 'triangle', 0.23, 1010, 430], ['Yelp', 'triangle', 3.1, 1040, 420], ['Phaser', 'sawtooth', 13, 1150, 450], ['Hi-Lo', 'square', 0.85, 680, 95], ['Q-Sirene', 'q', 0.16, 560, 330]];
+  const HUPEN = { sc: [[415, 523], 'square', 2600], lkw: [[146, 185, 220], 'sawtooth', 1700], feuer: [[208, 262, 311], 'sawtooth', 2300], rtw: [[330, 392], 'sawtooth', 3000], f1: [[587, 740], 'square', 3400] };
+  function fahrzeugStimme(typ) {
+    const raus = pegel(0), pan = k.createStereoPanner(), luft = filter('lowpass', 9000, 0.5); kette(luft, raus, pan, haupt);
+    const S = { typ, raus, pan, luft };
+    if (ANDERE[typ]) { S.motor = schleife(laerm[typ] ??= motorband(ANDERE[typ])); S.motorG = pegel(0); S.motorF = filter('lowpass', 1200, 0.7); kette(S.motor, S.motorG, S.motorF, luft); }
+    if (typ !== 'f1') {
+      const o = k.createOscillator(), o2 = k.createOscillator(), l = k.createOscillator(), h = pegel(0), g = pegel(0); o.type = 'sawtooth'; o2.type = 'square'; l.connect(h); h.connect(o.frequency); h.connect(o2.frequency);
+      const mix = pegel(0.5); o.connect(mix); o2.connect(mix); kette(mix, g, zerre(3), filter('bandpass', 1500, 0.55), pegel(0.75), luft); for (const x of [o, o2, l]) x.start();
+      Object.assign(S, { sir: { o, o2, l, h, g, art: -1, q: 0 } });
+      const p = k.createOscillator(), pg = pegel(0); p.type = 'square'; p.frequency.value = 1150; kette(p, pg, luft); p.start(); S.piep = pg;
+    }
+    const H = HUPEN[typ], hg = pegel(0), hf = filter('lowpass', H[2], 1.2), hz = zerre(2); H[0].forEach((f, i) => { for (const v of [1, 1.004]) { const o = k.createOscillator(); o.type = H[1]; o.frequency.value = f * v; o.detune.value = i * 3; o.connect(hz); o.start(); } }); kette(hz, hf, hg, luft); S.hupe = hg;
+    return S;
+  }
+  // q = { typ, x, z, v, vx, vz, gas, sirene (Nummer oder -1), hupe, rueck, fern }
+  function fahrzeuge(liste, laut) {
+    const da = new Set();
+    for (const q of liste) {
+      const S = stimmen[q.id] ??= fahrzeugStimme(q.typ); da.add(q.id); S.weg = 0;
+      const dx = q.x - ohr.x, dz = q.z - ohr.z, d = Math.hypot(dx, dz), nah = q.eigen ? 0.9 : 1 / (1 + (d / 16) ** 1.5), dopp = klemme(1 - ((q.vx - ohr.vx) * dx + (q.vz - ohr.vz) * dz) / Math.max(d, 4) / 340, 0.75, 1.3);
+      s(S.raus.gain, laut * nah * 1.5, 0.06); s(S.pan.pan, q.eigen ? 0 : klemme((-Math.sin(ohr.th) * dx + Math.cos(ohr.th) * dz) / Math.max(d, 6), -0.9, 0.9)); s(S.luft.frequency, 900 + 11000 * Math.exp(-d / 130));
+      if (S.motor) { const r = q.typ === 'sc' ? 0.38 + ((Math.abs(q.v) / 13) % 1) * 0.55 + Math.min(0.55, Math.abs(q.v) / 95) + (Math.abs(q.v) < 1 ? -0.1 : 0) : 0.62 + ((Math.abs(q.v) / 9) % 1) * 0.5 + Math.min(0.45, Math.abs(q.v) / 70); S.r = (S.r ?? r) + (r - (S.r ?? r)) * 0.12; s(S.motor.playbackRate, S.r * (q.dopp === false ? 1 : dopp) * (1 + (q.gas ?? 0) * 0.08)); s(S.motorG.gain, q.aus ? 0 : (0.32 + (q.gas ?? 0) * 0.5)); s(S.motorF.frequency, 500 + (q.gas ?? 0) * 2600 + Math.abs(q.v) * 30); }
+      if (S.sir) {
+        const Q = S.sir, A = SIRENEN[q.sirene]; s(Q.g.gain, A ? 0.5 : 0, 0.02);
+        if (A) {
+          if (Q.art !== q.sirene) { Q.art = q.sirene; if (A[1] !== 'q') Q.l.type = A[1]; s(Q.l.frequency, A[1] === 'q' ? 0.01 : A[2], 0.01); s(Q.h.gain, A[1] === 'q' ? 0 : A[4], 0.01); }
+          let mitte = A[3]; if (A[1] === 'q') { Q.q = (Q.q + 0.016 * A[2]) % 1; mitte += A[4] * (1 - Math.exp(-(Q.q < 0.55 ? Q.q * 7 : 0))) * (Q.q < 0.55 ? 1 : 0) + (Q.q >= 0.55 ? A[4] * Math.exp(-(Q.q - 0.55) * 5) : 0); }
+          s(Q.o.frequency, mitte * dopp); s(Q.o2.frequency, mitte * dopp * 1.003);
+        } else Q.art = -1;
+        s(S.piep.gain, q.rueck && jetzt % 1 < 0.5 ? 0.12 : 0, 0.005);
+      }
+      s(S.hupe.gain, q.hupe ? 0.55 : 0, 0.02);
+    }
+    for (const id in stimmen) if (!da.has(id)) { const S = stimmen[id]; s(S.raus.gain, 0, 0.05); }
+  }
+
+  // ---------- Publikum, Feuer, Wasser ----------
+  function baueLaerm() {
+    laerm.klatschen = puffer(3.2, (d, n, sr) => {          // tausende einzelne Haendeklatscher
+      for (let c = 0; c < 2600; c++) { const i0 = Math.random() * n | 0, f = 900 + Math.random() * 1500, a = 0.2 + Math.random() ** 3, l = sr * 0.018; for (let i = 0; i < l; i++) { const t = i / sr; d[(i0 + i) % n] += a * Math.exp(-t * 330) * (Math.sin(PI2 * f * t) * 0.6 + (Math.random() * 2 - 1) * 0.7); } } norm(d, 0.2); });
+    laerm.jubel = puffer(4, (d, n, sr) => {                // viele Stimmen, die "Jaaa" und "Hey" rufen, dazu Pfiffe
+      for (let v = 0; v < 70; v++) {
+        const f0 = 130 + Math.random() ** 1.5 * 330, von = Math.random(), dauer = 0.12 + Math.random() * 0.3, form = 620 + Math.random() * 420, a = 0.3 + Math.random(), w = 4 + Math.random() * 3; let ph = Math.random();
+        for (let i = 0, m = dauer * n; i < m; i++) { const u = i / m, t = i / sr, f = f0 * (1 + 0.22 * Math.sin(Math.PI * u) + 0.012 * Math.sin(PI2 * w * t)); ph += f / sr; const h = Math.sin(Math.PI * u) ** 0.6; let y = 0; for (let j = 1; j < 9; j++) { const fj = f * j; y += Math.sin(PI2 * ph * j) / j ** 0.6 * (Math.exp(-(((fj - form) / 330) ** 2)) + 0.5 * Math.exp(-(((fj - form * 2) / 500) ** 2)) + 0.12); } d[((von * n | 0) + i) % n] += y * a * h; }
+      }
+      for (let v = 0; v < 5; v++) { const i0 = Math.random() * n | 0, f = 2100 + Math.random() * 900, m = sr * 0.5; let ph = 0; for (let i = 0; i < m; i++) { const u = i / m; ph += (f + 700 * Math.sin(u * 5)) / sr; d[(i0 + i) % n] += Math.sin(PI2 * ph) * 1.4 * Math.sin(Math.PI * u); } }
+      norm(d, 0.2); });
+    laerm.knistern = puffer(3, (d, n, sr) => {
+      let r = 0; for (let i = 0; i < n; i++) { r += ((Math.random() * 2 - 1) - r) * 0.05; d[i] = r * 2.2; }
+      for (let c = 0; c < 90; c++) { const i0 = Math.random() * n | 0, a = Math.random() ** 2 * 2.4, l = sr * (0.002 + Math.random() * 0.008); for (let i = 0; i < l; i++) d[(i0 + i) % n] += (Math.random() * 2 - 1) * a * (1 - i / l); } norm(d, 0.18); });
+  }
+  const flaeche = (b, f) => { const q = schleife(b), g = pegel(0), p = k.createStereoPanner(); kette(q, f, g, p, haupt); return { g, p, f }; };
+
+  function an() {
+    if (k) { k.resume(); return; } try { k = new AudioContext(); } catch { return; }
+    haupt = k.createDynamicsCompressor(); haupt.threshold.value = -16; haupt.ratio.value = 5; ende = pegel(aus ? 0 : 0.7); kette(haupt, filter('highpass', 30, 0.7), ende, k.destination);
+    rausch = puffer(2, d => { for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; });
+    laerm.f1 = { rpm: [4500, 7000, 9600, 12000], last: [], leer: [] }; for (const rpm of laerm.f1.rpm) { laerm.f1.last.push(motorband({ ...F1, rpm })); laerm.f1.leer.push(motorband({ ...F1LEER, rpm })); }
+    stimmen = {}; api.eigen = f1Stimme(true); api.fremd = [0, 1, 2].map(() => f1Stimme(false));
+    const r = (typ, f, q) => { const b = filter(typ, f, q), g = pegel(0); kette(schleife(rausch), b, g, haupt); return { b, g }; };
+    api.wind = r('lowpass', 600, 0.5); api.regen = r('highpass', 1800, 0.4); api.beton = r('bandpass', 2900, 0.8); api.nass = r('bandpass', 5200, 0.5); api.kies = r('bandpass', 700, 0.6); api.strahl = r('bandpass', 2300, 0.35);
+    // Reifenquietschen: zwei Resonanzen aus Rauschen und ein rauer Ton, der leicht schwankt
+    const qg = pegel(0), qz = zerre(4); kette(qz, filter('highpass', 500, 0.5), qg, haupt); const teile = [[1000, 14, 5], [1530, 18, 3.4], [2350, 16, 1.6]].map(([f, q, a]) => { const b = filter('bandpass', f, q); kette(schleife(rausch), b, pegel(a), qz); return { b, f }; });
+    const o = k.createOscillator(), l = k.createOscillator(), lg = pegel(38), og = pegel(0.16); o.type = 'sawtooth'; l.type = 'sine'; l.frequency.value = 23; kette(l, lg, o.frequency); kette(o, og, qz); o.start(); l.start(); api.quietsch = { g: qg, teile, o };
+    setTimeout(() => { baueLaerm(); api.klatschen = flaeche(laerm.klatschen, filter('lowpass', 7000)); api.jubel = flaeche(laerm.jubel, filter('lowpass', 5000)); api.feuer = flaeche(laerm.knistern, filter('lowpass', 4500)); }, 60);
+  }
+
+  // Wird je Bild gerufen. w = { laeuft, dt, c, feld, ohr, einsatz, jubel, feuer: Abstand, wasser }
+  function klang(w) {
+    if (!k || !api.eigen) return; const { c, dt } = w; jetzt = k.currentTime;
+    const f = 1 - Math.exp(-dt * 6); for (const [n, p] of [['vx', 'x'], ['vz', 'z']]) { const v = dt > 0 ? (w.ohr[p] - ohr[p]) / dt : 0; ohr[n] = (ohr[n] ?? 0) + (Math.abs(v) < 120 ? (v - (ohr[n] ?? 0)) * f : 0); } Object.assign(ohr, w.ohr);
+    const an1 = w.laeuft && !w.zuFuss;
+    f1Setze(api.eigen, c, !an1 || c.schaden.total || c.motorAus ? 0 : 0.55, 1, 0, dt);
+    // die drei naechsten Gegner, mit Doppler-Effekt
+    const nah = w.laeuft ? w.feld.filter(q => q.c !== (an1 ? c : null) && !q.raus && !q.c.schaden.total && !q.c.motorAus).map(q => [Math.hypot(q.c.x - ohr.x, q.c.z - ohr.z), q.c]).filter(q => q[0] < 260).sort((a, b) => a[0] - b[0]) : [];
+    api.fremd.forEach((M, i) => {
+      const q = nah[i]; if (!q) { s(M.aus.gain, 0, 0.05); return; } const [d, n] = q, co = Math.cos(n.th), si = Math.sin(n.th), dx = n.x - ohr.x, dz = n.z - ohr.z, vx = co * n.vx - si * n.vy - ohr.vx, vz = si * n.vx + co * n.vy - ohr.vz;
+      f1Setze(M, n, 0.62 / (1 + (d / 13) ** 1.45), klemme(1 / (1 + (vx * dx + vz * dz) / Math.max(d, 4) / 340), 0.72, 1.45), klemme((-Math.sin(ohr.th) * dx + Math.cos(ohr.th) * dz) / Math.max(d, 7), -0.9, 0.9), dt); s(M.tief.frequency, (900 + n.gas * 5000) * Math.exp(-d / 220) + 300);
+    });
+    const nass = Wetter.w().nass > 0.5, gras = c.untergrund === 'gras', v = Math.abs(c.vx), q = an1 && !gras ? klemme(Math.max(c.rutsch * 0.9, (c.qualmV ?? 0) * 0.85, (c.durch ?? 0) * 0.95), 0, 1) : 0, Q = api.quietsch;
+    s(Q.g.gain, q * (nass ? 0.05 : Wetter.w().schnee ? 0.02 : 0.24), 0.04); const hoch = 0.8 + v / 130 + 0.1 * Math.sin(jetzt * 5.3) + 0.06 * Math.sin(jetzt * 13.7) + ((c.durch ?? 0) > 0.3 ? 0.22 : 0); Q.teile.forEach(t => s(t.b.frequency, t.f * hoch)); s(Q.o.frequency, 940 * hoch);
+    s(api.nass.g.gain, an1 && nass ? Math.min(0.2, v / 260) + q * 0.12 : 0); s(api.beton.g.gain, an1 && c.bremse > 0.3 && v > 10 ? c.bremse * Math.min(0.09, v / 700) : 0); s(api.kies.g.gain, an1 && gras ? Math.min(0.5, v / 45) : 0, 0.05);
+    const W = Wetter.w(); s(api.wind.g.gain, w.laeuft ? (an1 ? Math.min(0.3, (v / 95) ** 2 * 0.3) : 0) + Math.min(0.25, W.wind * 0.09 * (W.wind > 1 ? 1 + 0.5 * Math.sin(jetzt * 0.9) : 0.3)) : 0); s(api.regen.g.gain, w.laeuft ? Math.min(0.13, W.tropfen / 90000) : 0);
+    fahrzeuge(w.laeuft ? w.einsatz : [], 0.8); s(api.strahl.g.gain, w.laeuft ? w.wasser * 0.35 : 0, 0.08);
+    if (api.jubel) {
+      const J = w.jubel, laut = w.laeuft ? 1 : 0, nahJ = 1 / (1 + (J.d / 45) ** 1.6), seite = klemme((-Math.sin(ohr.th) * J.dx + Math.cos(ohr.th) * J.dz) / Math.max(J.d, 20), -0.7, 0.7);
+      s(api.jubel.g.gain, laut * nahJ * (0.1 + J.w * 0.95), 0.25); s(api.klatschen.g.gain, laut * nahJ * (0.03 + J.w * 0.7), 0.25); s(api.jubel.p.pan, seite); s(api.klatschen.p.pan, seite);
+      s(api.feuer.g.gain, laut * w.feuer * 0.9, 0.1);
+    }
+  }
+
+  function piep(f, dauer) { if (!k) return; const o = k.createOscillator(), g = k.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0.25, k.currentTime); g.gain.exponentialRampToValueAtTime(0.001, k.currentTime + dauer); o.connect(g).connect(haupt); o.start(); o.stop(k.currentTime + dauer); }
+  // Aufprall: dumpfer Schlag, reissendes Karbon, nachklingendes Blech, zum Schluss herumfliegende Splitter
+  let zuletzt = 0;
+  function krach(w, d = 0) {
+    if (!k || k.currentTime - zuletzt < 0.07) return; zuletzt = k.currentTime; const t = k.currentTime, l = w / (1 + (d / 45) ** 2), z = zerre(2.5 + w * 4), g = pegel(0.9 * l); kette(z, g, filter('lowpass', 9000 * Math.exp(-d / 160) + 500), haupt);
+    const o = k.createOscillator(), og = k.createGain(); o.frequency.setValueAtTime(130 + 40 * w, t); o.frequency.exponentialRampToValueAtTime(31, t + 0.22 + w * 0.2); og.gain.setValueAtTime(1.5, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.3 + w * 0.35); kette(o, og, z); o.start(t); o.stop(t + 0.7);
+    stoss('lowpass', 500 + w * 1800, 0.8, 1.7, 0.16 + w * 0.35, 0, z, 120);
+    for (let i = 0, n = 4 + w * 16; i < n; i++) stoss('bandpass', 500 + Math.random() * 3200, 2.5, (0.9 - i / n * 0.6) * (0.4 + Math.random()), 0.025 + Math.random() * 0.06, Math.random() ** 1.6 * (0.1 + w * 0.4), z);   // Karbon bricht
+    if (w > 0.25) for (let i = 0; i < 5; i++) { const f = 230 + Math.random() * 1500, a = k.createOscillator(), h = k.createGain(), w0 = Math.random() * 0.06; a.type = 'triangle'; a.frequency.setValueAtTime(f * 1.05, t + w0); a.frequency.exponentialRampToValueAtTime(f * 0.93, t + w0 + 0.4); h.gain.setValueAtTime(0, t); h.gain.setValueAtTime(0.25 * w, t + w0); h.gain.exponentialRampToValueAtTime(0.0008, t + w0 + 0.12 + Math.random() * 0.4 * w); kette(a, h, z); a.start(t); a.stop(t + 0.8); }
+    if (w > 0.35) for (let i = 0, n = 6 + w * 16; i < n; i++) stoss('bandpass', 2500 + Math.random() * 5000, 9, 0.5 * Math.random(), 0.03 + Math.random() * 0.05, 0.25 + Math.random() * 1.3, g);     // Splitter
+    if (w > 0.6) stoss('bandpass', 1500, 1.2, 0.45, 1.1, 0.12, g, 500);                                                                                                                          // Rutschen ueber den Asphalt
+  }
+  function donner() {
+    if (!k || k.state !== 'running') return; const q = schleife(rausch, false), b = filter('lowpass', 420), g = k.createGain(), t = k.currentTime; b.frequency.setValueAtTime(420, t); b.frequency.exponentialRampToValueAtTime(60, t + 3);
+    g.gain.setValueAtTime(0.001, t); g.gain.exponentialRampToValueAtTime(1.1, t + 0.06); g.gain.exponentialRampToValueAtTime(0.35, t + 0.5); g.gain.exponentialRampToValueAtTime(0.6, t + 0.9); g.gain.exponentialRampToValueAtTime(0.001, t + 3.6); kette(q, b, g, haupt); q.start(0, Math.random()); q.stop(t + 3.7);
+  }
+  // Kurze Geraeusche: Schlagschrauber, Tuer, Klicken, Zischen, Funkgeraet
+  const kurz = {
+    schrauber: l => { for (let i = 0; i < 9; i++) stoss('bandpass', 1900 + i * 60, 3, 0.35 * l, 0.03, i * 0.028); stoss('highpass', 3000, 0.7, 0.18 * l, 0.3); },
+    tuer: l => { stoss('lowpass', 260, 1, 1.1 * l, 0.12); stoss('bandpass', 1400, 2, 0.35 * l, 0.05, 0.02); }, klick: l => { stoss('bandpass', 2600, 4, 0.5 * l, 0.02); }, zisch: l => { stoss('highpass', 2600, 0.6, 0.4 * l, 0.5); },
+    kette: l => { for (let i = 0; i < 6; i++) stoss('bandpass', 2600 + Math.random() * 2500, 12, 0.6 * l, 0.06, i * 0.05 + Math.random() * 0.03); }, funk: l => { piep(1250, 0.07); stoss('bandpass', 1700, 1.5, 0.25 * l, 0.22, 0.08); }, blinker: l => stoss('bandpass', 1500, 6, 0.3 * l, 0.012),
+  };
+  const spiele = (n, d = 0) => { if (k && k.state === 'running') kurz[n]?.(1 / (1 + (d / 12) ** 2)); };
+  function stumm() { aus = !aus; if (ende) ende.gain.value = aus ? 0 : 0.7; return aus; }
+  const api = { an, klang, stumm, piep, krach, donner, spiele, SIRENEN: SIRENEN.map(x => x[0]), kontext: () => k, probe: { motorband, F1, F1LEER } };
+  return api;
+})();
+</script>
+<script>
 // Spiel: Eingabe, Rennablauf, Zeitmessung, Kamera, Ton und Anzeige.
 const Spiel = (() => {
   const $ = id => document.getElementById(id);
@@ -2506,7 +2735,7 @@ const Spiel = (() => {
     start.forEach((f, i) => {
       const s = -9 - i * 9, quer = art === 'zeit' ? -5 : i % 2 ? 5 : -5;
       Object.assign(f, {
-        c: Physik.neu(s, quer), weg: s, runde: 1, beginn: 0, beste: null, ziel: null, imZiel: false, box: null, sc: null, raus: false, wartetLkw: false, totalSeit: null, steckt: 0, stopps: 0, spur: null, warte: 2, e: null,
+        c: Physik.neu(s, quer), weg: s, runde: 1, beginn: 0, beste: null, ziel: null, imZiel: false, box: null, sc: null, raus: false, wartetLkw: false, totalSeit: null, steckt: 0, stopps: 0, feuer: 0, brennt: 0, totalUhr: 0, spur: null, warte: 2, e: null,
         koennen: f.spieler ? 0.9 : STUFEN[z.stufe] * (1 - i * 0.006),
       });
       if (f.netz) { f.c.fern = true; f.netz = { alter: 0, da: false }; }
@@ -2625,6 +2854,16 @@ const Spiel = (() => {
     }
   }
 
+  // Brennendes Auto: das Feuer waechst, das Wrack verkohlt. Ohne Feuerwehr brennt es nach etwa einer Minute aus.
+  function brand(f, dt) {
+    const c = f.c; f.totalUhr = c.schaden.total ? (f.totalUhr ?? 0) + dt : 0; if (!c.schaden.total) f.feuer = 0;
+    if (!(f.feuer > 0)) return; f.brennt = (f.brennt ?? 0) + dt; f.feuer = klemme(f.feuer + (f.brennt < 55 ? 0.13 : -0.05) * dt, 0, 1); if (!f.feuer) { f.brennt = 0; return; } Auto.russ(f.a, Math.max(f.a.russ ?? 0, Math.round(Math.min(1, f.brennt / 22) * 20) / 20));
+    if (Math.hypot(c.x - kamera.position.x, c.z - kamera.position.z) > 420) return;
+    const co = Math.cos(c.th), si = Math.sin(c.th), y = Strecke.hoehe(c.x, c.z) + 0.25 + (f.sc?.hoch ?? 0); f.flammen = (f.flammen ?? 0) + dt * (25 + 75 * f.feuer);
+    while (f.flammen > 1) { f.flammen--; const l = -1.5 + (Math.random() - 0.35) * 2.2 * f.feuer; Effekte.feuer(c.x + co * l, y, c.z + si * l, f.feuer); }
+    if (Math.random() < dt * 26 * f.feuer) Effekte.rauch(c.x - co, y + 1.5, c.z - si, 0.6, 0.4, 'qualm', 0.9);
+  }
+
   // Aufpraelle und Schaeden sichtbar machen
   function ereignisse(f, dt) {
     const c = f.c, a = f.a, co = Math.cos(c.th), si = Math.sin(c.th), wx = co * c.vx - si * c.vy, wz = si * c.vx + co * c.vy, y = Strecke.hoehe(c.x, c.z), nah = Math.hypot(c.x - kamera.position.x, c.z - kamera.position.z) < 260;
@@ -2633,19 +2872,22 @@ const Spiel = (() => {
       if (e.typ === 'kontakt') { staerkste = Math.max(staerkste, e.v); if (nah && (e.v > 1.5 || Math.random() < 0.25)) Effekte.funken(e.x, y + 0.25, e.z, wx, wz, Math.min(26, 2 + e.v * 2 | 0)); }
       if (e.typ === 'teil') { if (e.teil.startsWith('rad')) a.raeder[+e.teil[3]].halter.visible = false; else a[e.teil].visible = false; Effekte.abgerissen(a, c, e.teil, e.v); if (f.spieler && !c.schaden.total && z.modus === 'rennen') melde({ front: 'Frontflügel ab – ab in die Box!', heck: 'Heckflügel ab – ab in die Box!' }[e.teil] ?? 'Rad verloren – schlepp dich in die Box!', 3); }
       if (e.typ === 'delle') Auto.delle(a, e.vorn, e.rechts, e.v);
-      if (e.typ === 'total') { Effekte.splitter(a, c.x, y + 0.5, c.z, wx, wz, 16); for (let i = 0; i < 14; i++) Effekte.rauch(c.x, y + 0.4, c.z, wx * 0.3, wz * 0.3, 'schwarz'); if (f.spieler && z.modus === 'rennen') melde('Totalschaden!', 2.4); if (!f.imZiel && !f.netz && !(f.spieler && z.modus === 'rennen')) SafetyCar.rufe(f); }
+      if (e.typ === 'total') { Effekte.splitter(a, c.x, y + 0.5, c.z, wx, wz, 16); for (let i = 0; i < 34; i++) Effekte.rauch(c.x + (Math.random() - 0.5) * 3, y + 0.3, c.z + (Math.random() - 0.5) * 3, wx * 0.35 * Math.random(), wz * 0.35 * Math.random(), i % 3 ? 'grau' : 'qualm'); if (e.v > 26 || (e.v > 17 && Math.random() < 0.35)) f.feuer = 0.25; if (f.spieler && z.modus === 'rennen') melde('Totalschaden!', 2.4); if (!f.imZiel && !f.netz && !(f.spieler && z.modus === 'rennen')) SafetyCar.rufe(f); }
     }
     c.ereignisse.length = 0;
-    if (staerkste > 1.5 && nah) { ton.krach(Math.min(1, staerkste / 22)); if (f.spieler) ruettel = Math.min(1.2, ruettel + staerkste * 0.05); }
+    if (staerkste > 1.5 && nah) { ton.krach(Math.min(1, staerkste / 22), Math.hypot(c.x - ohr.x, c.z - ohr.z)); if (f.spieler) ruettel = Math.min(1.2, ruettel + staerkste * 0.05); }
     if (!nah) return;
     f.dampf = (f.dampf ?? 0) + dt; if (f.dampf < 0.022) return; f.dampf = 0;
     const v = Math.hypot(wx, wz), hinten = q => [c.x - co * 1.5 - si * q, c.z - si * 1.5 + co * q];
     const wt = Wetter.w(), nassV = v * (wt.nass > 0.5 ? 1 : 0), schneeV = v * wt.schnee;
     if (nassV > 14) for (const q of [-0.76, 0.76]) { const [x, zz] = hinten(q); Effekte.rauch(x, y + 0.1, zz, wx * 0.55, wz * 0.55, 'gischt', Math.min(1, nassV / 50)); }       // Gischt
     if (schneeV > 10) { const [x, zz] = hinten(Math.random() < 0.5 ? -0.76 : 0.76); Effekte.rauch(x, y, zz, wx * 0.5, wz * 0.5, 'schnee', Math.min(1, schneeV / 45)); }
-    if (c.rutsch > 0.3 && c.untergrund !== 'gras' && !nassV && !schneeV) for (const q of [-0.76, 0.76]) { const [x, zz] = hinten(q); Effekte.rauch(x, y, zz, wx * 0.25, wz * 0.25, 'reifen', c.rutsch); }
+    const dreht = c.durch ?? 0, qualm = Math.max(c.rutsch > 0.3 ? c.rutsch : 0, dreht > 0.25 ? dreht : 0);
+    if (qualm && c.untergrund !== 'gras' && !wt.schnee && wt.nass < 0.5) for (const q of [-0.76, 0.76]) { const [x, zz] = hinten(q); Effekte.rauch(x, y, zz, wx * 0.25 - co * dreht * 3, wz * 0.25 - si * dreht * 3, 'reifen', Math.min(1.4, qualm * (1 + dreht * 0.6))); }
+    if (c.qualmV > 0.2 && !wt.schnee && wt.nass < 0.5) for (const q of [-0.8, 0.8]) Effekte.rauch(c.x + co * 1.75 - si * q, y, c.z + si * 1.75 + co * q, wx * (0.3 + Math.random() * 0.4), wz * (0.3 + Math.random() * 0.4), 'reifen', c.qualmV * 1.7);
+    if ((c.block > 0.5 || dreht > 0.3) && (wt.nass > 0.5 || wt.schnee) && v > 1) for (const q of [-0.8, 0.8]) { const l = c.block > 0.5 ? 1.75 : -1.5; Effekte.rauch(c.x + co * l - si * q, y, c.z + si * l + co * q, wx * 0.6 - co * dreht * 5, wz * 0.6 - si * dreht * 5, wt.schnee ? 'schnee' : 'gischt', 1); }
     if (c.untergrund === 'gras' && v > 9 && !schneeV) { const [x, zz] = hinten(Math.random() < 0.5 ? -0.8 : 0.8); Effekte.rauch(x, y, zz, wx * 0.35, wz * 0.35, 'staub', Math.min(1, v / 45)); }
-    if (c.schaden.total && Math.random() < (f.sc?.haken ? 0.08 : 0.6)) Effekte.rauch(c.x - co, y + 0.6 + (f.sc?.hoch ?? 0), c.z - si, wx * 0.5, wz * 0.5, 'schwarz', 0.8);
+    if (c.schaden.total && Math.random() < (f.sc?.haken ? 0.08 : 0.6)) Effekte.rauch(c.x - co, y + 0.6 + (f.sc?.hoch ?? 0), c.z - si, wx * 0.5, wz * 0.5, (f.totalUhr ?? 0) < 14 ? 'grau' : 'dampf', (f.totalUhr ?? 0) < 14 ? 0.9 : 0.35);
     else if (c.schaden.struktur < 0.55 && Math.random() < 0.4) Effekte.rauch(c.x - co * 1.8, y + 0.5, c.z - si * 1.8, wx * 0.5, wz * 0.5, 'weiss', 0.7);
     c.schaden.raeder.forEach((h, i) => { if (!h && v > 6 && !f.box && !f.sc?.haken) { const [l, q] = Auto.RADORT[i]; Effekte.funken(c.x + co * l - si * q, y, c.z + si * l + co * q, wx, wz, 2); } });
     if (f.gangAlt && c.gang < f.gangAlt && v > 25 && c.gas < 0.1 && Math.random() < 0.6) Effekte.funken(c.x - co * 2.4, y + 0.45, c.z - si * 2.4, wx, wz, 5);      // Fehlzuendung beim Herunterschalten
@@ -2732,47 +2974,12 @@ const Spiel = (() => {
   }
 
   // ---------- Ton ----------
-  const ton = (() => {
-    let k, haupt, eigen, fremd, quietsch, wind, regen, puffer, aus = false;
-    function motor() {
-      const f = k.createBiquadFilter(), g = k.createGain(), pan = k.createStereoPanner(), o = [];
-      f.type = 'lowpass'; g.gain.value = 0; f.connect(g).connect(pan).connect(haupt);
-      for (const [typ, pegel, mal] of [['sawtooth', 0.42, 1], ['sawtooth', 0.2, 1.007], ['square', 0.24, 0.5], ['triangle', 0.25, 2]]) { const q = k.createOscillator(), p = k.createGain(); q.type = typ; p.gain.value = pegel; q.connect(p).connect(f); q.start(); o.push([q, mal]); }
-      return { f, g, pan, o };
-    }
-    function an() {
-      if (k) { k.resume(); return; } try { k = new AudioContext(); } catch { return; }
-      haupt = k.createDynamicsCompressor(); const end = k.createGain(); an.end = end; end.gain.value = aus ? 0 : 0.55; haupt.connect(end).connect(k.destination);
-      puffer = k.createBuffer(1, k.sampleRate * 2, k.sampleRate); const d = puffer.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-      eigen = motor(); fremd = motor();
-      const r = (typ, f, q) => { const s = k.createBufferSource(), b = k.createBiquadFilter(), g = k.createGain(); s.buffer = puffer; s.loop = true; b.type = typ; b.frequency.value = f; b.Q.value = q; g.gain.value = 0; s.connect(b).connect(g).connect(haupt); s.start(); return { b, g }; };
-      quietsch = r('bandpass', 1050, 6); wind = r('lowpass', 600, 0.5); regen = r('highpass', 1800, 0.4);
-    }
-    function klang(laeuft) {
-      if (!k) return; const t = k.currentTime, s = (p, w) => p.setTargetAtTime(w, t, 0.025), c = ich.c, still = !laeuft || c.schaden.total;
-      const m = (M, q, pegel, dopp) => { for (const [o, mal] of M.o) s(o.frequency, Math.max(20, q.drehzahl / 60 * 3 * mal * dopp)); s(M.f.frequency, 500 + q.gas * 2600 + q.drehzahl * 0.16); s(M.g.gain, pegel); };
-      m(eigen, c, still ? 0 : 0.1 + c.gas * 0.13, 1);
-      let n = null, nd = 90; for (const f of feld) if (!f.spieler && !f.raus && !f.c.schaden.total) { const d = Math.hypot(f.c.x - ohr.x, f.c.z - ohr.z); if (d < nd) { nd = d; n = f.c; } }
-      if (n && laeuft) { const r = rel(n.s - c.s); m(fremd, n, 0.17 * (1 - nd / 90) ** 2, 1 + klemme((r > 0 ? c.vx - n.vx : n.vx - c.vx) / 340, -0.2, 0.2)); s(fremd.pan.pan, klemme((n.quer - c.quer) / 12, -1, 1)); } else s(fremd.g.gain, 0);
-      s(quietsch.g.gain, laeuft && c.untergrund !== 'gras' ? c.rutsch * 0.4 : 0); s(quietsch.b.frequency, 850 + Math.abs(c.vx) * 5);
-      s(wind.g.gain, laeuft ? Math.min(0.32, (Math.abs(c.vx) / 95) ** 2 * 0.32) + (c.untergrund === 'gras' ? Math.min(0.4, Math.abs(c.vx) / 60) : 0) + Math.min(0.25, Wetter.w().wind * 0.09 * (Wetter.w().wind > 1 ? 1 + 0.5 * Math.sin(t * 0.9) : 0.3)) : 0); s(regen.g.gain, laeuft ? Math.min(0.13, Wetter.w().tropfen / 90000) : 0);
-    }
-    function piep(f, dauer) { if (!k) return; const o = k.createOscillator(), g = k.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0.25, k.currentTime); g.gain.exponentialRampToValueAtTime(0.001, k.currentTime + dauer); o.connect(g).connect(haupt); o.start(); o.stop(k.currentTime + dauer); }
-    let zuletzt = 0;
-    function krach(w) {
-      if (!k || k.currentTime - zuletzt < 0.07) return; zuletzt = k.currentTime;
-      for (const [typ, f, d, p] of [['lowpass', 260 + w * 500, 0.25 + w * 0.5, 1.3], ['bandpass', 2600, 0.12 + w * 0.35, 0.5]]) {
-        const s = k.createBufferSource(), b = k.createBiquadFilter(), g = k.createGain(); s.buffer = puffer; b.type = typ; b.frequency.value = f; g.gain.setValueAtTime(p * w, k.currentTime); g.gain.exponentialRampToValueAtTime(0.001, k.currentTime + d);
-        s.connect(b).connect(g).connect(haupt); s.start(0, Math.random()); s.stop(k.currentTime + d);
-      }
-    }
-    function donner() {
-      if (!k || k.state !== 'running') return; const s = k.createBufferSource(), b = k.createBiquadFilter(), g = k.createGain(), t = k.currentTime; s.buffer = puffer; s.loop = true; b.type = 'lowpass'; b.frequency.setValueAtTime(420, t); b.frequency.exponentialRampToValueAtTime(60, t + 3);
-      g.gain.setValueAtTime(0.001, t); g.gain.exponentialRampToValueAtTime(1.1, t + 0.06); g.gain.exponentialRampToValueAtTime(0.35, t + 0.5); g.gain.exponentialRampToValueAtTime(0.6, t + 0.9); g.gain.exponentialRampToValueAtTime(0.001, t + 3.6); s.connect(b).connect(g).connect(haupt); s.start(0, Math.random()); s.stop(t + 3.7);
-    }
-    function stumm() { aus = !aus; if (an.end) an.end.gain.value = aus ? 0 : 0.55; melde(aus ? 'Ton aus' : 'Ton an'); }
-    return { an, klang, stumm, piep, krach, donner };
-  })();
+  const ton = { ...Ton, stumm() { melde(Ton.stumm() ? 'Ton aus' : 'Ton an'); } }, blickV = new THREE.Vector3();
+  function klang(dt) {
+    kamera.getWorldDirection(blickV); let feuer = 0; for (const f of feld) if (f.feuer > 0) feuer = Math.max(feuer, f.feuer / (1 + (Math.hypot(f.c.x - ohr.x, f.c.z - ohr.z) / 14) ** 2));
+    const dx = P[0].x - ohr.x, dz = P[0].z + 32 - ohr.z;
+    ton.klang({ laeuft: z.modus === 'rennen' || z.modus === 'ampel', dt, c: ich.c, feld, ohr: { x: ohr.x, z: ohr.z, th: Math.atan2(blickV.z, blickV.x) }, einsatz: [], jubel: { w: 0, d: Math.hypot(dx, dz), dx, dz }, feuer, wasser: 0 });
+  }
 
   // ---------- Anzeige ----------
   const karte = $('karte').getContext('2d'), kx = P.map(p => p.x), kz = P.map(p => p.z);
@@ -2831,10 +3038,10 @@ const Spiel = (() => {
     if (z.modus !== 'pause') {
       if (netz) netzSchritt(dt);
       rest += dt; while (rest >= TAKT) { takt(TAKT); rest -= TAKT; }
-      for (const f of feld) if (!f.raus) { ereignisse(f, dt); Auto.stelle(f.a, f.c, dt, f.sc?.art === 'lkw' && f.sc.da); if (Wetter.w().nass < 0.5 && !Wetter.w().schnee) Welt.spuren(f); }
+      for (const f of feld) if (!f.raus) { ereignisse(f, dt); brand(f, dt); Auto.stelle(f.a, f.c, dt, f.sc?.art === 'lkw' && f.sc.da); if (Wetter.w().nass < 0.5 && !Wetter.w().schnee) Welt.spuren(f); }
       Box.schritt(feld, dt, uhr); SafetyCar.zeichne(feld, dt, uhr); Effekte.schritt(dt); zeigeGeist(); stelleKamera(dt, uhr); Wetter.schritt(dt, kamera, ton.donner); Effekte.bildhoehe(hoehe * schaerfe / (2 * Math.tan(kamera.fov * Math.PI / 360)));
     }
-    ton.klang(z.modus === 'rennen' || z.modus === 'ampel'); anzeige(dt); bild.render(Welt.szene, kamera);
+    klang(dt); anzeige(dt); bild.render(Welt.szene, kamera);
   }
 
   $('start').onclick = start; $('weiter').onclick = pause; $('neu').onclick = start; $('nochmal').onclick = () => netz ? zurLobby() : start(); $('menue').onclick = $('menue2').onclick = () => netz ? verlasse() : titel(); $('pauseKnopf').onclick = pause; $('kameraKnopf').onclick = e => { waehleSicht(z.sicht + 1); e.currentTarget.blur(); };
