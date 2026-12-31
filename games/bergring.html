@@ -1089,12 +1089,16 @@ const Stadt = (() => {
     const bild = new Image(), tex = new THREE.Texture(bild); tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 16; bild.onload = () => { tex.needsUpdate = true; }; bild.src = STADT.bild;
     const nacht = himmelU.abend, U = { ...W, nacht };
     const kopf = '#include <common>\nuniform float nass,schnee,nacht;\n' + rauschGLSL;
+    // Bauweise der Stadt: Stockwerkshoehe, Achsabstand, Fenster, Laeden, Balkone, Ziegel
+    const ART = { wien: ['3.75', '2.95', '.60', '.78', 'vec3(.62,.60,.54)', '.07', ''], paris: ['3.45', '2.70', '.56', '.12', 'vec3(.60,.58,.53)', '.17', '#define LAEDEN .55\n#define LADENFARBE vec3(.40,.41,.40)\n#define BALKON .45\n'], rom: ['3.70', '3.20', '.56', '.80', 'vec3(.36,.30,.22)', '.03', '#define LAEDEN .9\n#define LADENFARBE vec3(.055,.115,.075)\n#define BALKON .90\n'], amsterdam: ['3.10', '2.05', '.58', '.62', 'vec3(.74,.73,.68)', '.05', '#define ZIEGEL\n'], newyork: ['3.55', '2.60', '.58', '.72', 'vec3(.12,.125,.13)', '.10', '#define ZIEGEL\n'], vegas: ['3.40', '3.60', '.95', '.55', 'vec3(.16,.15,.14)', '.03', '#define BALKON .55\n'], miami: ['3.20', '3.40', '1.05', '.12', 'vec3(.62,.64,.64)', '.02', '#define BALKON .35\n'] }[Staedte.code] ?? ['3.5', '3.0', '.6', '.75', 'vec3(.6)', '.05', ''], STIL = `#define STOCK ${ART[0]}\n#define ACHSE ${ART[1]}\n#define FENSTER ${ART[2]}\n#define UNTEN ${ART[3]}\n#define RAHMEN ${ART[4]}\n#define SANDSTEIN ${ART[5]}\n${ART[6]}`;
     // ---------- Boden ----------
-    const bodenMat = std({ map: tex, color: new THREE.Color(1.55, 1.52, 1.46), roughness: 0.95 });
+    const bodenMat = std({ map: tex, color: new THREE.Color(1.12, 1.1, 1.06), roughness: 0.95 });
     bodenMat.onBeforeCompile = s => {
       Object.assign(s.uniforms, U); s.fragmentShader = s.fragmentShader.replace('#include <common>', kopf).replace('#include <map_fragment>', `#include <map_fragment>
         vec2 bm=vUv*3400.;float nahb=1.-smoothstep(60.,260.,length(vViewPosition));
-        diffuseColor.rgb*=1.+nahb*((fbm(bm*.55)-.5)*.7+(n2(bm*9.)-.5)*.35);
+        diffuseColor.rgb*=min(1.,.30/max(.02,dot(diffuseColor.rgb,vec3(.33))));float gruen=smoothstep(.0,.03,diffuseColor.g-max(diffuseColor.r,diffuseColor.b)*1.02);float grau=dot(diffuseColor.rgb,vec3(.33));
+        diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(grau),vec3(.23,.225,.215),.45),nahb*(1.-gruen)*.8);diffuseColor.rgb*=1.+nahb*((fbm(bm*.55)-.5)*.45+(n2(bm*9.)-.5)*.3);
+        vec2 pf=vec2(bm.x/.6,bm.y/.4);pf.x+=.5*mod(floor(pf.y),2.);vec2 pq=abs(fract(pf)-.5);float pn=(1.-smoothstep(12.,48.,length(vViewPosition)))*(1.-gruen);diffuseColor.rgb*=1.+pn*(h2(floor(pf))-.5)*.28;diffuseColor.rgb*=1.-pn*.45*max(smoothstep(.475,.49,pq.x),smoothstep(.465,.485,pq.y));
         diffuseColor.rgb*=1.-.35*nass;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.74,.79,.87),smoothstep(.15,.4,schnee-fbm(bm*.05)*.45)*.9);`)
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.3,nass);');
     };
@@ -1108,26 +1112,78 @@ const Stadt = (() => {
     const blockiert = E => { for (let i = 0; i < E.length; i++) { const a = E[i], b = E[(i + 1) % E.length], k = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4); for (let j = 0; j < k; j++) if (frei.has(nr(a[0] + (b[0] - a[0]) * j / k, a[1] + (b[1] - a[1]) * j / k))) return true; } return false; };
 
     // ---------- Haeuser, in Kacheln zusammengefasst ----------
-    const wandMat = std({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }), putz = S.putz.map(farbe), glasf = ['#5d7484', '#48606f', '#7b8d97', '#39505c', '#8aa0a8'].map(farbe);
+    const wandMat = std({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide }), putz = S.putz.map(farbe), glasf = ['#5d7484', '#48606f', '#7b8d97', '#39505c', '#8aa0a8'].map(farbe);
     wandMat.onBeforeCompile = s => {
       Object.assign(s.uniforms, U);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 haus;varying vec3 vH;varying vec2 vM;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvH=haus;vM=uv;');
       s.vertexShader = s.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', kopf + '\nvarying vec3 vH;varying vec2 vM;')
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', STIL + kopf + '\nvarying vec3 vH;varying vec2 vM;')
         .replace('#include <color_fragment>', `#include <color_fragment>
-          bool turm=vH.y>.5;vec2 fm=turm?vec2(1.7,3.6):vec2(3.1,3.5);float eg=turm?0.:4.6;vec2 g=vec2(vM.x,vM.y-eg)/fm,f=fract(g),id=floor(g);
-          vec2 w=fwidth(g)+1e-4;vec2 lo=turm?vec2(.07,.12):vec2(.30,.20),hi=turm?vec2(.93,.88):vec2(.70,.78);
-          vec2 m2=smoothstep(lo-w,lo+w,f)*(1.-smoothstep(hi-w,hi+w,f));float fen=m2.x*m2.y;float weg=smoothstep(.35,1.1,max(w.x,w.y));fen=mix(fen,turm?.62:.24,weg);
-          if(vM.y>vH.z-1.1||vM.y<eg)fen=0.;
-          float rahmen=turm?0.:smoothstep(.22,.26,f.x)*(1.-smoothstep(.74,.78,f.x))*smoothstep(.12,.16,f.y)*(1.-smoothstep(.84,.88,f.y))*(1.-weg);
-          diffuseColor.rgb*=1.+rahmen*.16*step(eg,vM.y);
-          float laden=0.;if(vM.y<eg&&!turm){vec2 lg=vec2(vM.x/4.2,vM.y/4.6),lf=fract(lg);laden=smoothstep(.10,.13,lf.x)*(1.-smoothstep(.87,.90,lf.x))*step(.10,lf.y)*(1.-step(.76,lf.y));diffuseColor.rgb*=.80;}
-          if(!turm){float sims=smoothstep(.9,.96,fract((vM.y-eg)/7.))*(1.-weg);diffuseColor.rgb*=1.+sims*.12;if(vM.y>vH.z-1.1)diffuseColor.rgb*=1.12;}
-          diffuseColor.rgb*=.86+.24*fbm(vM*.23+vH.x*40.);diffuseColor.rgb*=.72+.28*smoothstep(0.,9.,vM.y);
-          float zf=h2(id+vH.x*91.);float gl=max(fen,laden);diffuseColor.rgb=mix(diffuseColor.rgb,(turm?diffuseColor.rgb*.35:vec3(.035,.045,.055))*(.6+zf*.8),gl);diffuseColor.rgb*=1.-.22*nass;
-          float an=step(laden>0.?.3:.74,zf)*gl;vec3 schein=mix(vec3(1.,.72,.38),vec3(.85,.92,1.),step(.85,fract(zf*7.)))*an*nacht*(.45+.5*fract(zf*31.))*(laden>0.?1.2:.8);`)
+          bool turm=vH.y>.5;float hs=(floor(vH.x*499.+.5)+.13)/499.;float gl=0.;vec3 schein=vec3(0.);float zug=0.;
+          if(turm){
+            vec2 fm=vec2(1.5+floor(hs*3.)*.35,3.7),g=vM/fm,f=fract(g),id=floor(g),w=fwidth(g)+1e-4;float weg=smoothstep(.35,1.1,max(w.x,w.y));
+            vec2 m2=smoothstep(vec2(.035,.045)-w,vec2(.035,.045)+w,f)*(1.-smoothstep(vec2(.965,.955)-w,vec2(.965,.955)+w,f));float fen=mix(m2.x*m2.y,.86,weg);float bruest=(1.-smoothstep(.24-w.y,.24+w.y,f.y))*(1.-weg)*step(.35,hs);
+            float zf=h2(id+hs*91.);vec3 wand=diffuseColor.rgb;vec3 rahmen=hs>.6?vec3(.42,.44,.46):vec3(.10,.115,.13);
+            vec3 gf=wand*(.30+.16*zf);gf=mix(gf,gf*1.9,step(.8,zf)*(1.-weg)*.5);gf=mix(gf,wand*.55,bruest);diffuseColor.rgb=mix(rahmen,gf,fen);float tech=step(vH.z-3.4,vM.y);diffuseColor.rgb=mix(diffuseColor.rgb,rahmen*.8*(.7+.3*step(.5,fract(vM.y*3.))),tech);
+            gl=fen*(1.-tech)*(1.-bruest*.5);if(vM.y<4.6){diffuseColor.rgb*=.75;}
+            float an=step(.62,zf)*gl*(1.-bruest);schein=mix(vec3(1.,.74,.42),vec3(.86,.93,1.),step(.6,fract(zf*7.)))*an*nacht*(.4+.5*fract(zf*31.))*.8;
+          }else{
+            float eg=4.6,stock=STOCK,bw=ACHSE+.55*(hs-.5);vec2 g=vec2(vM.x/bw,(vM.y-eg)/stock),f=fract(g),id=floor(g);float px=max(fwidth(vM.x),fwidth(vM.y));
+            float weg=smoothstep(.34,1.05,px),ho=vM.y,oben=vH.z-ho;float e=px*.7+.004;
+            #define ST(a,b,v) (smoothstep(a-e,a+e,v)*(1.-smoothstep(b-e,b+e,v)))
+            #define IN(r,v) (1.-smoothstep(r-e,r+e,v))
+            float P=(f.x-.5)*bw,Q=f.y*stock,ap=abs(P);vec3 wand=diffuseColor.rgb;float zf=h2(id+hs*91.);bool letzte=oben<1.0||(id.y+1.)*stock+eg>vH.z-.75;
+            // Putz, Sandstein oder Ziegel
+            float fl=fbm(vM*.23+hs*40.);wand*=.84+.28*fl;
+            #ifdef ZIEGEL
+              if(hs<.82){vec2 z=vec2(vM.x/.24,vM.y/.075);z.x+=.5*mod(floor(z.y),2.);vec2 zq=fract(z);float fu=max(step(zq.x,.06),step(zq.y,.14));float n=1.-smoothstep(.01,.05,px);wand=mix(wand*mix(1.,.72+.5*h2(floor(z)),n),vec3(.42,.38,.33),fu*n*.75);}
+            #else
+              float fuge=max(IN(.018,abs(fract(vM.y/.62)*.62-.31)),IN(.014,abs(fract(vM.x/1.3+.5*mod(floor(vM.y/.62),2.))*1.3-.65)));wand*=1.-fuge*(1.-weg)*(ho<eg+.01?.34:SANDSTEIN);
+            #endif
+            // Regenspuren unter Simsen und Schmutz am Sockel
+            wand*=1.-.20*smoothstep(.45,.8,n2(vec2(vM.x*2.1+hs*50.,vM.y*.12)))*smoothstep(0.,2.5,oben);wand*=.70+.30*smoothstep(0.,2.2,ho);
+            vec3 hell=wand*1.20+.02;vec3 col=wand;
+            if(ho>=eg&&!letzte){
+              float hw=FENSTER,u0=UNTEN,u1=stock-.72;bool franz=u0<.4;float bal=0.;
+              float feld=IN(hw,ap)*ST(u0,u1,Q);
+              // Umrahmung, Sohlbank, Verdachung mit Schatten darunter
+              float um=IN(hw+.17,ap)*ST(u0-.02,u1+.17,Q)*(1.-feld);col=mix(col,hell,um*.9);
+              float ver=IN(hw+.32,ap)*ST(u1+.26,u1+.42,Q);col=mix(col,hell*1.06,ver);col*=1.-.42*IN(hw+.30,ap)*ST(u1+.14,u1+.26,Q);
+              if(!franz){col=mix(col,hell,IN(hw+.24,ap)*ST(u0-.14,u0,Q));col*=1.-.35*IN(hw+.22,ap)*ST(u0-.30,u0-.14,Q);}
+              // Fenster: Holzrahmen, Sprossen, Vorhang, Schatten der Laibung
+              float gi=IN(hw-.075,ap)*ST(u0+.09,u1-.07,Q),sp=max(IN(.035,ap),IN(.028,abs(Q-mix(u0,u1,.70))));vec3 rf=RAHMEN;
+              vec3 glas=vec3(.030,.040,.050)*(.7+zf*.7);float vor=step(.45,fract(zf*13.))*smoothstep(hw*.35,hw*.62,ap)*.9;glas=mix(glas,vec3(.30,.285,.25)*(.55+.2*sin(vM.x*46.)),vor);float roll=step(.80,fract(zf*5.3))*step(mix(u1,u0,fract(zf*3.1)*.8),Q);glas=mix(glas,vec3(.36,.34,.29),roll*.85);
+              float lai=1.-.62*(1.-smoothstep(0.,.34,u1-Q))-.35*(1.-smoothstep(0.,.16,P+hw));vec3 fe=mix(rf,glas,gi*(1.-sp));fe*=max(lai,.25);col=mix(col,fe,feld);gl=feld*gi*(1.-sp)*(1.-max(vor,roll)*.8);
+              #ifdef LAEDEN
+                if(fract(hs*7.7)<LAEDEN){float zu=step(.86,fract(zf*17.));float la=zu>.5?feld:ST(hw+.03,hw+.60,ap)*ST(u0,u1,Q);float lam=.62+.38*smoothstep(.15,.6,fract(Q/.085));vec3 lf=LADENFARBE;lf=mix(lf,lf.gbr*.8,step(.6,fract(hs*3.3))*.5);col=mix(col,lf*mix(lam,.8,smoothstep(.02,.08,px)),la);gl*=1.-la;}
+              #endif
+              // Balkone mit Eisengitter
+              #ifdef BALKON
+                bool durch=id.y==1.||id.y==4.;bal=durch?1.:step(BALKON,fract(zf*23.));if(!durch)bal*=IN(hw+.42,ap);
+                float gt=ST(.10,1.02,Q)*bal;float st=max(IN(.011,abs(fract(vM.x/.115)-.5)*.115),max(IN(.022,abs(Q-1.0)),IN(.018,abs(Q-.18))));float kr=IN(.016,abs(length(vec2(fract(vM.x/.46)-.5,(Q-.58)/.46))*.46-.15));st=mix(max(st,kr),.42,smoothstep(.015,.06,px));col=mix(col,vec3(.018,.02,.024),st*gt);gl*=1.-st*gt;
+                col=mix(col,hell,ST(-.02,.10,Q)*bal);
+              #endif
+              // Stockwerksgesims
+              float gs=ST(stock-.16,stock+.05,Q);col=mix(col,hell,gs*.8*(1.-weg));col*=1.-.26*ST(stock-.30,stock-.16,Q)*(1.-weg);
+              float mitt=2.*hw*(u1-u0)/(bw*stock);vec3 fern=mix(wand,mix(vec3(.06,.07,.08),RAHMEN,.22),mitt*.85);col=mix(col,fern,weg);gl=mix(gl,mitt*.6,weg);
+              float an=step(.70,zf)*gl;schein=mix(vec3(1.,.70,.36),vec3(.88,.93,1.),step(.85,fract(zf*7.)))*an*nacht*(.5+.5*fract(zf*31.))*.85;
+            }else if(ho<eg){
+              // Erdgeschoss: Geschaefte mit Schaufenster, Schild und Markise, dazwischen Haustore
+              float lb=4.4,lx=vM.x/lb,li=floor(lx),X=(fract(lx)-.5)*lb,ax=abs(X),hl=h2(vec2(li,hs*77.)),h3=fract(hl*9.7);bool tor=hl<.20;vec3 marke=.5+.5*cos(6.28*(h3+vec3(0.,.33,.67)));marke=mix(vec3(dot(marke,vec3(.33))),marke,.45);marke=mix(marke*marke*.30,vec3(.03,.045,.04),step(.55,fract(hl*31.)));
+              if(tor){float bo=ho<2.6?IN(1.15,ax):IN(1.15,length(vec2(X,ho-2.6)));col=mix(col,hell,(ho<2.6?IN(1.4,ax):IN(1.4,length(vec2(X,ho-2.6)))));vec3 holz=vec3(.085,.045,.022)*(.7+.5*step(.12,abs(fract(ho/.9)-.5)*.9)*step(.1,abs(ax-.55)));holz=mix(holz,vec3(.03,.04,.05),step(2.6,ho));holz*=1.-.6*IN(.02,ax);col=mix(col,holz,bo);}
+              else{float rah=IN(1.98,ax)*ST(.02,3.95,ho);col=mix(col,marke*.8+.01,rah);float gs=IN(1.82,ax)*ST(.55,2.95,ho);float tuer=IN(.52,abs(X-1.15))*ST(.06,2.95,ho);gs=max(gs,tuer);float str=max(IN(.03,abs(ax-.62)),IN(.03,abs(ho-2.35)));vec3 in1=vec3(.055,.05,.045)*(1.+2.2*n2(vec2(vM.x*2.6+hl*90.,ho*2.2)))*(.6+.5*smoothstep(3.,.5,ho));in1+=vec3(.10,.075,.045)*smoothstep(1.6,2.9,ho)*step(.35,h3);in1*=1.-.5*smoothstep(2.4,2.95,ho);col=mix(col,mix(in1,marke*.6,str),gs);gl=gs*(1.-str)*.8;
+                float sd=IN(1.86,ax)*ST(3.12,3.78,ho);col=mix(col,marke,sd);float bs=step(.5,h2(vec2(floor(vM.x/.17),li+hl*9.)))*ST(3.30,3.60,ho)*IN(1.0+.5*h3,ax);col=mix(col,vec3(.75,.72,.62),bs*sd*(1.-smoothstep(.03,.1,px)));
+                if(h3>.52){float ma=IN(2.05,ax)*ST(2.50,3.10,ho);vec3 mf=mix(marke*1.6,vec3(.62,.60,.55),step(.5,fract(vM.x/.42)));col=mix(col,mf*(.6+.4*smoothstep(2.5,3.1,ho)),ma);gl*=1.-ma;col*=1.-.45*IN(1.9,ax)*ST(1.95,2.50,ho);}
+                float an=gs*(1.-str);schein=vec3(1.,.78,.5)*an*nacht*(.5+.8*h3)+marke*sd*nacht*1.4;}
+              float gm=ST(4.12,4.45,ho);col=mix(col,hell*1.05,gm);col*=1.-.35*ST(3.96,4.12,ho);
+            }else{float kr=smoothstep(1.0,0.,oben);col=mix(col,hell,.75);col*=1.-.38*ST(.62,.80,oben);float zahn=step(.5,fract(vM.x/.34))*ST(.42,.62,oben);col*=1.-.42*zahn*(1.-smoothstep(.05,.16,px));}
+            // Fallrohre
+            float fr=IN(.055,abs(fract(vM.x/(bw*5.)+.1)-.5)*bw*5.)*step(.3,oben);col=mix(col,vec3(.10,.105,.10),fr*(1.-weg)*.85);
+            diffuseColor.rgb=col;
+          }
+          diffuseColor.rgb*=1.-.22*nass;`)
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.12,gl);')
-        .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor=mix(metalnessFactor,turm?.75:.35,gl);')
+        .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor=mix(metalnessFactor,turm?.80:.30,gl);')
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=schein;');
     };
     const dachMat = std({ map: tex, color: new THREE.Color(1.5, 1.45, 1.4), roughness: 0.9, side: THREE.DoubleSide });
@@ -1146,6 +1202,23 @@ const Stadt = (() => {
       const v = E.map(e => new THREE.Vector2(e[0], e[1]));
       for (const t of THREE.ShapeUtils.triangulateShape(v, [])) for (const i of t.reverse()) { K.dp.push(E[i][0], y1, E[i][1]); K.dn.push(0, 1, 0); K.du.push(...bildUv(E[i][0], E[i][1])); }
     }
+    // Grundriss um d Meter nach aussen (oder innen) versetzen; unmoegliche Formen liefern null
+    function versetzt(E, d) {
+      const n = E.length, R = []; for (let i = 0; i < n; i++) { const a = E[(i + n - 1) % n], b = E[i], c = E[(i + 1) % n], l1 = Math.hypot(b[0] - a[0], b[1] - a[1]), l2 = Math.hypot(c[0] - b[0], c[1] - b[1]); if (l1 < 0.05 || l2 < 0.05) return null; const n1 = [(b[1] - a[1]) / l1, -(b[0] - a[0]) / l1], n2 = [(c[1] - b[1]) / l2, -(c[0] - b[0]) / l2], q = 1 + n1[0] * n2[0] + n1[1] * n2[1]; if (q < 0.25) return null; if (d < 0 && Math.min(l1, l2) < -d * 1.2) return null; R.push([b[0] + (n1[0] + n2[0]) / q * d, b[1] + (n1[1] + n2[1]) / q * d]); }
+      let f = 0; R.forEach((a, i) => { const b = R[(i + 1) % n]; f += a[0] * b[1] - b[0] * a[1]; }); return f > 20 ? R : null;
+    }
+    const dachArt = { wien: ['#7a4a3c', 3.2, 2.6], paris: ['#4d5560', 3.6, 1.5], rom: ['#a5623f', 1.6, 3.0], amsterdam: ['#6a3b30', 3.0, 2.4] }[Staedte.code], dg = { p: [], n: [], u: [], c: [] };
+    function band(A, B, y0, y1, f, oben) {                  // schraeger oder gerader Streifen zwischen zwei gleich langen Umrissen
+      let weg = 0; for (let i = 0; i < A.length; i++) { const j = (i + 1) % A.length, a = A[i], b = A[j], c = B[j], d = B[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = (b[1] - a[1]) / l, nz = -(b[0] - a[0]) / l, sx = (c[0] - b[0]) * nx + (c[1] - b[1]) * nz, h = y1 - y0, m = Math.hypot(sx, h) || 1, N = oben ? [0, oben, 0] : [nx * h / m, -sx / m, nz * h / m];
+        dg.p.push(a[0], y0, a[1], c[0], y1, c[1], b[0], y0, b[1], a[0], y0, a[1], d[0], y1, d[1], c[0], y1, c[1]); for (let k = 0; k < 6; k++) { dg.n.push(...N); dg.c.push(f.r, f.g, f.b); } dg.u.push(weg, 0, weg + l, m, weg + l, 0, weg, 0, weg, m, weg + l, m); weg += l; }
+    }
+    function dach(E, h, F, z) {
+      const aus = versetzt(E, 0.55); if (aus) { const g = F.clone().multiplyScalar(1.12); band(E, aus, h - 0.45, h - 0.28, g); band(aus, aus, h - 0.28, h + 0.02, g); band(aus, E, h + 0.02, h + 0.021, g, 1); }
+      if (!dachArt || h > 34) return; let inn = null; for (const q of [1, 0.6, 0.35]) if (!inn) inn = versetzt(E, -dachArt[2] * q); if (!inn) return; const f = farbe(dachArt[0]).multiplyScalar(0.75 + z * 0.5), y = h + dachArt[1]; band(E, inn, h, y, f); const v = inn.map(e => new THREE.Vector2(...e)); for (const t of THREE.ShapeUtils.triangulateShape(v, [])) for (const i of t.reverse()) { dg.p.push(inn[i][0], y, inn[i][1]); dg.n.push(0, 1, 0); dg.c.push(f.r * 0.8, f.g * 0.8, f.b * 0.8); dg.u.push(-99, -99); }
+      // Schornsteine
+      for (let k = 0; k < Math.min(3, inn.length); k++) { const a = inn[k], b = inn[(k + 1) % inn.length], q = [a[0] + (b[0] - a[0]) * 0.4, a[1] + (b[1] - a[1]) * 0.4], s = quad(q[0], q[1], 0.55), kf = farbe('#9a7a66'); s.reverse(); band(s, s, y - 0.6, y + 1.5, kf); band(s, s.map(() => q), y + 1.5, y + 1.501, kf, 1); }
+    }
+    const quad = (x, z, r) => [[x - r, z - r], [x + r, z - r], [x + r, z + r], [x - r, z + r]];
     const kleiner = (E, f) => { const cx = E.reduce((s, e) => s + e[0], 0) / E.length, cz = E.reduce((s, e) => s + e[1], 0) / E.length; return E.map(e => [cx + (e[0] - cx) * f, cz + (e[1] - cz) * f]); };
     let zahl = 0;
     for (const H of STADT.haeuser) {
@@ -1155,6 +1228,7 @@ const Stadt = (() => {
       const h = H[0], turm = h > 48 && zufall() < 0.75, F = (turm ? glasf : putz)[(zufall() * (turm ? glasf : putz).length) | 0], art = { f: F, seed: zufall(), turm };
       if (Staedte.code === 'newyork' && h > 90 && f > 900) { haus(E, 0, h * 0.3, art, h * 0.3); haus(kleiner(E, 0.78), h * 0.3, h * 0.72, art, h * 0.72); haus(kleiner(E, 0.56), h * 0.72, h, art, h); }
       else haus(E, 0, h, art, h);
+      if (!turm) dach(E, h, F, art.seed);
       zahl++;
     }
     const feld = (g, n, a, k) => g.setAttribute(n, new THREE.Float32BufferAttribute(a, k));
@@ -1164,6 +1238,14 @@ const Stadt = (() => {
       for (const m of [new THREE.Mesh(g, wandMat), new THREE.Mesh(d, dachMat)]) { m.castShadow = m.receiveShadow = true; szene.add(m); }
     }
 
+    if (dg.p.length) {
+      const g = new THREE.BufferGeometry(); feld(g, 'position', dg.p, 3); feld(g, 'normal', dg.n, 3); feld(g, 'uv', dg.u, 2); feld(g, 'color', dg.c, 3); const dm = std({ vertexColors: true, roughness: 0.82, side: THREE.DoubleSide });
+      dm.onBeforeCompile = s => { Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vM;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvM=uv;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', kopf + '\nvarying vec2 vM;').replace('#include <color_fragment>', `#include <color_fragment>
+        if(vM.x>-50.){float px=max(fwidth(vM.x),fwidth(vM.y)),n=1.-smoothstep(.05,.22,px);vec2 z=vec2(vM.x/.26,vM.y/.32);z.x+=.5*mod(floor(z.y),2.);diffuseColor.rgb*=mix(1.,(.75+.45*h2(floor(z)))*(.72+.28*smoothstep(0.,.3,fract(z.y))),n);
+          ${dachArt?.[1] > 2 ? `float gx=fract(vM.x/3.1)-.5,X=gx*3.1,Y=vM.y;if(vM.y<3.2){float ga=step(abs(X),.62)*step(.5,Y)*step(Y,2.35);float gf=step(abs(X),.44)*step(.72,Y)*step(Y,2.05);vec3 w=vec3(.50,.48,.43);float sp=step(abs(X),.035);diffuseColor.rgb=mix(diffuseColor.rgb,w,ga);diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.03,.04,.05),w,sp),gf);diffuseColor.rgb*=1.-.4*step(.62,abs(X))*step(abs(X),.8)*step(.5,Y)*step(Y,2.3);}` : ''}}
+        diffuseColor.rgb*=1.-.28*nass;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.82,.9),smoothstep(.1,.4,schnee)*.9*step(.2,normalize(vNormal).y+1.));`); };
+      const m = new THREE.Mesh(g, dm); m.castShadow = m.receiveShadow = true; szene.add(m);
+    }
     // ---------- Wahrzeichen ----------
     const quadrat = (x, z, r) => [[x - r, z - r], [x + r, z - r], [x + r, z + r], [x - r, z + r]];
     function prisma(mat, U0, O0, y0, y1, ziel, kachel = 9) {
@@ -1377,7 +1459,7 @@ const Welt = (() => {
   szene.add(sonne, sonne.target);
   function sonneAuf(x, y, z) {
     for (const m of api.publikum) m.visible = Math.hypot(x - P[0].x, z) < 620;
-    for (const m of api.gruppen) m.visible = Math.hypot(x - m.userData.x, z - m.userData.z) < m.userData.weit;
+    for (const m of api.gruppenListe) m.visible = Math.hypot(x - m.userData.x, z - m.userData.z) < m.userData.weit;
     const r = 84 / 2048 * 8; x = Math.round(x / r) * r; z = Math.round(z / r) * r;     // ruckfreie Schatten
     sonne.target.position.set(x, y, z); sonne.position.set(x, y, z).addScaledVector(SONNE, 150);
   }
@@ -1499,10 +1581,15 @@ const Welt = (() => {
   const gasse = i => { const r = rel(P[i].s), q = gassenQuer(r), b = sanft(r, -235, -200) * (1 - sanft(r, 120, 150)); return [q - 5, q + 5 + b * 4.4]; };
   band(i => { const [a, b] = gasse(i); return [[a, 0.035], [(a + b) / 2, 0.035], [b, 0.035]]; }, asphalt(1), { uvQuer: true, kachel: 3, farbe: () => 1.2, wenn: i => { const r = rel(P[i].s); return r > BOX.von && r < BOX.bis; } });
   // In der Stadt liegt neben der Fahrbahn Pflaster statt Gras
-  const seitenMat = STADT ? nasserAsphalt(std({ map: T.beton, normalMap: T.betonN, color: farbe("#a7a49c"), roughness: 0.9, vertexColors: true, side: THREE.DoubleSide }), 7, 0) : grasMat;
+  const seitenMat = STADT ? asphalt(1) : grasMat;
   for (const v of [-1, 1]) band(i => dicht(v * HALB, v * (v > 0 ? wandRechts(P[i].s) : WAND) + v, 4, 0).map(([q, y], j) => [q, j ? y - 0.02 : 0.02]).sort((a, b) => a[0] - b[0]), seitenMat, {
-    uvQuer: true, kachel: 7, farbe: i => STADT ? 0.92 + 0.05 * ((i >> 2) % 2) : (i >> 3) % 2 ? [1.0, 1.04, 0.95] : [0.83, 0.9, 0.8] });
+    uvQuer: true, kachel: STADT ? 3 : 7, farbe: i => STADT ? 1.2 : (i >> 3) % 2 ? [1.0, 1.04, 0.95] : [0.83, 0.9, 0.8] });
 
+  if (STADT) {                                             // Gehweg aus Granitplatten hinter der Leitplanke
+    const [c, k] = leinwand(512); k.fillStyle = '#8b8984'; k.fillRect(0, 0, 512, 512); for (let y = 0; y < 8; y++) for (let x = -1; x < 6; x++) { const v = 118 + zufall() * 38, X = x * 96 + (y % 2) * 48; k.fillStyle = `rgb(${v | 0},${v - 2 | 0},${v - 7 | 0})`; k.fillRect(X + 2, y * 64 + 2, 92, 60); } for (let i = 0; i < 9000; i++) { k.fillStyle = `rgba(${zufall() < 0.5 ? '40,40,40' : '230,228,220'},${zufall() * 0.2})`; k.fillRect(zufall() * 512, zufall() * 512, 1 + zufall() * 2, 1 + zufall() * 2); } for (let i = 0; i < 26; i++) { k.fillStyle = `rgba(35,33,30,${zufall() * 0.12})`; k.beginPath(); k.ellipse(zufall() * 512, zufall() * 512, 8 + zufall() * 40, 6 + zufall() * 20, zufall() * 3, 0, 7); k.fill(); }
+    const m = nasserAsphalt(std({ map: textur(c), color: farbe('#a5a39d'), roughness: 0.88, vertexColors: true, side: THREE.DoubleSide }), 4, 0);
+    for (const v of [-1, 1]) band(() => [[v * (WAND + 0.15), 0.0], [v * (WAND + 0.45), 0.0], [v * (WAND + 0.5), -0.02], [v * (WAND + 5.4), -0.08], [v * (WAND + 5.45), -0.3]].sort((a, b) => a[0] - b[0]), m, { uvQuer: true, kachel: 3.2, farbe: (i, q) => Math.abs(q) < WAND + 0.47 ? 1.15 : 1, wenn: i => { const r = rel(P[i].s); return v < 0 || r < BOX.von - 30 || r > BOX.bis + 30; } });
+  }
   const weiss = std({ color: farbe('#e9e9e4'), roughness: 0.6, side: THREE.DoubleSide, ...lage(4) });
   for (const v of [-1, 1]) band(() => [[v * 11.9 - 0.13, 0.055], [v * 11.9 + 0.13, 0.055]], weiss);
   const inBox = (a, b) => i => { const r = rel(P[i].s); return r > a && r < b; };
@@ -1527,14 +1614,15 @@ const Welt = (() => {
   }
 
   // Viele gleiche Teile in Gruppen von etwa 130 m, damit nur gezeichnet wird, was im Bild und nah genug ist
-  api.gruppen = [];
+  api.gruppenListe = [];
+  api.gruppen = (...a) => gruppen(...a); api.gruppe = o => { api.gruppenListe.push(o); };
   function gruppen(geo, mat, orte, setze, weit = 600, schatten = false) {
     const zellen = new Map(), M = new THREE.Matrix4();
     for (const o of orte) { const s = Math.round(o[0] / 130) + ',' + Math.round(o[2] / 130); zellen.has(s) || zellen.set(s, []); zellen.get(s).push(o); }
     for (const liste of zellen.values()) {
       const g = new THREE.BufferGeometry(); g.index = geo.index; for (const n in geo.attributes) g.setAttribute(n, geo.attributes[n]);
       const mi = [0, 1, 2].map(k => liste.reduce((s, o) => s + o[k], 0) / liste.length), r = Math.max(...liste.map(o => Math.hypot(o[0] - mi[0], o[1] - mi[1], o[2] - mi[2]))) + 5; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(...mi), r);
-      const m = new THREE.InstancedMesh(g, mat, liste.length); liste.forEach((o, i) => setze(m, i, o, M)); m.receiveShadow = true; m.castShadow = schatten; m.userData = { x: mi[0], z: mi[2], weit: weit + r }; szene.add(m); api.gruppen.push(m);
+      const m = new THREE.InstancedMesh(g, mat, liste.length); liste.forEach((o, i) => setze(m, i, o, M)); m.receiveShadow = true; m.castShadow = schatten; m.userData = { x: mi[0], z: mi[2], weit: weit + r }; szene.add(m); api.gruppenListe.push(m);
     }
   }
   // Leitplanken mit Wellenprofil und Pfosten, Fangzaun dahinter
@@ -1729,7 +1817,7 @@ const Welt = (() => {
         mat3 dy(float a){float c=cos(a),s=sin(a);return mat3(c,0.,-s,0.,1.,0.,s,0.,c);}
         mat3 mR;vec3 mT;
         void koerper(){
-          float a=wer.x,b=wer.y,c=wer.z,J=wer.w<.5?jubel.x:wer.w<1.5?jubel.y:0.;
+          float a=wer.x,b=wer.y,c=wer.z,J=wer.w<.5?jubel.x:wer.w<1.5?jubel.y:wer.w<2.5?0.:.62+.5*sin(uhr*.33+wer.x*6.3+wer.y*4.);
           float st=smoothstep(a*.62,a*.62+.34,J);st=max(st,step(.965,c)*.96);                 // jeder steht zu seiner Zeit auf
           float ju=smoothstep(.55,1.,st)*smoothstep(a*.62+.1,a*.62+.45,J),t=uhr*(5.4+b*3.4)+a*40.,ru=uhr*(.5+b*.5)+c*30.;
           float art=fract(b*7.13+c*3.7),huepf=ju*step(.62,fract(c*9.7))*max(0.,sin(t))*.13;
@@ -1785,8 +1873,8 @@ const Welt = (() => {
     }
     // Einzelne Menschen fuer andere Bauwerke: { x, y, z, th, farbe, steht, feiert }
     api.menschen = (l, ziel) => {
-      const wer = new Float32Array(l.length * 4); l.forEach((q, i) => wer.set([Math.random(), Math.random(), q.steht ? 0.97 + Math.random() * 0.029 : Math.random() * 0.94, q.feiert ? 0 : 2], i * 4)); const g = new THREE.BufferGeometry(); for (const n in stufen3[1].attributes) g.setAttribute(n, stufen3[1].attributes[n]); g.setAttribute('wer', new THREE.InstancedBufferAttribute(wer, 4));
-      const o = new THREE.InstancedMesh(g, pm, l.length); l.forEach((q, i) => { o.setMatrixAt(i, M.makeRotationY(q.th ?? 0).setPosition(q.x, q.y, q.z)); o.setColorAt(i, C.copy(farbe(q.farbe))); }); o.frustumCulled = false; o.receiveShadow = true; ziel.add(o);
+      const wer = new Float32Array(l.length * 4); l.forEach((q, i) => wer.set([Math.random(), Math.random(), q.steht ? 0.97 + Math.random() * 0.029 : Math.random() * 0.94, q.w ?? (q.feiert ? 0 : 2)], i * 4)); const g = new THREE.BufferGeometry(); for (const n in stufen3[1].attributes) g.setAttribute(n, stufen3[1].attributes[n]); g.setAttribute('wer', new THREE.InstancedBufferAttribute(wer, 4));
+      const o = new THREE.InstancedMesh(g, pm, l.length); l.forEach((q, i) => { o.setMatrixAt(i, M.makeRotationY(q.th ?? 0).setPosition(q.x, q.y, q.z)); o.setColorAt(i, C.copy(farbe(q.farbe))); }); { const k = new THREE.Box3(); l.forEach(q => k.expandByPoint(new THREE.Vector3(q.x, q.y + 1, q.z))); g.boundingSphere = k.getBoundingSphere(new THREE.Sphere()); g.boundingSphere.radius += 1.5; } o.receiveShadow = true; ziel.add(o);
       return { o, farbe(i, f) { o.setColorAt(i, C.copy(farbe(f))); o.instanceColor.needsUpdate = true; } };
     };
     // Fahnen auf den Masten und in der Menge, alle Nationen
@@ -1798,7 +1886,7 @@ const Welt = (() => {
         if(weise.y>.5){float J=max(jubel.x,jubel.y);float sw=sin(uhr*4.+instanceMatrix[3].x*3.)*(.15+.75*J);float c=cos(sw),q=sin(sw);transformed.xy=vec2(c*transformed.x-q*(transformed.y+.5),q*transformed.x+c*(transformed.y+.5)-.5);transformed.y+=J*.5-.35;}`);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 a1,a2,a3;varying vec2 vF;varying float vS;').replace('#include <color_fragment>', 'float ff=vS>.5?vF.x:1.-vF.y;diffuseColor.rgb=ff<.333?a1:ff<.667?a2:a3;'); };
     const fahne = (orte, b, hh, hand) => { const g = new THREE.PlaneGeometry(b, hh, 10, 2).translate(b / 2, 0, 0), n = orte.length, A = [0, 1, 2].map(() => new Float32Array(n * 3)), w = new Float32Array(n * 2), o = new THREE.InstancedMesh(g, fm, n); orte.forEach((q, i) => { const f = FN[q[3] % FN.length]; o.setMatrixAt(i, M.makeRotationY(hand ? 0 : 0.35).setPosition(q[0], q[1], q[2])); for (const k of [0, 1, 2]) farbe(f[k]).toArray(A[k], i * 3); w.set([f[3] ? 1 : 0, hand ? 1 : 0], i * 2); }); ['f1', 'f2', 'f3'].forEach((k, i) => g.setAttribute(k, new THREE.InstancedBufferAttribute(A[i], 3))); g.setAttribute('weise', new THREE.InstancedBufferAttribute(w, 2)); o.frustumCulled = false; szene.add(o); api.publikum.push(o); };
-    fahne(fahnen, 2.1, 1.25, false); fahne(leute.filter((q, i) => i % 53 === 7).map((q, i) => [q[0] + 0.25, q[1] + 1.75, q[2] - 0.15, i]), 0.85, 0.52, true);
+    api.fahnen = fahne; fahne(fahnen, 2.1, 1.25, false); fahne(leute.filter((q, i) => i % 53 === 7).map((q, i) => [q[0] + 0.25, q[1] + 1.75, q[2] - 0.15, i]), 0.85, 0.52, true);
     drehe(vorher, X0);
     api.tribuenen = [[X0 - 60, -35], [X0 + 75, -35]];
   }
@@ -2895,6 +2983,38 @@ const Boxenhaus = (() => {
   // Garage auf eine andere Nation umlackieren
   Welt.garage = (i, t) => { const g = garagen[i]; if (!g || g.t === t) return; g.t = t; for (const [o, m] of [[g.s, blende], [g.w, rueckwand], [g.f, boxenplatz]]) { o.material.map.dispose(); o.material.map = bildTex(m(t)); if (o.material.emissiveMap) o.material.emissiveMap = o.material.map; } const f = new THREE.Color(t.basis).convertSRGBToLinear(); g.h.color.copy(f); staende[i].color.copy(f); g.n2.color.copy(new THREE.Color(t.nase ?? t.basis).convertSRGBToLinear()); leute.forEach((q, k) => { if (q[4] === i) teamLeute.farbe(k, t.basis); }); };
   return { schritt, G, garagen };
+})();
+</script>
+<script>
+// Strassenrand: in den Staedten Laternen, geparkte Autos und Zuschauer am Zaun, am Bergring Fans auf den Wiesen hinter der Leitplanke.
+const Strassenrand = (() => {
+  const { P, L, WAND, STADT, BOX, ort, rel, hoehe, abstand } = Strecke, V = Auto.vereine, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), AX = new THREE.Vector3(0, 1, 0), O = new THREE.Vector3(), E1 = new THREE.Vector3(1, 1, 1), C = new THREE.Color();
+  let saat = 4711; const zufall = () => (saat = (saat * 16807) % 2147483647) / 2147483647;
+  const setz = (m, i, o) => { m.setMatrixAt(i, M.compose(O.set(o[0], o[1], o[2]), Q.setFromAxisAngle(AX, -o[3]), E1)); if (o[4]) m.setColorAt(i, C.set(o[4]).convertSRGBToLinear()); };
+  const postenNah = s => { const n = STADT ? 9 : 11; for (let k = 0; k < n; k++) if (Math.abs(rel(s - 90 - k * L / n)) < 7) return true; return false; };
+  const bunt = ['#b3221d', '#e2e2dc', '#1d3f78', '#24282c', '#caa02a', '#8f959a', '#d8c9b0', '#ffffff', '#3c6a48', '#c56f2c', '#6c3b2c', '#7f97ad'];
+  const menschen = [], fahnen = []; const gruppe = (s, v, n, lang, q0, tief) => { const l = []; for (let i = 0; i < n; i++) { const [x, z, th] = ort(s + (zufall() - 0.5) * lang, v * (WAND + q0 + zufall() * tief)); l.push({ x, y: hoehe(x, z) - (STADT ? 0.05 : 0.02), z, th: -th + (v > 0 ? 0 : Math.PI) + (zufall() - 0.5) * 0.7, farbe: bunt[(zufall() * bunt.length) | 0], steht: 1, w: 3 }); if (i % 11 === 5) fahnen.push([x + 0.25, hoehe(x, z) + 1.9, z, i + menschen.length]); } menschen.push(l); };
+  if (STADT) {
+    const autos = [], lampen = [];
+    for (const v of [-1, 1]) {
+      for (let s = 12; s < L; s += 34) { const r = rel(s); if (r > -395 && r < 300 && v > 0) continue; const [x, z, th] = ort(s, v * (WAND + 0.95)); if (!postenNah(s) && abstand(x, z) > WAND + 0.3) lampen.push([x, hoehe(x, z) - 0.05, z, th + (v > 0 ? 0 : Math.PI)]); }
+      for (let s = 0; s < L; s += 48) { const r = rel(s); if (r > -400 && r < 300) continue; const w = zufall(); if (w < 0.55) { for (let a = 0; a < 44; a += 5.6) { const p = s + a, [x, z, th] = ort(p, v * (WAND + 2.35)); if (zufall() < 0.8 && !postenNah(p) && abstand(x, z) > WAND + 1.4) autos.push([x, hoehe(x, z) - 0.04, z, th + (zufall() < 0.5 ? Math.PI : 0) + (zufall() - 0.5) * 0.05, ['#d9dcdd', '#1a1c1f', '#8b9095', '#2b3a52', '#6d1518', '#c9ccce', '#3d4247', '#e9e9e6', '#23402f', '#a58d66'][(zufall() * 10) | 0]]); } } else if (w < 0.86) { const m = s + 22; if (!postenNah(m) && !postenNah(m + 9) && !postenNah(m - 9)) gruppe(m, v, 26 + (zufall() * 22 | 0), 24, 0.75, 1.9); } }
+    }
+    // Laterne mit zwei Armen, Kompaktwagen aus Seitenansicht mit runden Kanten
+    const B = Flotte.bau(); const lm = Auto.std('#1d2224', 0.5, 0.5), lg = V([new THREE.CylinderGeometry(0.05, 0.085, 7.6, 10).translate(0, 3.8, 0), new THREE.CylinderGeometry(0.13, 0.17, 0.9, 10).translate(0, 0.45, 0), new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new THREE.Vector3(0, 7.4, 0), new THREE.Vector3(0, 8.4, -0.2), new THREE.Vector3(0, 8.35, -1.7)), 8, 0.035, 6), new THREE.BoxGeometry(0.26, 0.1, 0.62).translate(0, 8.33, -1.95)]), lk = new THREE.BoxGeometry(0.2, 0.02, 0.5).translate(0, 8.27, -1.95), licht = new THREE.MeshBasicMaterial({ color: '#e9e4d2' });
+    Welt.gruppen(lg, lm, lampen, setz, 420, true); Welt.gruppen(lk, licht, lampen, setz, 420);
+    const form = (pk, tiefe, fase) => { const f = new THREE.Shape(); f.moveTo(...pk[0]); f.splineThru(pk.slice(1).map(p => new THREE.Vector2(...p))); return new THREE.ExtrudeGeometry(f, { depth: tiefe - 2 * fase, bevelEnabled: true, bevelThickness: fase, bevelSize: fase, bevelSegments: 2, curveSegments: 22 }).translate(0, 0, -tiefe / 2 + fase); };
+    const rumpf = form([[-1.98, 0.36], [-2.02, 0.62], [-1.9, 0.86], [-1.2, 0.93], [0.6, 0.9], [1.55, 0.78], [1.95, 0.6], [1.98, 0.36], [1.4, 0.27], [-1.4, 0.27], [-1.98, 0.36]], 1.72, 0.09), dachG = form([[-1.72, 0.9], [-1.42, 1.28], [-0.85, 1.42], [-0.1, 1.41], [0.45, 1.2], [0.98, 0.88], [-1.72, 0.9]], 1.46, 0.12);
+    const oben = new THREE.BoxGeometry(1.25, 0.03, 1.16).translate(-0.55, 1.505, 0), saeulen = [-1, 1].flatMap(v => [new THREE.BoxGeometry(0.07, 0.56, 0.03).rotateZ(-0.05).translate(-0.42, 1.2, v * 0.735), new THREE.BoxGeometry(0.07, 0.6, 0.03).rotateZ(0.85).translate(0.68, 1.2, v * 0.735)]);
+    const raeder = [-1.22, 1.24].flatMap(x => [-1, 1].map(v => new THREE.CylinderGeometry(0.31, 0.31, 0.2, 18).rotateX(Math.PI / 2).translate(x, 0.31, v * 0.79))), kappen = [-1.22, 1.24].flatMap(x => [-1, 1].map(v => new THREE.CylinderGeometry(0.19, 0.19, 0.21, 12).rotateX(Math.PI / 2).translate(x, 0.31, v * 0.795)));
+    const lack = new THREE.MeshPhysicalMaterial({ roughness: 0.32, metalness: 0.25, clearcoat: 1, clearcoatRoughness: 0.08 });
+    Welt.gruppen(V([rumpf, oben, ...saeulen, ...[-1, 1].map(v => new THREE.BoxGeometry(0.16, 0.11, 0.2).translate(0.62, 0.98, v * 0.92))]), lack, autos, setz, 380, true); Welt.gruppen(V([dachG]), Auto.std('#0d1215', 0.06, 0.4), autos, (m, i, o) => setz(m, i, o.slice(0, 4)), 380);
+    Welt.gruppen(V([...raeder, new THREE.BoxGeometry(3.7, 0.14, 1.5).translate(0, 0.25, 0), new THREE.BoxGeometry(0.04, 0.12, 0.9).translate(2.06, 0.47, 0)]), Auto.std('#0c0d0e', 0.8), autos, (m, i, o) => setz(m, i, o.slice(0, 4)), 380); Welt.gruppen(V(kappen), Auto.std('#a9aeb2', 0.3, 0.8), autos, (m, i, o) => setz(m, i, o.slice(0, 4)), 160);
+    Welt.gruppen(V([-1, 1].map(v => new THREE.BoxGeometry(0.1, 0.12, 0.36).rotateY(-v * 0.35).translate(1.95, 0.66, v * 0.66))), Auto.std('#e8eef2', 0.1, 0.5), autos, (m, i, o) => setz(m, i, o.slice(0, 4)), 160); Welt.gruppen(V([-1, 1].map(v => new THREE.BoxGeometry(0.08, 0.16, 0.34).translate(-2.06, 0.7, v * 0.64))), Auto.std('#7d0c0e', 0.2, 0.1), autos, (m, i, o) => setz(m, i, o.slice(0, 4)), 160);
+  } else for (let s = 330; s < L - 380; s += 75 + zufall() * 95) { const v = zufall() < 0.5 ? -1 : 1; if (!postenNah(s) && !postenNah(s + 9) && !postenNah(s - 9)) gruppe(s, v, 30 + (zufall() * 34 | 0), 22, 1.4, 6); }
+  for (const l of menschen) { const o = Welt.menschen(l, Welt.szene).o; const x = l.reduce((s, q) => s + q.x, 0) / l.length, z = l.reduce((s, q) => s + q.z, 0) / l.length; o.userData = { x, z, weit: 260 }; Welt.gruppe(o); }
+  Welt.fahnen(fahnen, 0.9, 0.56, true);
+  return { menschen };
 })();
 </script>
 <script>
