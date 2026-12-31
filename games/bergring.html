@@ -919,7 +919,7 @@ rohr(randKurve(40), 0.013, 120, true), wanne(), ...beide(v => kiste(0.3, 0.1, 0.
     fahrer: vereine([loft([[-0.02, 0.6, 0.09, 0.12, 0, 2.2], [0.1, 0.63, 0.1, 0.2, 0, 2.2], [0.24, 0.62, 0.09, 0.19, 0, 2.2], [0.34, 0.6, 0.05, 0.12, 0, 2.2]], 3, 14),
       ...beide(v => loft([[0.12, 0.66, 0.055, 0.05, v * 0.2, 2], [0.28, 0.675, 0.048, 0.045, v * 0.215, 2], [0.42, 0.7, 0.042, 0.04, v * 0.19, 2], [0.57, 0.735, 0.032, 0.032, v * 0.13, 2]], 3, 10))]).translate(-0.25, -0.08, 0),
     lenker: schattiere( vereine([kiste(0.03, 0.11, 0.17, 0.63, 0.745, 0, -0.3), ...beide(v => loft([[0.55, 0.735, 0.03, 0.028, v * 0.13, 2], [0.61, 0.75, 0.042, 0.034, v * 0.125, 2.2], [0.655, 0.75, 0.03, 0.026, v * 0.115, 2]], 3, 10)), stab([0.63, 0.74, 0], [0.8, 0.66, 0], 0.02)]).translate(-0.25, -0.08, 0), true),
-    auspuff: vereine([new THREE.CylinderGeometry(0.055, 0.06, 0.3, 20, 1, true).rotateZ(Math.PI / 2 + 0.1).translate(-2.24, 0.53, 0), new THREE.CylinderGeometry(0.004, 0.006, 0.22, 6).translate(1.25, 0.72, 0)]),
+    auspuff: vereine([new THREE.CylinderGeometry(0.055, 0.06, 0.3, 20, 1, true).rotateZ(Math.PI / 2 + 0.1).translate(-2.24, 0.53, 0)]), fuehler: new THREE.CylinderGeometry(0.004, 0.006, 0.22, 6).translate(1.25, 0.72, 0),
     helm: new THREE.SphereGeometry(0.145, 20, 16).scale(1.1, 1, 0.92).translate(0, 0.72, 0),
     visier: new THREE.SphereGeometry(0.148, 16, 8, Math.PI * 0.72, Math.PI * 0.56, 1.15, 0.55).scale(1.12, 1, 0.94).translate(0.005, 0.72, 0),
     licht: new THREE.BoxGeometry(0.03, 0.1, 0.08).translate(-2.42, 0.36, 0),
@@ -1062,7 +1062,7 @@ rohr(randKurve(40), 0.013, 120, true), wanne(), ...beide(v => kiste(0.3, 0.1, 0.
     aufbau.add(rumpf, front, heck);
     const helm = new THREE.Group();
     helm.add(new THREE.Mesh(Koerper.helm(), team.helm), new THREE.Mesh(Koerper.visier(), MAT.visier)); helm.children.forEach(m => m.position.set(-0.01, -0.09, 0)); aufbau.add(helm);
-    aufbau.add(new THREE.Mesh(GEO.licht, MAT.licht), new THREE.Mesh(GEO.auspuff, MAT.felge)); const lenker = new THREE.Mesh(GEO.lenker, MAT.karbon), fahrer = new THREE.Mesh(GEO.fahrer, team.anzug); aufbau.add(lenker, fahrer);
+    heck.add(new THREE.Mesh(GEO.licht, MAT.licht), new THREE.Mesh(GEO.auspuff, MAT.felge)); aufbau.add(new THREE.Mesh(GEO.fuehler, MAT.felge)); const lenker = new THREE.Mesh(GEO.lenker, MAT.karbon), fahrer = new THREE.Mesh(GEO.fahrer, team.anzug); aufbau.add(lenker, fahrer);
     const raeder = RADORT.map(([x, z], i) => {
       const halter = new THREE.Group(), r = rad(i < 2, team); halter.position.set(x, 0.36, z); halter.add(r); g.add(halter); return { halter, rad: r };
     });
@@ -4227,10 +4227,11 @@ const Signale = (() => {
   const { rel, BOX } = Strecke, F = (f, s = 1) => new THREE.MeshBasicMaterial({ color: farbe(f).multiplyScalar(s) });
   const AUS = { v: farbe('#c9d2dc'), h: farbe('#4a0a08'), b: farbe('#6b3a08') }, AN = { v: farbe('#f3f8ff').multiplyScalar(3), h: farbe('#ff2412').multiplyScalar(2.2), b: farbe('#ff9a12').multiplyScalar(2.6) };
   const kasten = (l, h, b, x, y, z, w = 0) => new THREE.BoxGeometry(l, h, b).rotateY(w).translate(x, y, z);
-  const G = { v: [-1, 1].map(s => Auto.vereine([0, 1, 2, 3].map(i => kasten(0.02, 0.034, 0.029, 1.622 - i * 0.012, 0.5, s * (0.2 + i * 0.034))))), rahmen: Auto.vereine([-1, 1].map(s => kasten(0.05, 0.05, 0.16, 1.585, 0.5, s * 0.25))), h: Auto.vereine([kasten(0.03, 0.12, 0.09, -2.43, 0.36, 0), ...[-1, 1].map(s => kasten(0.012, 0.16, 0.018, -2.44, 0.72, s * 0.5))]), b: [-1, 1].map(s => Auto.vereine([kasten(0.05, 0.028, 0.05, 1.585, 0.5, s * 0.355), kasten(0.014, 0.05, 0.03, -2.44, 0.84, s * 0.49)])) };
+  const G = { v: [-1, 1].map(s => Auto.vereine([0, 1, 2, 3].map(i => kasten(0.02, 0.034, 0.029, 1.622 - i * 0.012, 0.5, s * (0.2 + i * 0.034))))), rahmen: Auto.vereine([-1, 1].map(s => kasten(0.05, 0.05, 0.16, 1.585, 0.5, s * 0.25))), h: Auto.vereine([kasten(0.03, 0.12, 0.09, -2.43, 0.36, 0), ...[-1, 1].map(s => kasten(0.012, 0.16, 0.018, -2.44, 0.72, s * 0.5))]), b: [-1, 1].map(s => kasten(0.05, 0.028, 0.05, 1.585, 0.5, s * 0.355)), bh: [-1, 1].map(s => kasten(0.014, 0.05, 0.03, -2.44, 0.84, s * 0.49)) };
   function baue(a) {
-    const m = { v: F('#fff'), h: F('#fff'), l: F('#fff'), r: F('#fff') }, n = (g, q) => { const k = new THREE.Mesh(g, q); a.aufbau.add(k); return k; }; n(G.rahmen, Leute.schwarz); G.v.forEach(g => n(g, m.v)); n(G.h, m.h); n(G.b[0], m.l); n(G.b[1], m.r);
-    const s = (n2, x, y, z, gr) => { const q = Flotte.schein(n2, x, y, z, gr); a.aufbau.add(q); return q; }, kegel = Flotte.lichtkegel(8.5, 32); kegel.position.x = 2.2; a.g.add(kegel);
+    const m = { v: F('#fff'), h: F('#fff'), l: F('#fff'), r: F('#fff') }, n = (g, q) => { const k = new THREE.Mesh(g, q); a.aufbau.add(k); return k; }; n(G.rahmen, Leute.schwarz); G.v.forEach(g => n(g, m.v)); n(G.b[0], m.l); n(G.b[1], m.r); a.heck.add(new THREE.Mesh(G.h, m.h), new THREE.Mesh(G.bh[0], m.l), new THREE.Mesh(G.bh[1], m.r));          // reisst das Heck ab, fliegen die Lichter mit
+   
+    const s = (n2, x, y, z, gr) => { const q = Flotte.schein(n2, x, y, z, gr); (x < 0 ? a.heck : a.aufbau).add(q); return q; }, kegel = Flotte.lichtkegel(8.5, 32); kegel.position.x = 2.2; a.g.add(kegel);
     return a.sig = { m, kegel, sv: [-1, 1].map(z => s('vorn', 1.66, 0.5, z * 0.25, 0.7)), sh: s('brems', -2.5, 0.4, 0, 0.6), sb: [-1, 1].map(z => [s('blR', 1.64, 0.5, z * 0.36, 0.5), s('blR', -2.5, 0.84, z * 0.49, 0.5)]) };
   }
   // f.licht, f.blink (-1 links, 1 rechts, 2 beide), f.hupe
