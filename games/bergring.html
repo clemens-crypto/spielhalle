@@ -718,7 +718,7 @@ const Auto = (() => {
 
   // Flagge: Richtung der Streifen (h waagrecht, v senkrecht) und Farben von oben bzw. links
   const TEAMS = [
-    { code: 'AUT', land: 'Österreich', nr: 1, basis: '#0f1a3d', nase: '#f5c211', band: ['#d6122b', '#f4f4f2', '#d6122b'], flagge: ['h', '#d6122b', '#f4f4f2', '#d6122b'], karte: '#1c3fae' },
+    { code: 'AUT', land: 'Österreich', nr: 1, basis: '#172a68', nase: '#f5c211', band: ['#d6122b', '#f4f4f2', '#d6122b'], flagge: ['h', '#d6122b', '#f4f4f2', '#d6122b'], karte: '#1c3fae' },
     { code: 'GER', land: 'Deutschland', nr: 5, basis: '#15161a', nase: '#d8141c', band: ['#15161a', '#d8141c', '#f7c600'], flagge: ['h', '#15161a', '#d8141c', '#f7c600'], karte: '#26282c' },
     { code: 'ITA', land: 'Italia', nr: 16, basis: '#c4121d', nase: '#f4f4f2', band: ['#0d8a45', '#f4f4f2', '#c4121d'], flagge: ['v', '#0d8a45', '#f4f4f2', '#c4121d'], karte: '#c4121d' },
     { code: 'GBR', land: 'Great Britain', nr: 44, basis: '#0f2d6b', nase: '#c8102e', band: ['#f4f4f2', '#c8102e', '#f4f4f2'], flagge: ['uk'], karte: '#3f6fd1' },
@@ -850,7 +850,7 @@ const Auto = (() => {
   function schattiere(g, karbon, extra) {
     const p = g.attributes.position, n = g.attributes.normal, f = [], uv = g.attributes.uv;
     for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i), y = p.getY(i), z = Math.abs(p.getZ(i)); let a = (0.3 + 0.7 * glattStufe(0.02, 0.5, y)) * (0.62 + 0.38 * (n.getY(i) * 0.5 + 0.5));
+      const x = p.getX(i), y = p.getY(i), z = Math.abs(p.getZ(i)); let a = (0.45 + 0.55 * glattStufe(0.02, 0.45, y)) * (0.74 + 0.26 * (n.getY(i) * 0.5 + 0.5));
       if (x < 0.35 && x > -1.7 && y > 0.4 && y < 0.62) a *= 0.62 + 0.38 * glattStufe(0, 0.13, Math.abs(z - (0.3 - 0.09 * klemme(-x - 0.3, 0, 1.4))));      // Kehle zwischen Motorhaube und Seitenkasten
       if (extra) a *= extra(x, y, z); f.push(a, a, a);
       if (karbon) uv.setXY(i, (Math.abs(n.getX(i)) > 0.8 ? z : x) * 14, (Math.abs(n.getY(i)) > 0.6 ? z : y) * 14);
@@ -937,10 +937,13 @@ rohr(randKurve(40), 0.013, 120, true), wanne(), ...beide(v => kiste(0.3, 0.1, 0.
   };
   // Blank gedrehtes Horn und Zentralmutter
   const nabe = b => vereine([-1, 1].flatMap(v => [new THREE.TorusGeometry(0.231, 0.0055, 8, 44).translate(0, 0, v * b * 0.482), new THREE.CylinderGeometry(0.026, 0.034, 0.05, 6).rotateX(v * Math.PI / 2).translate(0, 0, v * (b * 0.36 + 0.04))]));
-  const ring = b => vereine([-1, 1].flatMap(v => [0, Math.PI].map(d => new THREE.RingGeometry(0.293, 0.31, 56, 1, 0.35, 2.3).rotateZ(d).rotateY(v < 0 ? Math.PI : 0).translate(0, 0, v * (b / 2 + 0.003)))));
+  // eigene Bildkoordinaten: eben fuer die Reifenflanke, polar fuer die Radkappe
+  const ebenUV = g => { const p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, 0.5 + (p.getZ(i) > 0 ? 1 : -1) * p.getX(i) / 0.618, 0.5 + p.getY(i) / 0.618); return g; };
+  const polarUV = g => { const p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < p.count; i += 3) { const a = [0, 1, 2].map(k => Math.atan2(p.getY(i + k), p.getX(i + k)) / Math.PI / 2 + 0.5), m = Math.max(...a); a.forEach((w, k) => u.setXY(i + k, m - w > 0.5 ? w + 1 : w, (Math.hypot(p.getX(i + k), p.getY(i + k)) - 0.03) / 0.195)); } return g; };
+  const ring = b => vereine([-1, 1].flatMap(v => [new THREE.RingGeometry(0.243, 0.309, 64, 1).rotateY(v < 0 ? Math.PI : 0).translate(0, 0, v * (b / 2 + 0.002))]));
   // Geschlossene, leicht gewoelbte Radkappen in Teamfarbe
   const kappe = b => vereine([-1, 1].map(v => new THREE.LatheGeometry([[0.03, 0.4], [0.06, 0.43], [0.09, 0.415], [0.15, 0.44], [0.2, 0.462], [0.225, 0.455]].map(([q, h]) => new THREE.Vector2(q, h * b + 0.014)), 40).rotateX(v * Math.PI / 2)));
-  const RAD = [0.31, 0.4].map(b => ({ kappe: kappe(b),  gummi: reifen(b), felge: felge(b), nabe: nabe(b), ring: ring(b) }));
+  const RAD = [0.31, 0.4].map(b => ({ kappe: polarUV(kappe(b)), gummi: reifen(b), felge: felge(b), nabe: nabe(b), ring: ebenUV(ring(b)) }));
   const RADORT = [[1.7, 0.81], [1.7, -0.81], [-1.7, 0.765], [-1.7, -0.765]];
 
   // ---------- Materialien und Lackierung ----------
@@ -950,10 +953,27 @@ rohr(randKurve(40), 0.013, 120, true), wanne(), ...beide(v => kiste(0.3, 0.1, 0.
     for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { const quer = ((i + j) >> 1) % 2 === 0, g = quer ? k.createLinearGradient(0, j * 16, 0, j * 16 + 16) : k.createLinearGradient(i * 16, 0, i * 16 + 16, 0); g.addColorStop(0, '#0c0d0f'); g.addColorStop(0.5, quer ? '#33363b' : '#24272b'); g.addColorStop(1, '#0c0d0f'); k.fillStyle = g; k.fillRect(i * 16, j * 16, 16, 16); }
     const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; return t;
   })();
+  // Beschriftung der Reifenflanke: Herstellername im Bogen, farbige Streifen, kleine Groessenangaben
+  function reifenSchrift() {
+    const c = document.createElement('canvas'), k = c.getContext('2d'), n = 1024, m = n / 2, E = m / 0.309; c.width = c.height = n; k.fillStyle = k.strokeStyle = '#fff'; k.textAlign = 'center'; k.textBaseline = 'middle';
+    const bogen = (t, r, mitte, px, breit, fett = 800) => { k.font = `italic ${fett} ${px}px "Saira Condensed","Arial Narrow",Arial,sans-serif`; const w = [...t].map(z => k.measureText(z).width * breit); let a = mitte - w.reduce((x, y) => x + y, 0) / r / 2; [...t].forEach((z, i) => { a += w[i] / r / 2; k.save(); k.translate(m + Math.cos(a) * r, m + Math.sin(a) * r); k.rotate(a + Math.PI / 2); k.scale(breit * 0.92, 1); k.fillText(z, 0, 0); k.restore(); a += w[i] / r / 2; }); };
+    for (const d of [0, Math.PI]) { bogen('GIPFEL', 0.281 * E, d - Math.PI / 2, 84, 1.5); k.lineWidth = 0.011 * E; for (const [a, b] of [[-0.98, -0.62], [0.62, 0.98]]) { k.beginPath(); k.arc(m, m, 0.281 * E, d - Math.PI / 2 + a, d - Math.PI / 2 + b); k.stroke(); } k.globalAlpha = 0.55; bogen('GRAND PRIX', 0.274 * E, d, 27, 1.3, 600); bogen('305/720-18', 0.29 * E, d, 20, 1.2, 600); k.globalAlpha = 1; }
+    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; return t;
+  }
+  // Gummi: Laufflaeche grau angerauht mit Abrieb, Flanke dunkler mit feinen Rillen
+  function reifenBild() {
+    const c = document.createElement('canvas'), k = c.getContext('2d'); c.width = 512; c.height = 256; const v = [30, 24, 24, 34, 50, 54, 50, 34, 24, 24, 30], g = k.createLinearGradient(0, 256, 0, 0); v.forEach((q, i) => g.addColorStop(i / 10, `rgb(${q},${q},${q + 1})`)); k.fillStyle = g; k.fillRect(0, 0, 512, 256);
+    for (let i = 0; i < 5200; i++) { const y = 70 + Math.random() * 116, l = Math.random(); k.fillStyle = `rgba(${l < 0.5 ? '12,12,13' : '112,110,106'},${Math.random() * 0.2})`; k.fillRect(Math.random() * 512, y, 2 + Math.random() * 16, 1 + Math.random() * 1.6); } for (const y of [24, 40, 216, 232]) { k.fillStyle = 'rgba(0,0,0,.5)'; k.fillRect(0, y, 512, 2); k.fillStyle = 'rgba(120,120,122,.25)'; k.fillRect(0, y + 2, 512, 1); }
+    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.wrapS = THREE.RepeatWrapping; t.repeat.set(4, 1); t.anisotropy = 8; return t;
+  }
+  const kappenBild = (() => {
+    const c = document.createElement('canvas'), k = c.getContext('2d'); c.width = 1024; c.height = 256; k.fillStyle = '#b9b9b9'; k.fillRect(0, 0, 1024, 256); for (let i = 0; i < 10; i++) { const x = i * 102.4 + 14; k.fillStyle = '#5c5c5c'; k.beginPath(); k.moveTo(x + 14, 96); k.lineTo(x + 60, 96); k.lineTo(x + 78, 18); k.lineTo(x, 18); k.closePath(); k.fill(); k.strokeStyle = '#f2f2f2'; k.lineWidth = 3; k.stroke(); k.fillStyle = '#e2e2e2'; k.fillRect(x + 84, 10, 4, 190); } k.fillStyle = '#fff'; k.fillRect(0, 0, 1024, 7); k.fillStyle = '#3a3a3a'; k.fillRect(0, 200, 1024, 5);
+    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 8; return t;
+  })();
   const MAT = {
-    karbon: new THREE.MeshPhysicalMaterial({ map: gewebe, vertexColors: true, roughness: 0.9, metalness: 0, clearcoat: 0, envMapIntensity: 0.4, side: THREE.DoubleSide }), gummi: std('#141415', 0.88),
+    karbon: new THREE.MeshPhysicalMaterial({ map: gewebe, vertexColors: true, roughness: 0.9, metalness: 0, clearcoat: 0, envMapIntensity: 0.4, side: THREE.DoubleSide }), gummi: std('#ffffff', 0.9, 0, { map: reifenBild() }),
     felge: std('#74797f', 0.5, 0.95, { side: THREE.DoubleSide, envMapIntensity: 1.25 }), nabe: std('#e3e6ea', 0.14, 1),        // matt gebuerstetes Metall, blanke Kanten
-    ring: std('#e8c21a', 0.7), visier: std('#0a0d14', 0.08, 0.6), licht: new THREE.MeshBasicMaterial({ color: farbe('#ff2416') }),
+    ring: std('#e8c21a', 0.75, 0, { map: reifenSchrift(), transparent: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), visier: std('#0a0d14', 0.08, 0.6), licht: new THREE.MeshBasicMaterial({ color: farbe('#ff2416') }),
   };
   function lackBild(t) {
     const c = document.createElement('canvas'); c.width = 2048; c.height = 1024;
@@ -972,7 +992,7 @@ rohr(randKurve(40), 0.013, 120, true), wanne(), ...beide(v => kiste(0.3, 0.1, 0.
       const dunkler = (h, f) => { const n = parseInt(h.slice(1), 16); return `rgb(${[n >> 16, n >> 8 & 255, n & 255].map(v => Math.round(v * f)).join()})`; };
       const hell = t.hell ?? (t.basis === '#f8d30d' ? '#14235c' : '#ffffff'), unten = '#0b0c0e', zweit = t.band.find(f => f !== t.basis) ?? t.nase;
       const bogen = (f, x, y, ...b) => { k.fillStyle = f; k.beginPath(); k.moveTo(x, y); b.forEach(q => q.length === 2 ? k.lineTo(...q) : k.bezierCurveTo(...q)); k.fill(); };
-      const lauf = k.createLinearGradient(0, 0.12, 0, 0.95); lauf.addColorStop(0, dunkler(t.basis, 0.5)); lauf.addColorStop(0.5, dunkler(t.basis, 0.78)); lauf.addColorStop(1, dunkler(t.basis, 0.86)); k.fillStyle = lauf; k.fillRect(-3, 0, 6.2, 1.15);
+      const lauf = k.createLinearGradient(0, 0.12, 0, 0.95); lauf.addColorStop(0, dunkler(t.basis, 0.74)); lauf.addColorStop(0.5, dunkler(t.basis, 0.94)); lauf.addColorStop(1, dunkler(t.basis, 1)); k.fillStyle = lauf; k.fillRect(-3, 0, 6.2, 1.15);
       // Heck der Motorhaube in der zweiten Farbe, mit feiner Trennlinie; Nasenspitze; Sichtkarbon unten
       bogen(dunkler(zweit, 0.9), -1.02, 0.95, [-1.12, 0.75, -1.3, 0.62, -1.75, 0.5], [-2.45, 0.42], [-2.45, 0.95]);
       bogen(dunkler(t.band[2] === zweit ? t.nase : t.band[2], 0.85), -0.95, 0.95, [-1.05, 0.73, -1.25, 0.59, -1.75, 0.465], [-1.75, 0.5], [-1.3, 0.62, -1.12, 0.75, -1.02, 0.95]);
@@ -1014,7 +1034,7 @@ rohr(randKurve(40), 0.013, 120, true), wanne(), ...beide(v => kiste(0.3, 0.1, 0.
   }
   function lackiere(t) {
     t.lack = new THREE.MeshPhysicalMaterial({ map: lackBild(t), vertexColors: true, roughness: 0.42, metalness: 0.3, clearcoat: 0.8, clearcoatRoughness: 0.1, envMapIntensity: 1, side: THREE.DoubleSide });      // seidenmatter Rennlack
-    t.kappe = std(t.basis, 0.5, 0.4, { side: THREE.DoubleSide }); t.kappe.color.multiplyScalar(0.32);
+    t.kappe = std(t.basis, 0.42, 0.55, { side: THREE.DoubleSide, map: kappenBild }); t.kappe.color.lerp(new THREE.Color(0.12, 0.125, 0.135), 0.62);
     t.helm = new THREE.MeshPhysicalMaterial({ color: farbe(t.nase), roughness: 0.3, metalness: 0.55, clearcoat: 1, clearcoatRoughness: 0.03 }); t.anzug = std(t.basis, 0.85);
   }
   TEAMS.forEach(lackiere);
@@ -1604,10 +1624,11 @@ const Welt = (() => {
     const u = new THREE.Scene(), boden = new THREE.Mesh(new THREE.CircleGeometry(7000, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial());
     // dunkler Waldrand am Horizont: gibt dem Metalllack eine klare Spiegelkante
     const wald = new THREE.Mesh(new THREE.CylinderGeometry(3000, 3000, 420, 48, 1, true), new THREE.MeshBasicMaterial({ side: THREE.BackSide })); wald.position.y = 120; u.add(wald);
-    boden.position.y = -60; u.add(boden); let alt = null;
+    boden.position.y = -60; u.add(boden); const bahn = new THREE.Mesh(new THREE.CircleGeometry(95, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial()); bahn.position.y = -50; u.add(bahn); let alt = null;      // die sonnige Fahrbahn wirft Licht von unten zurueck
     himmelNeu = () => {
       bild.setRenderTarget(ziel); bild.render(s, k); bild.setRenderTarget(null); const h = himmelU.hell.value * (1 - himmelU.abend.value * 0.45), w = W.schnee.value, m = (a, b) => (a + (b - a) * w) * h;
       boden.material.color.setRGB(m(0.13, 0.62), m(0.15, 0.66), m(0.09, 0.72)); wald.material.color.setRGB(m(0.035, 0.22), m(0.055, 0.25), m(0.03, 0.28)); { const n = STADT ? 1 : himmelU.decke.value * 0.8; wald.material.color.lerp(new THREE.Color(0.2 * h, 0.22 * h, 0.25 * h), n * (himmelU.decke.value * 0.6 + 0.4)); boden.material.color.lerp(new THREE.Color(0.17 * h, 0.18 * h, 0.19 * h), n * 0.8); }
+      { const d = himmelU.decke.value, q = (0.34 - 0.2 * d) * h * (1 - 0.4 * W.nass.value); bahn.material.color.setRGB(m(0, 0.6) + q * (1 - w), m(0, 0.63) + q * 0.97 * (1 - w), m(0, 0.7) + q * 0.92 * (1 - w)); }
       kuppel.position.set(0, 0, 0); u.add(kuppel); const pm = new THREE.PMREMGenerator(bild), neu = pm.fromScene(u, 0, 1, 9000); pm.dispose();
       szene.environment = neu.texture; alt?.dispose(); alt = neu; szene.add(kuppel);
     };
