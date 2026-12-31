@@ -1675,9 +1675,10 @@ const Welt = (() => {
   };
   function mitWetter(s) { Object.assign(s.uniforms, W); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float nass,schnee;\n' + rauschGLSL); }
   // Asphalt: nass dunkler und spiegelnd mit Pfuetzen, bei Schnee nur auf der Ideallinie frei
+  const zielS = ((-rel(0)) % Strecke.L + Strecke.L) % Strecke.L;
   function nasserAsphalt(m, kachel = 5, alt = 1) {
     m.onBeforeCompile = s => {
-      s.uniforms.kachel = { value: kachel }; s.uniforms.alt = { value: alt };
+      s.uniforms.kachel = { value: kachel }; s.uniforms.alt = { value: alt }; s.uniforms.zielS = { value: zielS }; s.uniforms.laenge = { value: Strecke.L };
       s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `
           vec3 a1=mapTexelToLinear(texture2D(map,vUv)).rgb,a2=mapTexelToLinear(texture2D(map,mat2(.8,.6,-.6,.8)*vUv*.43+.2)).rgb;diffuseColor.rgb*=mix(mapTexelToLinear(texture2D(map,vUv,9.)).rgb,mix(a1,a2,.35),.62);`)
         .replace('#include <color_fragment>', `#include <color_fragment>
@@ -1690,11 +1691,21 @@ const Welt = (() => {
             float fl=step(.955,fh)*step(fr.x,.5)*step(fr.y,.34);diffuseColor.rgb*=mix(1.,.74+.12*h2(fz),fl);diffuseColor.rgb*=1.-.5*fl*(1.-smoothstep(.0,.006,.34-fr.y));
             float cv=n2(mq*vec2(.35,.22)+n2(mq*1.9)*.35),ri=abs(cv-.5)*length(fwidth(mq))/(fwidth(cv)+1e-5),rm=smoothstep(.68,.8,n2(mq*vec2(.07,.025)+21.));diffuseColor.rgb*=1.-.5*(1.-smoothstep(.008,.03,ri))*rm;       // verfuellte Risse
           }
+          if(alt>1.5){                                       // Stadtkurs: abgefahrene Strassenmarkierung und Kanaldeckel des Alltags
+            float px=max(fwidth(mq.x),.004),py=max(fwidth(mq.y),.004),weg=smoothstep(150.,190.,abs(mod(mq.y-zielS+laenge*.5,laenge)-laenge*.5));
+            float sp=abs(fract(mq.x/3.6+.5)-.5)*3.6,li=(1.-smoothstep(.055,.055+px*1.5,sp))*min(1.,.11/px)*step(abs(mq.x),9.)*step(fract(mq.y/9.),.34);
+            float us=step(2.5,alt),mi=step(abs(mq.x),1.);li=mix(li,(1.-smoothstep(.055,.055+px*1.5,abs(abs(mq.x)-.16)))*min(1.,.11/px),us*mi);
+            float zz=floor(mq.y/170.),zy=mq.y-(zz+.5)*170.-(h2(vec2(zz,3.))-.5)*60.,da=step(.42,h2(vec2(zz,9.)));
+            float ze=(1.-smoothstep(1.9,1.9+py*1.5,abs(zy)))*(1.-smoothstep(.25,.25+px*1.5,abs(fract(mq.x)-.5)))*step(abs(mq.x),10.8)*da,ha=(1.-smoothstep(.2,.2+py*1.5,abs(abs(zy)-3.6)))*step(sign(zy)*mq.x,0.)*step(abs(mq.x),10.8)*da;
+            float ab=smoothstep(.12,.62,n2(mq*vec2(1.3,.8))*.5+n2(mq*7.)*.35+n2(mq*23.)*.25)*(1.-gu*.75),ma=max(li*step(5.,abs(zy)+(1.-da)*9.),max(ze,ha))*ab*weg;diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.40,.395,.37),vec3(.46,.29,.035),us*mi*step(ze+ha,.01)),ma*.62);
+            vec2 kz=floor(vec2(mq.x/3.6+.5,mq.y/37.));vec2 kp=vec2(mq.x-kz.x*3.6-(h2(kz+2.)-.5)*1.6,(fract(mq.y/37.)-.2-.6*h2(kz+5.))*37.);float kr=length(kp),kd=step(.8,h2(kz+11.))*weg;
+            diffuseColor.rgb*=1.-kd*(.55*(1.-smoothstep(.0,.03+px,abs(kr-.36)))+.3*(1.-smoothstep(.33,.34+px,kr))*(.5+.5*step(.5,fract(kp.x*12.))*step(.5,fract(kp.y*12.))));
+          }
           float pf=0.,sf=0.,sb=0.;if(nass>0.){pf=smoothstep(.52,.66,fbm(wq*vec2(.9,.35)))*nass;diffuseColor.rgb*=mix(1.,mix(.52,.3,pf),nass);}
           if(schnee>0.){sf=fbm(wq*vec2(2.6,.8));sb=smoothstep(.62,1.02,vColor.r+(sf-.5)*.7)*schnee;}diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.7,.75,.82)*(.8+.35*sf),sb*.93);`)
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor-=gu*.16;roughnessFactor=mix(roughnessFactor,mix(.34,.03,pf),nass);roughnessFactor=mix(roughnessFactor,.9,sb);')
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=normalize(mix(normal,geometryNormal,clamp(nass*.45+pf*.55,0.,1.)));');
-      mitWetter(s); s.fragmentShader = s.fragmentShader.replace('uniform float nass,schnee;', 'uniform float nass,schnee,kachel,alt;');
+      mitWetter(s); s.fragmentShader = s.fragmentShader.replace('uniform float nass,schnee;', 'uniform float nass,schnee,kachel,alt,zielS,laenge;');
     }; return m;
   }
 
@@ -1788,10 +1799,10 @@ const Welt = (() => {
     return netz(g, mat, o.schatten);
   }
   const lage = f => ({ polygonOffset: true, polygonOffsetFactor: -f, polygonOffsetUnits: -f * 2 });
-  const asphalt = f => nasserAsphalt(std({ map: T.asphalt, normalMap: T.asphaltN, normalScale: new THREE.Vector2(0.55, 0.55), roughness: 0.88, vertexColors: true, side: THREE.DoubleSide, ...lage(f) }), 3);
+  const asphalt = (f, alt = 1) => nasserAsphalt(std({ map: T.asphalt, normalMap: T.asphaltN, normalScale: new THREE.Vector2(0.55, 0.55), roughness: 0.88, vertexColors: true, side: THREE.DoubleSide, ...lage(f) }), 3, alt);
   const dicht = (von, bis, n, y) => Array.from({ length: n + 1 }, (_, i) => [von + (bis - von) * i / n, y]);
   // Fahrbahn mit dunklem Gummiabrieb auf der Ideallinie
-  band(() => dicht(-HALB, HALB, 20, 0.05), asphalt(2), {
+  band(() => dicht(-HALB, HALB, 20, 0.05), asphalt(2, STADT?.palmen ? 3 : STADT ? 2 : 1), {
     uvQuer: true, kachel: 3, farbe: (i, q) => 1.12 - (0.3 + 0.26 * klemme(Math.abs(P[i].ki) * 90, 0, 1)) * (Math.exp(-(((q - P[i].ideal - 0.8) / 0.75) ** 2)) + Math.exp(-(((q - P[i].ideal + 0.8) / 0.75) ** 2)) + 0.45 * Math.exp(-(((q - P[i].ideal) / 3.2) ** 2))) });
   // Boxengasse, gemaehter Seitenstreifen
   const gasse = i => { const r = rel(P[i].s), q = gassenQuer(r), b = sanft(r, -235, -200) * (1 - sanft(r, 120, 150)); return [q - 5, q + 5 + b * 4.4 - 2.4 * (1 - sanft(r, BOX.von, BOX.von + 60) * (1 - sanft(r, BOX.bis - 60, BOX.bis)))]; };
