@@ -4610,12 +4610,23 @@ const Ton = (() => {
   }
   const flaeche = (b, f) => { const q = schleife(b), g = pegel(0), p = k.createStereoPanner(); kette(q, f, g, p, haupt); return { g, p, f }; };
 
+  // Raumklang: in der Stadt hallt es zwischen den Haeusern, auf der Zielgeraden von Tribuene und Boxen, im Tal kommt ein spaetes Bergecho
+  function baueRaum(ziel) {
+    const stadt = !!Strecke.STADT, sek = stadt ? 1.3 : 1.7, n = Math.round(sek * k.sampleRate), b = k.createBuffer(2, n, k.sampleRate);
+    for (const c of [0, 1]) {
+      const d = b.getChannelData(c), sr = k.sampleRate; let t1 = 0; for (let i = 0; i < n; i++) { const t = i / sr, ab = Math.exp(-t * (stadt ? 4.2 : 6.5)) + (stadt ? 0 : 0.10 * Math.exp(-(((t - 0.95) / 0.22) ** 2))); const w = (Math.random() * 2 - 1) * ab * Math.min(1, t * 40), da = Math.min(0.92, 0.25 + t * 0.7); t1 += (w - t1) * (1 - da); d[i] = t1; }
+      for (let j = 0; j < 14; j++) { const t = 0.018 + Math.random() ** 1.4 * 0.2, i0 = Math.round(t * sr), a = 0.5 * Math.exp(-t * 7) * (Math.random() < 0.5 ? -1 : 1); for (let i = 0; i < 40; i++) d[i0 + i] += a * Math.exp(-i / 9); }
+    }
+    const v = k.createConvolver(), g = pegel(0); v.buffer = b; kette(haupt, filter('highpass', 180, 0.5), v, g, ziel); api.raum = g;
+    // Der eigene Motor kommt von den Banden links und rechts als kurzes Echo zurueck
+    api.wand = [-1, 1].map(s1 => { const e = pegel(1), dl = k.createDelay(0.3), f = filter('lowpass', 3200, 0.5), p = k.createStereoPanner(), a = pegel(0); p.pan.value = s1 * 0.75; dl.delayTime.value = 0.1; kette(e, dl, f, a, p, ziel); return { e, dl, a, f }; });
+  }
   function an() {
     if (k) { k.resume(); return; } try { k = new AudioContext(); } catch { return; }
-    haupt = k.createDynamicsCompressor(); haupt.threshold.value = -16; haupt.ratio.value = 5; ende = pegel(aus ? 0 : 0.7); kette(haupt, filter('highpass', 30, 0.7), ende, k.destination);
+    haupt = pegel(1); const zu = k.createDynamicsCompressor(); zu.threshold.value = -16; zu.ratio.value = 5; ende = pegel(aus ? 0 : 0.7); haupt.connect(zu); baueRaum(zu); kette(zu, ende, k.destination);
     rausch = puffer(2, d => { for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; });
     laerm.f1 = { rpm: [4500, 7000, 9600, 12000], last: [], leer: [] }; for (const rpm of laerm.f1.rpm) { laerm.f1.last.push(motorband({ ...F1, rpm })); laerm.f1.leer.push(motorband({ ...F1LEER, rpm })); }
-    stimmen = {}; api.eigen = f1Stimme(true); api.fremd = [0, 1, 2].map(() => f1Stimme(false));
+    stimmen = {}; api.eigen = f1Stimme(true); for (const q of api.wand) api.eigen.pan.connect(q.e); api.helm = filter('highshelf', 2600, 0.7); api.helm.gain.value = 0; api.bauch = filter('peaking', 120, 0.8); api.bauch.gain.value = 0; api.eigen.pan.disconnect(haupt); kette(api.eigen.pan, api.helm, api.bauch, haupt); api.fremd = [0, 1, 2].map(() => f1Stimme(false));
     const r = (typ, f, q) => { const b = filter(typ, f, q), g = pegel(0); kette(schleife(rausch), b, g, haupt); return { b, g }; };
     api.wind = r('lowpass', 600, 0.5); api.regen = r('highpass', 1800, 0.4); api.beton = r('bandpass', 2900, 0.8); api.nass = r('bandpass', 5200, 0.5); api.kies = r('bandpass', 700, 0.6); api.strahl = r('bandpass', 2300, 0.35);
     // Reifenquietschen: zwei Resonanzen aus Rauschen und ein rauer Ton, der leicht schwankt
@@ -4629,7 +4640,13 @@ const Ton = (() => {
     if (!k || !api.eigen) return; const { c, dt } = w; jetzt = k.currentTime;
     const f = 1 - Math.exp(-dt * 6); for (const [n, p] of [['vx', 'x'], ['vz', 'z']]) { const v = dt > 0 ? (w.ohr[p] - ohr[p]) / dt : 0; ohr[n] = (ohr[n] ?? 0) + (Math.abs(v) < 120 ? (v - (ohr[n] ?? 0)) * f : 0); } Object.assign(ohr, w.ohr);
     const an1 = w.laeuft && !w.zuFuss;
-    f1Setze(api.eigen, c, !an1 || c.schaden.total || c.motorAus ? 0 : 0.55, 1, 0, dt);
+    { const still = !an1 || c.schaden.total || c.motorAus; if (w.fern) {      // Hubschrauber und Fernsehkamera: der eigene Wagen faehrt am Ohr vorbei
+        const co = Math.cos(c.th), si = Math.sin(c.th), dx = c.x - ohr.x, dz = c.z - ohr.z, d = Math.hypot(dx, dz), vx = co * c.vx - si * c.vy - ohr.vx, vz = si * c.vx + co * c.vy - ohr.vz;
+        f1Setze(api.eigen, c, still ? 0 : 0.8 / (1 + (d / 22) ** 1.35), klemme(1 / (1 + (vx * dx + vz * dz) / Math.max(d, 4) / 340), 0.72, 1.45), klemme((-Math.sin(ohr.th) * dx + Math.cos(ohr.th) * dz) / Math.max(d, 7), -0.9, 0.9), dt); s(api.eigen.tief.frequency, (1200 + c.gas * 5000) * Math.exp(-d / 260) + 300);
+      } else f1Setze(api.eigen, c, still ? 0 : 0.55, 1, 0, dt);
+      s(api.helm.gain, w.innen ? -9 : 0, 0.15); s(api.bauch.gain, w.innen ? 6 : 0, 0.15);
+      const gerade = Math.abs(Strecke.rel(c.s)) < 330 ? 1 : 0, b = Strecke.WAND; s(api.raum.gain, w.laeuft ? (Strecke.STADT ? 0.5 : 0.12 + 0.3 * gerade) * (w.innen ? 0.6 : 1) : 0.05, 0.4);
+      api.wand.forEach((q, i) => { const a = Math.max(1.5, b + (i ? -1 : 1) * (c.quer ?? 0)); s(q.dl.delayTime, Math.min(0.28, 2 * a / 340), 0.08); s(q.a.gain, w.laeuft && !w.fern ? 0.55 / (1 + a / 7) * (gerade || Strecke.STADT ? 1.3 : 0.8) : 0, 0.08); }); }
     // die drei naechsten Gegner, mit Doppler-Effekt
     const nah = w.laeuft ? w.feld.filter(q => q.c !== (an1 ? c : null) && !q.raus && !q.c.schaden.total && !q.c.motorAus).map(q => [Math.hypot(q.c.x - ohr.x, q.c.z - ohr.z), q.c]).filter(q => q[0] < 260).sort((a, b) => a[0] - b[0]) : [];
     api.fremd.forEach((M, i) => {
@@ -5164,7 +5181,7 @@ const Spiel = (() => {
   function klang(dt) {
     kamera.getWorldDirection(blickV); let feuer = 0; for (const f of feld) if (f.feuer > 0) feuer = Math.max(feuer, f.feuer / (1 + (Math.hypot(f.c.x - ohr.x, f.c.z - ohr.z) / 14) ** 2));
     const dx = P[0].x - ohr.x, dz = P[0].z + 32 - ohr.z;
-    ton.klang({ laeuft: z.modus === 'rennen' || z.modus === 'ampel', dt, c: ich.c, feld, ohr: { x: ohr.x, z: ohr.z, th: Math.atan2(blickV.z, blickV.x) }, zuFuss: Einsatz.ich.art !== 'auto' || !imFeld(), einsatz: [...Einsatz.toene(), ...feld.filter(f => f.hupe && !f.raus).map(f => ({ id: 'h' + f.team.code + f.platz, typ: 'f1', x: f.c.x, z: f.c.z, v: f.c.vx, vx: Math.cos(f.c.th) * f.c.vx, vz: Math.sin(f.c.th) * f.c.vx, gas: 0, sirene: -1, hupe: true, eigen: f.spieler }))], jubel: { w: Welt.jubel, d: Math.hypot(dx, dz), dx, dz }, feuer, wasser: Einsatz.wasser() });
+    ton.klang({ fern: z.sicht >= 6 && Einsatz.ich.art === 'auto', innen: z.sicht === 3 && Einsatz.ich.art === 'auto', laeuft: z.modus === 'rennen' || z.modus === 'ampel', dt, c: ich.c, feld, ohr: { x: ohr.x, z: ohr.z, th: Math.atan2(blickV.z, blickV.x) }, zuFuss: Einsatz.ich.art !== 'auto' || !imFeld(), einsatz: [...Einsatz.toene(), ...feld.filter(f => f.hupe && !f.raus).map(f => ({ id: 'h' + f.team.code + f.platz, typ: 'f1', x: f.c.x, z: f.c.z, v: f.c.vx, vx: Math.cos(f.c.th) * f.c.vx, vz: Math.sin(f.c.th) * f.c.vx, gas: 0, sirene: -1, hupe: true, eigen: f.spieler }))], jubel: { w: Welt.jubel, d: Math.hypot(dx, dz), dx, dz }, feuer, wasser: Einsatz.wasser() });
   }
 
   // ---------- Anzeige ----------
