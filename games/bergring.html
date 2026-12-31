@@ -1834,10 +1834,11 @@ const Welt = (() => {
     for (const v of [-1, 1]) band(i => [[v * (HALB + 0.1), 0.02], [v * (HALB + KERB + 1.15 * kerbBreit[i]), 0.035]], strMat, { uvQuer: true, kachel: 4, wenn: kurvig });
     const kiesMat = std({ map: T.kies, normalMap: T.kiesN, roughness: 1, vertexColors: true, side: THREE.DoubleSide, ...lage(3) });
     kiesMat.onBeforeCompile = s => {
-      s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', 'vec3 k1=mapTexelToLinear(texture2D(map,vUv)).rgb,k2=mapTexelToLinear(texture2D(map,mat2(.6,.8,-.8,.6)*vUv*.57)).rgb;float kw=n2(vUv*vec2(.5,.2))*.6+n2(vUv*2.1)*.4;diffuseColor.rgb*=mix(k1,k2,.4)*(.72+.5*kw)*(.93+.07*sin(vUv.x*31.+n2(vUv*vec2(.4,.9))*5.));')
-        .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb*=1.-.45*nass;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.74,.79,.87),smoothstep(.15,.6,schnee-kw*.4)*.92);'); mitWetter(s); };
-    const { von, bis } = Strecke.KIES, rand = i => 0.28 * Math.sin(i * 0.9) + 0.22 * Math.sin(i * 2.3 + 1);
-    for (const v of [-1, 1]) band(i => { const b = Strecke.kies(i, v), e = von + (bis - von) * b + rand(i) * b, a = von + rand(i + 40) * 0.6; return [[v * a, 0.0], [v * (a + 0.25), 0.05], [v * Math.max(a + 0.3, (a + e) / 2), 0.06], [v * Math.max(a + 0.35, e - 0.3), 0.075], [v * Math.max(a + 0.4, e), -0.01]]; }, kiesMat, { kachel: 2.4, uvQuer: true, wenn: i => Strecke.kies(i, v) > 0.04 && Strecke.kies(um(i + 1), v) > 0.04 });
+      s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', 'vec2 km=vUv*2.4;float kb=n2(km*vec2(.9,.9))*.38+n2(km*4.)*.3+n2(km*19.)*.32;if(vColor.b<kb*.98)discard;vec3 k1=mapTexelToLinear(texture2D(map,vUv)).rgb,k2=mapTexelToLinear(texture2D(map,mat2(.6,.8,-.8,.6)*vUv*.57)).rgb;float kw=n2(vUv*vec2(.5,.2))*.6+n2(vUv*2.1)*.4;diffuseColor.rgb*=mix(k1,k2,.4)*(.72+.5*kw)*(.93+.07*sin(vUv.x*31.+n2(vUv*vec2(.4,.9))*5.));')
+        .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.b/=max(vColor.b,.001);diffuseColor.rgb*=.8+.2*smoothstep(0.,.35,vColor.b-kb);diffuseColor.rgb*=1.-.45*nass;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.74,.79,.87),smoothstep(.15,.6,schnee-kw*.4)*.92);'); mitWetter(s); };
+    const { von, bis } = Strecke.KIES, rand = i => 0.32 * Math.sin(i * 0.31) + 0.2 * Math.sin(i * 0.73 + 1), kiesRand = (i, v) => { const b = Strecke.kies(i, v), e = von + (bis - von) * b + rand(i) * b, a = von + rand(i + 40) * 0.6; return [a, Math.max(a + 0.4, e)]; };
+    // Der Rand (Blauwert 0 bis 1) broeselt im Bildprogramm Stein fuer Stein ins Gras aus
+    for (const v of [-1, 1]) band(i => { const [a, e] = kiesRand(i, v), w = Math.min(0.9, (e - a) * 0.4); return [[v * a, 0.03], [v * (a + w * 0.6), 0.05], [v * (a + e) / 2, 0.065], [v * (e - w), 0.06], [v * e, 0.03]]; }, kiesMat, { kachel: 2.4, uvQuer: true, farbe: (i, q) => { const [a, e] = kiesRand(i, v), x = Math.abs(q); return [1, 1, x < a + 0.001 || x > e - 0.001 ? 0 : 1]; }, wenn: i => Strecke.kies(i, v) > 0.04 && Strecke.kies(um(i + 1), v) > 0.04 });
   }
 
   // Viele gleiche Teile in Gruppen von etwa 130 m, damit nur gezeichnet wird, was im Bild und nah genug ist
