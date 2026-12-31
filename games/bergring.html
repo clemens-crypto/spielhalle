@@ -1452,13 +1452,14 @@ const Wald = (() => {
     for (const A of ART) { const n = 40, g = A.geo.clone(); g.setAttribute('ton', new THREE.InstancedBufferAttribute(new Float32Array(n), 1)); const o = new THREE.InstancedMesh(g, nahMat(A.bild), n); o.count = 0; o.frustumCulled = false; o.castShadow = true; o.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: A.bild, alphaTest: 0.42, side: THREE.DoubleSide }); szene.add(o); nahe.push(o); }
   }
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), AX = new THREE.Vector3(0, 1, 0), V = new THREE.Vector3(), G = new THREE.Vector3();
+  let GRENZE = 34; const spar = () => { GRENZE = 9; letzt = null; };
   function schritt(kam) {
     if (!szene) return; U.sonneF.value.copy(sonne.color).multiplyScalar(sonne.intensity); U.trueb.value = max(0, 1 - sonne.intensity / 1.6); if (letzt && Math.hypot(kam.x - letzt[0], kam.z - letzt[1]) < 3) return; letzt = [kam.x, kam.z]; const l = [], cx = floor(kam.x / ZELLE), cz = floor(kam.z / ZELLE), w = 2;
     for (let i = -w; i <= w; i++) for (let j = -w; j <= w; j++) for (const o of raster.get((cx + i) + ',' + (cz + j)) ?? []) { const d = Math.hypot(o[0] - kam.x, o[2] - kam.z); if (d < NAH + 6) l.push([d, o]); }
-    l.sort((a, b) => a[0] - b[0]); const n = nahe.map(() => 0); let R = NAH, ges = 0; for (const [d, o] of l) { const t = o[5], m = nahe[t]; if (n[t] >= 40 || ++ges > 34) { R = min(R, d - 3); break; } m.setMatrixAt(n[t], M.compose(V.set(o[0], o[1] - 0.12 * o[3], o[2]), Q.setFromAxisAngle(AX, o[4]), G.set(o[3] * (o[7] ?? 1), o[3], o[3] * (o[7] ?? 1)))); m.geometry.attributes.ton.setX(n[t]++, o[6]); }
+    l.sort((a, b) => a[0] - b[0]); const n = nahe.map(() => 0); let R = NAH, ges = 0; for (const [d, o] of l) { const t = o[5], m = nahe[t]; if (n[t] >= 40 || ++ges > GRENZE) { R = min(R, d - 3); break; } m.setMatrixAt(n[t], M.compose(V.set(o[0], o[1] - 0.12 * o[3], o[2]), Q.setFromAxisAngle(AX, o[4]), G.set(o[3] * (o[7] ?? 1), o[3], o[3] * (o[7] ?? 1)))); m.geometry.attributes.ton.setX(n[t]++, o[6]); }
     U.nahR.value = max(8, R); nahe.forEach((m, i) => { m.count = n[i]; m.visible = n[i] > 0; m.instanceMatrix.needsUpdate = true; m.geometry.attributes.ton.needsUpdate = true; });
   }
-  return { baue, aufnahme, schritt, orte: () => ORTE, art: ART, farbe: U.umgebung.value };
+  return { spar, baue, aufnahme, schritt, orte: () => ORTE, art: ART, farbe: U.umgebung.value };
 })();
 </script>
 <script>
@@ -3464,7 +3465,7 @@ const Boxenhaus = (() => {
 // Die Zuschauer, die der Kamera am naechsten sind, bekommen den modellierten Koerper statt der einfachen Figur: gleiche Haltung,
 // gleiche Farben, gleicher Jubel, aber mit Gesicht, Haaren, Haenden und Kleidung. Weiter weg bleibt die einfache Figur stehen.
 const Publikum = (() => {
-  const { min, max, abs, sin, hypot } = Math, KLEIN = matchMedia('(pointer: coarse)').matches, ZAHL = KLEIN ? 40 : 130, NAH = KLEIN ? 5 : 14, WEIT = KLEIN ? 18 : 34;
+  let grenze = 1e9; const { min, max, abs, sin, hypot } = Math, KLEIN = matchMedia('(pointer: coarse)').matches, ZAHL = KLEIN ? 40 : 130, NAH = KLEIN ? 5 : 14, WEIT = KLEIN ? 18 : 34;
   let netze = null, liste = [], quellen = 0, takt = 0; const M = new THREE.Matrix4(), C = new THREE.Color(), V = new THREE.Vector3();
   function langhaar(x, y, z) {
     const s = (a, b, k) => Koerper.sx(a, b, k); let d = Koerper.ell(x + 0.018, y - 0.828, z, 0.112, 0.107, 0.09); d = Koerper.sm(d, Koerper.ell(x + 0.062, y - 0.69, z, 0.052, 0.17, 0.098), 0.05);
@@ -3542,11 +3543,104 @@ const Publikum = (() => {
   function schritt(kam) {
     const u = Welt.leuteU; if (!u) return; if (takt++ % 4 && netze && hypot(u.nahP.value.x - kam.position.x, u.nahP.value.z - kam.position.z) < 4) return; if (!netze) baue(); if (quellen !== Welt.leute.length) sammle();
     const k = kam.position; kam.getWorldDirection(V); const nah = []; for (const p of liste) { const x = p.x - k.x, y = p.y - k.y, z = p.z - k.z; if (abs(x) > WEIT || abs(z) > WEIT) continue; p.d = hypot(x, y, z); if (p.d < WEIT && x * V.x + y * V.y + z * V.z > -1.5) nah.push(p); }
-    nah.sort((a, b) => a.d - b.d); const n = min(ZAHL, nah.length); u.nahP.value.set(k.x, k.y, k.z, nah.length > ZAHL ? (nah[n - 1].d + nah[n].d) / 2 : WEIT); u.nahD.value.copy(V);
+    nah.sort((a, b) => a.d - b.d); const Z = min(ZAHL, grenze), n = min(Z, nah.length); u.nahP.value.set(k.x, k.y, k.z, nah.length > Z ? (nah[n - 1].d + nah[n].d) / 2 : WEIT); u.nahD.value.copy(V);
     const z = [0, 0, 0, 0, 0, 0]; for (let j = 0; j < n; j++) { const p = nah[j], t = p.art + (j < NAH ? 0 : 3), o = netze[t], i = z[t]++; o.setMatrixAt(i, p.m); p.q.o.getColorAt(p.i, C); o.setColorAt(i, C); o.geometry.attributes.wer.array.set(p.w, i * 4); }
     netze.forEach((o, a) => { o.count = z[a]; o.visible = z[a] > 0; if (z[a]) { o.instanceMatrix.needsUpdate = o.instanceColor.needsUpdate = o.geometry.attributes.wer.needsUpdate = true; } });
   }
-  return { schritt, netze: () => netze };
+  return { spar() { grenze = 24; }, schritt, netze: () => netze };
+})();
+</script>
+<script>
+// ---------- Dorf ----------
+// Leben im Tal: Bauernhaeuser mit Steinsockel, Holzgeschoss und Balkon, Staedel, eine Kirche, Heuballen, Weidezaeune und Kuehe.
+const Dorf = (() => {
+  const { sin, cos, PI, hypot, abs, max, min } = Math; let kuehe = [];
+  if (Strecke.STADT) return { schritt() {}, orte: [] };
+  let saat = 41; const zz = () => (saat = (saat * 16807) % 2147483647) / 2147483647, H = Strecke.hoehe, [MX, MZ] = Strecke.MITTE;
+  // Sammler fuer Flaechen: Farbe je Ecke, "art" waehlt die Zeichnung (0 glatt, 1 Bretter, 2 Dach, 3 Putz, 4 Stein, 5 Glas, 6 Fell, 7 Heu)
+  function bau() {
+    const P = [], N = [], F = [], A = [], C = new THREE.Color();
+    const o = {
+      flaeche(p, farb, art = 0) { C.set(farb).convertSRGBToLinear(); const [a, b, c] = p, u = [0, 1, 2].map(i => b[i] - a[i]), v = [0, 1, 2].map(i => c[i] - a[i]), n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = hypot(...n) || 1; for (let i = 1; i < p.length - 1; i++) for (const q of [p[0], p[i], p[i + 1]]) { P.push(...q); N.push(n[0] / l, n[1] / l, n[2] / l); F.push(C.r, C.g, C.b); A.push(art); } },
+      kiste(x, y, z, b, h, t, farb, art = 0) { const [x0, x1, y0, y1, z0, z1] = [x - b / 2, x + b / 2, y, y + h, z - t / 2, z + t / 2], f = (...p) => o.flaeche(p, farb, art); f([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]); f([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]); f([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]); f([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]); f([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0]); f([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]); },
+      netz(g, farb, art) { g = g.index ? g.toNonIndexed() : g; C.set(farb).convertSRGBToLinear(); P.push(...g.attributes.position.array); N.push(...g.attributes.normal.array); for (let i = 0; i < g.attributes.position.count; i++) { F.push(C.r, C.g, C.b); A.push(art); } },
+      // Satteldach: First laeuft in x, mit Ueberstand, Dicke und Stirnbrettern
+      dach(l, t, y, hoch, ueber, farb, brett = '#4a3524') { const w = t / 2 + ueber, a = hoch / (t / 2), y0 = y - ueber * a, L = l / 2 + ueber, d = 0.18; for (const s of [-1, 1]) { const p = [[-L, y0 + d, s * w], [L, y0 + d, s * w], [L, y + hoch + d, 0], [-L, y + hoch + d, 0]], u = [[-L, y0, s * w], [L, y0, s * w], [L, y + hoch, 0], [-L, y + hoch, 0]]; o.flaeche(s > 0 ? p : [...p].reverse(), farb, 2); o.flaeche(s > 0 ? [...u].reverse() : u, brett, 1); const r = [[-L, y0, s * w], [L, y0, s * w], [L, y0 + d, s * w], [-L, y0 + d, s * w]]; o.flaeche(s > 0 ? r : [...r].reverse(), brett, 0); for (const e of [-1, 1]) { const q = [[e * L, y0, s * w], [e * L, y + hoch, 0], [e * L, y + hoch + d, 0], [e * L, y0 + d, s * w]]; o.flaeche(s * e > 0 ? q : [...q].reverse(), brett, 0); } } },
+      giebel(x, t, y, hoch, farb, art) { const p = [[x, y, t / 2], [x, y, -t / 2], [x, y + hoch, 0]]; o.flaeche(x > 0 ? p : [...p].reverse(), farb, art); },
+      fenster(x, y, z, rx, laden, blumen) { // rx: Wand steht quer zu x (Giebel) oder z (Traufe)
+        const s = rx ? Math.sign(x) : Math.sign(z), K = (a, b, c, d, e, f, g) => rx ? o.kiste(x + s * c, y + b, z + a, f, e, d, g) : o.kiste(x + a, y + b, z + s * c, d, e, f, g); K(0, -0.06, 0.02, 1.16, 1.42, 0.1, '#e9e2d2'); const gl = 0.075; if (rx) o.kiste(x + s * gl, y, z, 0.02, 1.3, 1.02, '#20282e', 5); else o.kiste(x, y, z + s * gl, 1.02, 1.3, 0.02, '#20282e', 5); K(0, 0, 0.09, 0.05, 1.3, 0.03, '#e9e2d2'); K(0, 0.8, 0.09, 1.02, 0.05, 0.03, '#e9e2d2');
+        for (const v of [-0.84, 0.84]) K(v, -0.02, 0.05, 0.5, 1.34, 0.06, laden); if (blumen) { K(0, -0.32, 0.2, 1.5, 0.2, 0.24, '#5a4028'); for (let i = 0; i < 9; i++) K(-0.65 + i * 0.16, -0.16 + zz() * 0.06, 0.22 + zz() * 0.1, 0.17, 0.16 + zz() * 0.1, 0.18, i % 3 ? (zz() < 0.6 ? '#b3182a' : '#cf4a63') : '#3f6a2a'); } },
+      fertig() { const g = new THREE.BufferGeometry(); for (const [n, a, k] of [['position', P, 3], ['normal', N, 3], ['color', F, 3], ['art', A, 1]]) g.setAttribute(n, new THREE.Float32BufferAttribute(a, k)); return g; },
+    }; return o;
+  }
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }); m.onBeforeCompile = s => {
+    s.uniforms.schnee = Welt.W.schnee;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float art;varying float vA,vK,vMa;varying vec3 vP,vN2,vO;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvA=art;vP=position;vO=position;vK=0.;vMa=min(length(position-vec3(1.42,.16,0.)),length(position-vec3(1.70,1.32,0.)));vN2=normal;\n#ifdef USE_INSTANCING\nvP+=instanceMatrix[3].xyz*.37;vK=fract(instanceMatrix[3].x*.731);\n#endif');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+      uniform float schnee;varying float vA,vK,vMa;varying vec3 vP,vN2,vO;float dr=.9;float hz(vec2 p){return fract(sin(dot(p,vec2(12.99,78.2)))*43758.5);}
+      float nz(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hz(i),hz(i+vec2(1,0)),f.x),mix(hz(i+vec2(0,1)),hz(i+vec2(1,1)),f.x),f.y);}
+      float fug(float x,float b){float w=fwidth(x)*.8+1e-5;return (1.-smoothstep(b-w,b+w,abs(x)))*min(1.,b/w*1.4);}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      vec2 q=abs(vN2.y)>.8?vP.xz:abs(vN2.x)>.7?vP.zy:vP.xy;float gr=nz(q*1.3)*.5+nz(q*5.)*.3+nz(q*21.)*.2;
+      if(vA>6.5){diffuseColor.rgb*=.62+.7*nz(q*vec2(26.,9.))*nz(q*vec2(7.,40.)+3.)+.25*gr;}
+      else if(vA>5.5){vec3 c0=mix(vec3(.17,.065,.028),vec3(.035,.026,.022),step(.72,vK));float fl=smoothstep(.50,.53,nz(vP.xy*1.5+vP.zz*1.9)*.65+nz(vP.zy*2.6)*.35);fl=max(fl,step(vO.y,.36)*(1.-step(vO.x,-.95)*step(.3,vO.y)));vec3 c1=mix(c0,vec3(.60,.55,.47),fl);float maul=vMa;c1=mix(c1,vec3(.40,.22,.18),smoothstep(.10,.07,maul));c1=mix(c1,vec3(.03),step(vO.y,.085));c1=mix(c1,vec3(.45,.24,.20),smoothstep(.2,.16,length(vO-vec3(-.42,.66,0.))));diffuseColor.rgb*=c1*(.8+.4*gr);}
+      else if(vA>4.5){diffuseColor.rgb*=.7+.6*gr;dr=.08;}
+      else if(vA>3.5){vec2 k=q*vec2(1.9,3.1)+vec2(0.,nz(q*2.)*.5);k.x+=.5*mod(floor(k.y),2.);vec2 f=abs(fract(k)-.5);float mo=max(smoothstep(.40,.48,f.x),smoothstep(.38,.47,f.y));diffuseColor.rgb*=mix(.65+.6*hz(floor(k)),1.15,mo)*(.75+.4*gr);}
+      else if(vA>2.5){diffuseColor.rgb*=(.86+.22*gr)*(1.-.28*smoothstep(1.2,.0,vP.y)*nz(q*2.));}
+      else if(vA>1.5){vec2 k=vec2(vP.x*4.2,vP.z*4.6+abs(vP.y)*1.2);k.x+=.5*mod(floor(k.y),2.);float r=hz(floor(k));vec2 f=fract(k);diffuseColor.rgb*=(.70+.42*r)*(.86+.2*gr)*(1.-.45*smoothstep(.80,1.,f.y))*(1.-.3*smoothstep(.92,1.,f.x));}
+      else if(vA>.5){float b=q.y*6.2;float r=hz(vec2(floor(b),floor(q.x*.31+hz(vec2(floor(b),3.))*7.)));diffuseColor.rgb*=(.68+.5*r)*(.72+.45*nz(q*vec2(2.2,45.)))*(1.-.65*fug(fract(b)-.5,.05));}
+      else diffuseColor.rgb*=.86+.24*gr;
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.74,.79,.86),schnee*smoothstep(.45,.75,vN2.y)*step(vA,5.6));`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=dr;');
+  };
+  function haus(l, t, holz, putz, laden, dachf) {
+    const B = bau(), e = 2.7, h2 = 2.6, hoch = t * 0.27, y1 = e + h2; B.kiste(0, -2.5, 0, l + 0.16, 2.95, t + 0.16, '#8d8a83', 4); B.kiste(0, 0.45, 0, l, e - 0.45, t, putz, 3); B.kiste(0, e, 0, l + 0.1, h2, t + 0.1, holz, 1); B.giebel(l / 2 + 0.05, t + 0.1, y1, hoch, holz, 1); B.giebel(-l / 2 - 0.05, t + 0.1, y1, hoch, holz, 1); B.dach(l, t, y1, hoch, 1.15, dachf);
+    for (const z of [-t * 0.3, 0, t * 0.3]) { if (z) B.fenster(l / 2, 0.95, z, 1, laden, 0); B.fenster(l / 2 + 0.05, e + 0.75, z, 1, laden, 1); } for (const z of [-t * 0.26, t * 0.26]) { B.fenster(-l / 2, 0.95, z, 1, laden, 0); B.fenster(-l / 2 - 0.05, e + 0.75, z, 1, laden, 0); } B.fenster(l / 2 + 0.05, y1 + 0.15, 0, 1, laden, 1); for (let x = -l / 2 + 1.7; x < l / 2 - 1; x += 2.9) for (const s of [-1, 1]) { B.fenster(x, 0.95, s * t / 2, 0, laden, 0); B.fenster(x, e + 0.75, s * (t / 2 + 0.05), 0, laden, s > 0); }
+    B.kiste(l / 2 + 0.05, 0.45, 0, 0.14, 2.05, 1.1, '#4a2f1a', 1); B.kiste(l / 2 + 0.7, 0.05, 0, 1.3, 0.38, 1.7, '#9a968e', 4);
+    // Balkon ueber die Giebelseite mit gedrechselten Staeben
+    const bx = l / 2 + 0.65; B.kiste(bx, e - 0.12, 0, 1.25, 0.12, t + 0.4, '#5b3d23', 1); B.kiste(bx + 0.55, e + 0.88, 0, 0.12, 0.09, t + 0.4, '#4a3018', 1); B.kiste(bx + 0.55, e + 0.1, 0, 0.1, 0.07, t + 0.4, '#4a3018', 1); for (let z = -t / 2 - 0.1; z < t / 2 + 0.15; z += 0.2) B.kiste(bx + 0.55, e + 0.12, z, 0.05, 0.8, 0.1, '#6b4a2c'); for (let z = -t / 2 + 0.6; z < t / 2 - 0.4; z += 1.7) { B.kiste(bx + 0.72, e + 0.68, z, 0.24, 0.2, 1.3, '#5a4028'); for (let i = 0; i < 9; i++) B.kiste(bx + 0.74 + zz() * 0.08, e + 0.72 + zz() * 0.14, z - 0.6 + i * 0.15, 0.2, 0.2, 0.18, i % 4 ? (zz() < 0.7 ? '#b81d30' : '#d86a80') : '#446f2c'); }
+    B.kiste(-l * 0.18, y1 + hoch * 0.45, t * 0.12, 0.8, hoch * 0.8 + 0.9, 0.8, '#cfc8ba', 3); B.kiste(-l * 0.18, y1 + hoch * 1.25 + 0.9, t * 0.12, 1, 0.12, 1, '#6f6a62', 4); return B.fertig();
+  }
+  function stadel(l, t) { const B = bau(), e = 3.3, hoch = t * 0.3; B.kiste(0, -2.5, 0, l + 0.1, 2.9, t + 0.1, '#86827a', 4); B.kiste(0, 0.4, 0, l, e, t, '#6d5238', 1); B.giebel(l / 2, t, e + 0.4, hoch, '#6d5238', 1); B.giebel(-l / 2, t, e + 0.4, hoch, '#6d5238', 1); B.dach(l, t, e + 0.4, hoch, 0.8, '#5a4c40'); B.kiste(l / 2 + 0.05, 0.4, 0, 0.1, 2.9, 3, '#4d3824', 1); B.kiste(l / 2 + 0.12, 0.4, 0, 0.06, 2.9, 0.12, '#2f2216'); return B.fertig(); }
+  function kirche() {
+    const B = bau(), W = '#e8e2d4', D = '#5a3b2e'; B.kiste(0, -2.5, 0, 18.3, 3.2, 9.3, '#8f8b83', 4); B.kiste(0, 0.7, 0, 18, 6.3, 9, W, 3); B.giebel(9, 9, 7, 5.2, W, 3); B.giebel(-9, 9, 7, 5.2, W, 3); B.dach(18, 9, 7, 5.2, 0.5, D);
+    B.kiste(11.4, -2.5, 0, 5, 20.5, 5, W, 3); B.kiste(11.4, 13.4, 0, 5.3, 0.3, 5.3, '#c9bfa9', 3); B.kiste(11.4, 17.9, 0, 5.5, 0.35, 5.5, '#c9bfa9', 3); const sp = new THREE.ConeGeometry(3.75, 13, 8, 1).rotateY(PI / 8).translate(11.4, 24.7, 0); B.netz(sp, '#4c5a4e', 2); B.netz(new THREE.SphereGeometry(0.28, 12, 8).translate(11.4, 31.3, 0), '#c9a24a', 0); B.kiste(11.4, 31.4, 0, 0.08, 1.5, 0.08, '#c9a24a'); B.kiste(11.4, 32.3, 0, 0.08, 0.08, 0.8, '#c9a24a');
+    for (const [dx, dz] of [[2.52, 0], [-2.52, 0], [0, 2.52], [0, -2.52]]) { const q = dx !== 0; B.kiste(11.4 + dx, 14.2, dz, q ? 0.06 : 1.2, 2.6, q ? 1.2 : 0.06, '#2b2620', 1); const u = new THREE.CylinderGeometry(1.05, 1.05, 0.06, 28).rotateX(PI / 2); if (q) u.rotateY(PI / 2); B.netz(u.translate(11.4 + dx, 11.6, dz), '#1d2a3a', 0); B.kiste(11.4 + dx * 1.02, 11.55, dz * 1.02 + (q ? 0.3 : 0), q ? 0.05 : 0.09, 0.09, q ? 0.75 : 0.05, '#d8b45a'); B.kiste(11.4 + dx * 1.02, 11.6, dz * 1.02, q ? 0.05 : 0.09, 0.85, q ? 0.09 : 0.05, '#d8b45a'); }
+    for (const s of [-1, 1]) for (let x = -7; x < 8; x += 3.5) { B.kiste(x, 2.4, s * 4.52, 1.1, 2.7, 0.06, '#26313a', 5); B.netz(new THREE.CylinderGeometry(0.55, 0.55, 0.06, 18, 1, false, 0, PI).rotateZ(PI / 2).rotateY(PI / 2).translate(x, 5.1, s * 4.52), '#26313a', 5); } B.kiste(13.95, 0.2, 0, 0.1, 3, 1.8, '#4a2f1a', 1); return B.fertig();
+  }
+  function ballen() { const B = bau(); B.netz(new THREE.CylinderGeometry(0.75, 0.75, 1.25, 26).rotateX(PI / 2).translate(0, 0.72, 0), '#a88f4c', 7); return B.fertig(); }
+  // Kuh aus weichen Grundformen, wie die Menschen modelliert. Kopf vorn unten beim Grasen
+  function kuh(grast) {
+    const { kap, ell, sm } = Koerper, f = (x, y, z) => {
+      const v = abs(z); let d = ell(x + 0.05, y - 1.02, z, 0.86, 0.36, 0.33); d = sm(d, ell(x - 0.52, y - 1.0, z, 0.36, 0.38, 0.27), 0.12); d = sm(d, ell(x + 0.68, y - 1.1, z, 0.36, 0.31, 0.3), 0.1); d = sm(d, kap(x, y, z, -0.85, 1.33, 0, 0.5, 1.3, 0, 0.06, 0.09), 0.14);
+      const kx = grast ? 1.22 : 1.36, ky = grast ? 0.42 : 1.46; d = sm(d, kap(x, y, z, 0.66, 1.16, 0, kx - 0.16, ky + (grast ? 0.24 : -0.02), 0, 0.25, 0.17), 0.12); const nx = kx + (grast ? 0.14 : 0.26), ny = ky - (grast ? 0.26 : 0.17); d = sm(d, kap(x, y, z, kx - 0.08, ky + 0.08, 0, nx, ny, 0, 0.155, 0.095), 0.06);
+      d = sm(d, kap(x, y, v, kx - 0.14, ky + 0.13, 0.1, kx - 0.2, ky + 0.12, 0.26, 0.04, 0.03), 0.03); d = sm(d, kap(x, y, v, kx - 0.14, ky + 0.2, 0.07, kx - 0.1, ky + 0.36, 0.17, 0.028, 0.012), 0.02);
+      for (const [bx, k] of [[0.5, 1], [-0.72, -1]]) { d = sm(d, kap(x, y, v, bx, 0.92, 0.17, bx + 0.02 * k, 0.5, 0.18, 0.13, 0.066), 0.09); d = sm(d, kap(x, y, v, bx + 0.02 * k, 0.5, 0.18, bx - 0.02, 0.1, 0.18, 0.062, 0.045), 0.04); d = sm(d, kap(x, y, v, bx - 0.02, 0.09, 0.18, bx + 0.02, 0.04, 0.18, 0.055, 0.062), 0.02); }
+      d = sm(d, ell(x + 0.42, y - 0.68, z, 0.2, 0.15, 0.16), 0.06); return sm(d, kap(x, y, z, -1.0, 1.25, 0, -1.06, 0.55, 0, 0.032, 0.045), 0.04);
+    }, n = Koerper.netz(f, [-1.25, -0.08, -0.45], [1.85, 1.98, 0.45], 0.07), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(n.P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n.N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(n.A.flatMap(a => [0.6 + 0.4 * a, 0.6 + 0.4 * a, 0.6 + 0.4 * a]), 3)); g.setAttribute('art', new THREE.Float32BufferAttribute(n.A.map(() => 6), 1)); g.setIndex(n.I); return g;
+  }
+  // ---------- Plaetze suchen: offene, flache Stellen mit Abstand zu Strecke und Baeumen ----------
+  const baeume = Wald.orte(), raster = new Map(); for (const b of baeume) { const k = (b[0] / 30 | 0) + ',' + (b[2] / 30 | 0); (raster.get(k) ?? raster.set(k, []).get(k)).push(b); }
+  const frei = (x, z, r) => { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const b of raster.get(((x / 30 | 0) + i) + ',' + ((z / 30 | 0) + j)) ?? []) if (hypot(b[0] - x, b[2] - z) < r) return false; return true; };
+  const eben = (x, z, r) => { const h = [[r, 0], [-r, 0], [0, r], [0, -r]].map(([a, b]) => H(x + a, z + b)); return max(...h) - min(...h); };
+  const weg = (x, z) => Strecke.P.reduce((d, p) => min(d, hypot(p.x - x, p.z - z)), 1e9), orte = [];
+  // Jede Sorte hat zwei Netze: nahe Stuecke mit Schatten, ferne ohne. Was weit weg ist, wird nicht gezeichnet.
+  const satz = []; const setze = (g, l, schatten, sicht = 900) => { const S = new THREE.Vector3(), V = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), Q = new THREE.Quaternion(), neu = s => { const o = new THREE.InstancedMesh(g, m, l.length); o.castShadow = s; o.receiveShadow = true; o.frustumCulled = false; o.count = 0; o.visible = false; Welt.szene.add(o); return o; }, q = { l: l.map(([x, z, w, s = 1]) => ({ x, z, M: new THREE.Matrix4().compose(V.set(x, H(x, z) - 0.14, z), Q.setFromAxisAngle(Y, -w), S.set(s, s, s)) })), nah: schatten ? neu(true) : null, fern: neu(false), sicht }; satz.push(q); return q; };
+  let letzt = null, taktD = 0; const blickD = new THREE.Vector3();
+  function schritt(kam) {
+    if (taktD++ % 6 && letzt && hypot(letzt[0] - kam.position.x, letzt[1] - kam.position.z) < 6) return; letzt = [kam.position.x, kam.position.z]; kam.getWorldDirection(blickD);
+    for (const q of satz) { let a = 0, b = 0; for (const p of q.l) { const x = p.x - letzt[0], z = p.z - letzt[1], d = hypot(x, z); if (d > q.sicht || d > 60 && (x * blickD.x + z * blickD.z) / d < 0.2) continue; if (q.nah && d < 110) q.nah.setMatrixAt(a++, p.M); else q.fern.setMatrixAt(b++, p.M); } if (q.nah) { q.nah.count = a; q.nah.visible = a > 0; q.nah.instanceMatrix.needsUpdate = true; } q.fern.count = b; q.fern.visible = b > 0; q.fern.instanceMatrix.needsUpdate = true; }
+  }
+  const suche = (n, min0, max0, r, flach, treffer) => { for (let i = 0; i < n * 90 && n > 0; i++) { const a = zz() * 2 * PI, d = 80 + zz() * 760, x = MX + cos(a) * d, z = MZ + sin(a) * d; if (!frei(x, z, r) || eben(x, z, r) > flach) continue; const w = weg(x, z); if (w < min0 || w > max0) continue; if (orte.some(o => hypot(o[0] - x, o[1] - z) < o[2] + r)) continue; if (treffer(x, z) !== false) { orte.push([x, z, r]); n--; } } };
+  const typen = [[13, 10, '#6a4326', '#e6decb', '#2f5a3a', '#6b3a2a'], [11, 9.5, '#7d5534', '#ddd3bd', '#7a2a22', '#4d4440'], [15, 11, '#573620', '#ece6d8', '#35523f', '#59352a']].map(t => haus(...t)), listen = [[], [], []], sl = [];
+  // Weiler: Kirche mit Haeusern rundum, dazu einzelne Hoefe mit Stadel
+  let K = null; suche(1, 95, 260, 24, 5, (x, z) => { K = [x, z, zz() * 6]; }); if (K) for (let i = 0; i < 40 && listen.flat().length < 9; i++) { const a = zz() * 7, d = 27 + zz() * 62, x = K[0] + cos(a) * d, z = K[1] + sin(a) * d; if (!frei(x, z, 10) || eben(x, z, 9) > 3.5 || weg(x, z) < 62 || orte.some(o => o[2] !== 24 && hypot(o[0] - x, o[1] - z) < 21)) continue; orte.push([x, z, 11]); listen[i % 3].push([x, z, zz() * 7]); }
+  suche(8, 62, 330, 14, 4, (x, z) => { const w = zz() * 7; listen[listen.flat().length % 3].push([x, z, w]); const a = w + 1.6 + zz() * 0.6, sx = x + cos(a) * 19, sz = z + sin(a) * 19; if (frei(sx, sz, 9) && weg(sx, sz) > 55) { sl.push([sx, sz, w + 1.57]); orte.push([sx, sz, 10]); } });
+  typen.forEach((g, i) => listen[i].length && setze(g, listen[i], true)); if (K) setze(kirche(), [K], true); if (sl.length) setze(stadel(12, 9), sl, true);
+  const hl = []; suche(6, 42, 200, 16, 5, (x, z) => { const w = zz() * 7; for (let i = 0; i < 11; i++) { const q = x + cos(w) * (i % 4 - 1.5) * 9 - sin(w) * ((i >> 2) - 1) * 12 + zz() * 3, r = z + sin(w) * (i % 4 - 1.5) * 9 + cos(w) * ((i >> 2) - 1) * 12 + zz() * 3; if (frei(q, r, 3) && weg(q, r) > 36) hl.push([q, r, zz() * 7]); } }); if (hl.length) setze(ballen(), hl, true, 420);
+  const kl = [[], []], zaun = []; suche(4, 40, 170, 15, 6, (x, z) => { for (let i = 0; i < 9; i++) { const a = zz() * 7, d = zz() ** 0.5 * 19, q = x + cos(a) * d, r = z + sin(a) * d; if (frei(q, r, 2.5) && weg(q, r) > 32) kl[i % 3 ? 0 : 1].push([q, r, zz() * 7, 0.92 + zz() * 0.16]); } for (let i = 0; i < 40; i++) { const a = i / 40 * 2 * PI, q = x + cos(a) * 24, r = z + sin(a) * 24; if (weg(q, r) > 30) zaun.push([q, r, a]); } });
+  kuehe = kl.map((l, i) => l.length ? setze(kuh(!i), l, true, 330) : null); if (zaun.length) { const B = bau(); B.kiste(0, -0.4, 0, 0.11, 1.6, 0.11, '#7a6a55', 1); for (const y of [0.55, 0.95]) B.kiste(0, y, 0, 0.05, 0.1, 3.85, '#83725b', 1); setze(B.fertig(), zaun, false, 420); }
+  return { orte, kirche: K, listen, kuehe: kl, heu: hl, schritt };
 })();
 </script>
 <script>
@@ -5243,12 +5337,12 @@ const Spiel = (() => {
   }
 
   // ---------- Hauptschleife ----------
-  let spiegelTakt = 0, breite = 0, hoehe = 0, vorherZeit = null, schaerfe = Math.min(devicePixelRatio, 1.25), mittel = 1 / 60, geprueft = 0;
+  let spiegelTakt = 0, breite = 0, hoehe = 0, vorherZeit = null, schaerfe = Math.min(devicePixelRatio, 1.25), mittel = 1 / 60, geprueft = 0, sparsam = false;
   function schleife(jetzt) {
     requestAnimationFrame(schleife); if (!Lenkrad.offen()) Lenkrad.schritt();
     const dt = Math.min(0.1, vorherZeit == null ? 0 : (jetzt - vorherZeit) / 1000); vorherZeit = jetzt;
     if (dt > 0 && dt < 0.1) mittel += (dt - mittel) * 0.03;     // Ruckelt es laenger, sinkt die Aufloesung schrittweise
-    if (jetzt - geprueft > 1500) { geprueft = jetzt; if (mittel > 0.0195 && schaerfe > 0.7) { schaerfe = Math.max(0.7, schaerfe * 0.86); breite = 0; } }
+    if (jetzt - geprueft > 1500) { geprueft = jetzt; if (mittel > 0.0195 && schaerfe > 0.7) { schaerfe = Math.max(0.7, schaerfe * 0.86); breite = 0; } else if (mittel > 0.0215 && !sparsam) { sparsam = true; Wald.spar(); Publikum.spar(); if (Welt.sonne.shadow.mapSize.x > 1024) { Welt.sonne.shadow.mapSize.set(1024, 1024); Welt.sonne.shadow.map?.dispose(); Welt.sonne.shadow.map = null; } } }
     male(dt, jetzt / 1000);
   }
   function male(dt, uhr) {
@@ -5264,7 +5358,7 @@ const Spiel = (() => {
     }
     klang(dt); anzeige(dt);
     const innen = z.modus === 'pause' ? null : kabineAn ? Einsatz.ich.F : ich.a.cockpit?.g.visible ? ich : null; if (!innen) spiegelTakt = 0; else if (spiegelTakt++ % (schaerfe > 0.85 ? 2 : 5) === 0) { if (innen === ich) Cockpit.spiegelBild(bild, Welt.szene, ich.a.aufbau, [-1.1, 1.22, 0], 1.1); else { kamera.layers.disable(2); Cockpit.spiegelBild(bild, Welt.szene, innen.m.auf, [innen.m.info.cockpit[0] - (innen.typ === 'sc' ? 2.2 : 4), innen.typ === 'sc' ? 1.2 : 2.1, 0], innen.typ === 'sc' ? 0.7 : 1.6); } }
-    Wald.schritt(kamera.position); Publikum.schritt(kamera); bild.render(Welt.szene, kamera);
+    Wald.schritt(kamera.position); Publikum.schritt(kamera); Dorf.schritt(kamera); bild.render(Welt.szene, kamera);
   }
 
   $('start').onclick = start; $('weiter').onclick = pause; $('neu').onclick = start; $('nochmal').onclick = () => netz ? zurLobby() : start(); $('menue').onclick = $('menue2').onclick = () => netz ? verlasse() : titel(); $('pauseKnopf').onclick = pause; $('kameraKnopf').onclick = e => { waehleSicht(z.sicht + 1); e.currentTarget.blur(); };
