@@ -2817,20 +2817,24 @@ const Flotte = (() => {
 
   // ---------- Einsatzbereite Fahrzeuge ----------
   const scheinTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const k = c.getContext('2d'), v = k.createRadialGradient(64, 64, 0, 64, 64, 64); v.addColorStop(0, 'rgba(255,255,255,1)'); v.addColorStop(0.12, 'rgba(255,255,255,.55)'); v.addColorStop(0.4, 'rgba(255,255,255,.12)'); v.addColorStop(1, 'rgba(255,255,255,0)'); k.fillStyle = v; k.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
-  const kegelTex = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const k = c.getContext('2d'); for (const y of [44, 84]) { const v = k.createRadialGradient(20, y, 4, 90, y, 160); v.addColorStop(0, 'rgba(255,246,225,.75)'); v.addColorStop(1, 'rgba(255,246,225,0)'); k.fillStyle = v; k.filter = 'blur(7px)'; k.beginPath(); k.moveTo(6, y - 3); k.lineTo(238, y - 44); k.lineTo(238, y + 44); k.lineTo(6, y + 3); k.fill(); } return new THREE.CanvasTexture(c); })();
+  // Lichtfleck auf der Fahrbahn: zwei ueberlappende Kegel, hellste Stelle einige Meter voraus, langer Auslauf
+  const kegelTex = (() => { const B = 256, H = 128, c = document.createElement('canvas'); c.width = B; c.height = H; const k = c.getContext('2d'), d = k.createImageData(B, H); for (let y = 0; y < H; y++) for (let x = 0; x < B; x++) { const l = x / (B - 1), q = y / (H - 1) - 0.5; let e = 0; for (const m of [-1, 1]) { const w = 0.05 + 0.2 * l, u = (q - m * (0.05 + 0.05 * l)) / w; e += Math.exp(-u * u * 1.6); } const auf = Math.min(1, l / 0.2), n = auf * auf * (3 - 2 * auf) / (1 + (l / 0.42) ** 2) * (1 - l) ** 0.7, rand = Math.min(1, (0.5 - Math.abs(q)) / 0.12), i = (y * B + x) * 4, h = Math.min(1, e * n * rand * 0.95); d.data[i] = 255; d.data[i + 1] = 240; d.data[i + 2] = 214; d.data[i + 3] = h * 255; } k.putImageData(d, 0, 0); return new THREE.CanvasTexture(c); })();
   const vorrat = {};
   const vorlage = typ => vorrat[typ] ??= VORLAGE[typ]();
-  function schein(name, x, y, z, gr) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: scheinTex, color: farbe(LAMPEN[name][1]), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 })); s.position.set(x, y, z); s.scale.setScalar(gr); s.renderOrder = 8; return s; }
+  function schein(name, x, y, z, gr) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: scheinTex, color: farbe(LAMPEN[name][1]), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 })); s.position.set(x, y, z); s.scale.setScalar(gr); s.renderOrder = 8;
+    if (/^(vorn|tag|brems|bl[LR]|rueck)/.test(name)) { const r = x < 0 ? -1 : 1, grund = s.material.color.clone();          // Gerichtete Lampen blenden nur, wenn man hineinschaut
+      s.onBeforeRender = (_, __, kam) => { const e = s.parent.matrixWorld.elements, p = s.matrixWorld.elements, k = kam.matrixWorld.elements, dx = k[12] - p[12], dy = k[13] - p[13], dz = k[14] - p[14], n = r * (e[0] * dx + e[1] * dy + e[2] * dz) / (Math.hypot(dx, dy, dz) * Math.hypot(e[0], e[1], e[2]) || 1), t = Math.max(0, Math.min(1, (n + 0.05) / 0.6)); s.material.color.copy(grund).multiplyScalar(t * t * (3 - 2 * t) * (name === 'vorn' ? 1.5 : 1)); }; }
+    return s; }
   function lichtkegel(breit, lang) { const m = new THREE.Mesh(new THREE.PlaneGeometry(lang, breit).rotateX(-Math.PI / 2).translate(lang / 2, 0.12, 0), new THREE.MeshBasicMaterial({ map: kegelTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0, polygonOffset: true, polygonOffsetFactor: -9, polygonOffsetUnits: -20 })); m.renderOrder = 3; return m; }
   function neu(typ) {
     const v = vorlage(typ), g = v.g.clone(), L = {}, teile = {}, R = []; g.traverse(o => {
       if (o.name) teile[o.name] ??= o; if (o.name === 'rad') R.push({ h: o, d: o.children[0], ...o.userData }); if (o.isMesh && o.material.name?.[0] === '*') { const n = o.material.name.slice(1); o.material = L[n] ??= Object.assign(lampe(n), { an: 0, aus: farbe(LAMPEN[n][0]), hell: farbe(LAMPEN[n][1]).multiplyScalar(LAMPEN[n][2]) }); } });
-    const auf = teile.aufbau, glimm = v.info.lampen.map(([n, x, y, z, gr]) => { const s = schein(n, x, y, z, gr); auf.add(s); return { n, s, gr }; }), kegel = lichtkegel(typ === 'sc' ? 9 : 11, 24); kegel.position.x = v.info.laenge + (v.info.mitte ?? 0) - 0.4; g.add(kegel); Welt.szene.add(g);
+    const auf = teile.aufbau, glimm = v.info.lampen.map(([n, x, y, z, gr]) => { const s = schein(n, x, y, z, gr); auf.add(s); return { n, s, gr }; }), kegel = lichtkegel(typ === 'sc' ? 10 : 12, 34); kegel.position.x = v.info.laenge + (v.info.mitte ?? 0) - 0.4; g.add(kegel); Welt.szene.add(g);
     return { typ, g, auf, teile, L, R, glimm, kegel, info: v.info, dreh: 0, nick: 0, roll: 0, nickV: 0, rollV: 0 };
   }
   // Lampen: Z = { vorn, brems, rueck, blink: -1/0/1/2 (2 = Warnblinker), sonder (Blaulicht/Gelblicht), such }
   function lichter(m, Z, uhr) {
-    const dunkel = Math.max(0.25, Math.min(1, 1.25 - Wetter.w().hell)), bl = uhr % 0.8 < 0.42, an = {}, s = Z.sonder, t = uhr % 1, w = (n, x) => { an[n] = x; };
+    const dunkel = Math.max(0.25, Math.min(1, 1.25 - Wetter.w().hell), Math.min(1, Wetter.w().abend || 0) * 0.9), bl = uhr % 0.8 < 0.42, an = {}, s = Z.sonder, t = uhr % 1, w = (n, x) => { an[n] = x; };
     w('vorn', Z.vorn ? 1 : 0); w('tag', 1); w('brems', Z.brems ? 1 : Z.vorn ? 0.28 : 0); w('rueck', Z.rueck ? 1 : 0); w('such', Z.such ? 1 : 0); w('blR', bl && Z.blink > 0 ? 1 : 0); w('blL', bl && (Z.blink < 0 || Z.blink === 2) ? 1 : 0);
     const dopp = (u, o) => { const q = (u + o) % 1; return q < 0.09 || q > 0.16 && q < 0.25 || q > 0.32 && q < 0.4 ? 1 : 0; };      // Dreifachblitz
     if (m.typ === 'feuer') { w('blau0', s ? dopp(uhr * 1.7, 0) : 0); w('blau1', s ? dopp(uhr * 1.7, 0.5) : 0); w('weiss0', s && t > 0.86 ? 1 : 0.0); }
@@ -2838,7 +2842,7 @@ const Flotte = (() => {
     else { w('gelb0', s ? 0.12 + 0.88 * dopp(uhr * 1.35, 0) : 0); w('gelb1', s ? 0.12 + 0.88 * dopp(uhr * 1.35, 0.5) : 0); }
     for (const n in m.L) { const l = m.L[n], z = an[n] ?? 0; if (l.an !== z) { l.an = z; l.color.copy(l.aus).lerp(l.hell, z); } }
     for (const q of m.glimm) { const z = an[q.n] ?? 0; q.s.visible = z > 0.05; if (q.s.visible) { q.s.material.opacity = z * (/vorn|brems|bl/.test(q.n) && !/blau/.test(q.n) ? 0.25 + 0.6 * dunkel : 0.95); q.s.scale.setScalar(q.gr * (1 + dunkel * 0.9)); } }
-    m.kegel.visible = !!Z.vorn; m.kegel.material.opacity = Z.vorn ? 0.04 + 0.6 * dunkel ** 2 : 0;
+    m.kegel.visible = !!Z.vorn; m.kegel.material.opacity = Z.vorn ? 0.03 + 0.42 * dunkel ** 2 : 0;
   }
   return { M, LAMPEN, neu, lichter, bau, rund, karosse, schild, schein, lichtkegel, vorlage, KRAN, BETT, WERFER, scheinTex };
 })();
@@ -4177,20 +4181,20 @@ const Signale = (() => {
   const { rel, BOX } = Strecke, F = (f, s = 1) => new THREE.MeshBasicMaterial({ color: farbe(f).multiplyScalar(s) });
   const AUS = { v: farbe('#c9d2dc'), h: farbe('#4a0a08'), b: farbe('#6b3a08') }, AN = { v: farbe('#f3f8ff').multiplyScalar(3), h: farbe('#ff2412').multiplyScalar(2.2), b: farbe('#ff9a12').multiplyScalar(2.6) };
   const kasten = (l, h, b, x, y, z, w = 0) => new THREE.BoxGeometry(l, h, b).rotateY(w).translate(x, y, z);
-  const G = { v: [-1, 1].map(s => Auto.vereine([0, 1, 2, 3].map(i => kasten(0.02, 0.026, 0.026, 1.62 - i * 0.012, 0.5, s * (0.2 + i * 0.034))))), rahmen: Auto.vereine([-1, 1].map(s => kasten(0.05, 0.05, 0.16, 1.585, 0.5, s * 0.25))), h: Auto.vereine([kasten(0.03, 0.12, 0.09, -2.43, 0.36, 0), ...[-1, 1].map(s => kasten(0.012, 0.16, 0.018, -2.44, 0.72, s * 0.5))]), b: [-1, 1].map(s => Auto.vereine([kasten(0.05, 0.028, 0.05, 1.585, 0.5, s * 0.355), kasten(0.014, 0.05, 0.03, -2.44, 0.84, s * 0.49)])) };
+  const G = { v: [-1, 1].map(s => Auto.vereine([0, 1, 2, 3].map(i => kasten(0.02, 0.034, 0.029, 1.622 - i * 0.012, 0.5, s * (0.2 + i * 0.034))))), rahmen: Auto.vereine([-1, 1].map(s => kasten(0.05, 0.05, 0.16, 1.585, 0.5, s * 0.25))), h: Auto.vereine([kasten(0.03, 0.12, 0.09, -2.43, 0.36, 0), ...[-1, 1].map(s => kasten(0.012, 0.16, 0.018, -2.44, 0.72, s * 0.5))]), b: [-1, 1].map(s => Auto.vereine([kasten(0.05, 0.028, 0.05, 1.585, 0.5, s * 0.355), kasten(0.014, 0.05, 0.03, -2.44, 0.84, s * 0.49)])) };
   function baue(a) {
     const m = { v: F('#fff'), h: F('#fff'), l: F('#fff'), r: F('#fff') }, n = (g, q) => { const k = new THREE.Mesh(g, q); a.aufbau.add(k); return k; }; n(G.rahmen, Leute.schwarz); G.v.forEach(g => n(g, m.v)); n(G.h, m.h); n(G.b[0], m.l); n(G.b[1], m.r);
-    const s = (n2, x, y, z, gr) => { const q = Flotte.schein(n2, x, y, z, gr); a.aufbau.add(q); return q; }, kegel = Flotte.lichtkegel(7, 24); kegel.position.x = 2.2; a.g.add(kegel);
+    const s = (n2, x, y, z, gr) => { const q = Flotte.schein(n2, x, y, z, gr); a.aufbau.add(q); return q; }, kegel = Flotte.lichtkegel(8.5, 32); kegel.position.x = 2.2; a.g.add(kegel);
     return a.sig = { m, kegel, sv: [-1, 1].map(z => s('vorn', 1.66, 0.5, z * 0.25, 0.7)), sh: s('brems', -2.5, 0.4, 0, 0.6), sb: [-1, 1].map(z => [s('blR', 1.64, 0.5, z * 0.36, 0.5), s('blR', -2.5, 0.84, z * 0.49, 0.5)]) };
   }
   // f.licht, f.blink (-1 links, 1 rechts, 2 beide), f.hupe
   function schritt(f, uhr) {
-    const a = f.a, c = f.c, W = Wetter.w(), dunkel = Math.max(0, Math.min(1, 1.25 - W.hell)), r = rel(c.s), ki = !f.spieler && !f.netz; if (ki) { f.licht = W.hell < 0.7 || W.nass > 0.5 || !!W.abend; }
+    const a = f.a, c = f.c, W = Wetter.w(), dunkel = Math.max(0, Math.min(1, 1.25 - W.hell), Math.min(1, W.abend || 0) * 0.9), r = rel(c.s), ki = !f.spieler && !f.netz; if (ki) { f.licht = W.hell < 0.7 || W.nass > 0.5 || !!W.abend; }
     let bl = f.blink || 0; if (!bl && !c.schaden.total) { if (f.box ? f.box.phase === 'fahrt' : f.willBox && r > BOX.von - 230 && r < BOX.von + 80 && !f.spieler) bl = 1; else if (f.box?.phase === 'raus') bl = -1; } if (c.schaden.total && !f.schlepp && f.feuer < 0.5) bl = 2; f.blinkt = bl;
     if (!a.sig && !f.licht && !bl && !f.hupe) return; const S = a.sig ?? baue(a), tot = c.schaden.total && bl !== 2, an = uhr % 0.72 < 0.38, li = an && (bl < 0 || bl === 2), re = an && bl > 0, brems = c.bremse > 0.1 && !tot, vorn = f.licht && c.schaden.struktur > 0.02;
     S.m.v.color.copy(vorn ? AN.v : AUS.v); S.m.h.color.copy(brems ? AN.h : AUS.h).lerp(AN.h, vorn && !brems ? 0.4 : 0); S.m.l.color.copy(li ? AN.b : AUS.b); S.m.r.color.copy(re ? AN.b : AUS.b);
-    for (const q of S.sv) { q.visible = vorn; q.material.opacity = 0.35 + 0.6 * dunkel; q.scale.setScalar(0.55 + dunkel * 1.1); } S.sh.visible = brems || vorn; S.sh.material.opacity = brems ? 0.8 : 0.35; [li, re].forEach((x, i) => S.sb[i].forEach(q => { q.visible = x; q.material.opacity = 0.85; }));
-    S.kegel.visible = vorn; S.kegel.material.opacity = 0.05 + 0.6 * dunkel ** 2;
+    for (const q of S.sv) { q.visible = vorn; q.material.opacity = 0.35 + 0.6 * dunkel; q.scale.setScalar(0.45 + dunkel * 0.85); } S.sh.visible = brems || vorn; S.sh.material.opacity = brems ? 0.8 : 0.35; [li, re].forEach((x, i) => S.sb[i].forEach(q => { q.visible = x; q.material.opacity = 0.85; }));
+    S.kegel.visible = vorn; S.kegel.material.opacity = 0.03 + 0.42 * dunkel ** 2;
     if (f.spieler && bl && an !== S.alt) { S.alt = an; Ton.spiele('blinker'); }
   }
   return { schritt };
