@@ -172,7 +172,7 @@ dl div{display:flex;gap:7px}dt{font-weight:700}dd{margin:0}
 @media(pointer:coarse){#funk,#akten,#leitung,#zuender{z-index:6}#akten,#leitung,#zuender{max-height:calc(100vh - 180px)}#funk{bottom:96px}#tasche{z-index:7;bottom:8px;height:70vh}}
 @media(max-width:820px){#funk{top:auto;height:46vh;right:8px;left:8px;width:auto;bottom:96px}#funk .antenne{display:none}#tasche{grid-template-columns:1fr;grid-template-rows:42% 1fr;height:80vh}}
 @media(pointer:coarse) and (max-height:480px){#funk{display:grid;grid-template:auto minmax(0,1fr)/42% minmax(0,1fr);top:58px;bottom:94px;width:min(430px,60vw);padding:12px 10px 10px}#funk .lcd{grid-row:1/3}#funk .gitter,#funk .antenne{display:none}.trupps{max-height:96px}.befehle{max-height:none;align-content:start}}
-#titel{inset:0;max-height:none;padding:0;display:block;background:linear-gradient(90deg,#070b14f2 0,#070b14d9 30%,#070b1459 52%,#070b1400 75%),url(../bilder/bergring.jpg) 62% center/cover}#titel[hidden]{display:none}
+#titel{inset:0;max-height:none;padding:0;display:block;background:linear-gradient(90deg,#070b14f2 0,#070b14d9 30%,#070b1459 45%,#070b1400 65%)}#titel[hidden]{display:none}
 .menue{width:min(470px,100%);min-height:100%;box-sizing:border-box;padding:28px 20px 24px max(4vw,20px);display:flex;flex-direction:column;justify-content:center;gap:12px}#titel .menue p{margin:0}.marke{color:#ff5a4f;font-weight:800;font-size:18px}#titel h1{font-size:clamp(40px,5vw,62px)}.info{opacity:.9}
 .spielart span{text-align:center;padding:12px;font-size:17px}.spielart{display:grid;grid-template-columns:1fr 1fr;gap:2px}.reihen{display:grid;gap:3px}.reihen button{display:flex;justify-content:space-between;align-items:center;gap:14px;min-height:50px;padding:8px 16px;background:#ffffff1c;color:#fff;text-align:left;font-size:17px;font-weight:500}.reihen button:hover,.unten button:hover{background:#ffffff38}.reihen b{text-align:right}.reihen .fahne svg,.reihen .fahne img{height:20px;width:auto;vertical-align:middle;margin-right:8px}
 #titel #start{width:100%;margin:4px 0 0;min-height:60px;font-size:22px;position:static;padding:10px}.unten{display:grid;grid-template-columns:1fr 1fr;gap:3px}.unten button{background:#ffffff1c;color:#fff;min-height:44px;font-size:15px;padding:6px}#quelle{opacity:.6;font-size:11px}
@@ -181,7 +181,7 @@ dl div{display:flex;gap:7px}dt{font-weight:700}dd{margin:0}
 #tastenListe{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:0 30px}#tastenListe div{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #ffffff24;padding:7px 0}kbd.t{background:#f2f4f7;color:#14181c;border-radius:5px;padding:3px 10px;font:700 15px Arial,sans-serif;box-shadow:0 2px 0 #9aa3ad}
 [data-karte=aus] #karte,[data-rangliste=aus] #rang{display:none!important}#einst #fahrt{display:grid;gap:10px;margin-bottom:10px}#einst input[type=range]{width:min(300px,60vw)}
 @media(max-height:700px) and (min-width:700px){.menue{width:min(760px,100%);gap:7px;padding-top:12px;padding-bottom:12px}.reihen{grid-template-columns:1fr 1fr}#titel h1{font-size:34px}.reihen button{min-height:42px}#titel #start{min-height:46px}}
-@media(max-width:700px){#titel{background:linear-gradient(#070b1480,#070b14e6 40%),url(../bilder/bergring-klein.jpg) 62% center/cover}}
+@media(max-width:700px){#titel{background:linear-gradient(#070b1480,#070b14c0 40%)}}
 </style>
 </head>
 <body data-modus="titel">
@@ -197,10 +197,10 @@ if (/^https?:$/.test(location.protocol)) fetch(location.pathname, { method: 'HEA
 
 <section id="titel">
   <div class="menue">
-    <h1 id="ort"></h1>
-    <p class="info"><span id="laenge"></span> Rundkurs, <span id="runden"></span> Runden. Bestzeit: <b id="beste2"></b> <b id="medaille"></b></p>
+    <h1>Bergring</h1>
+    <p class="info"><b id="ort" hidden></b><span id="laenge"></span> Rundkurs, <span id="runden"></span> Runden. Bestzeit: <b id="beste2"></b> <b id="medaille"></b></p>
     <fieldset class="spielart" aria-label="Spieler"><label><input type="radio" name="spieler" value="single" checked><span>Singleplayer</span></label><label><input type="radio" name="spieler" value="multi"><span>Multiplayer</span></label></fieldset>
-    <div class="reihen"><button data-blatt="modus"><span>Modus</span><b id="w_modus"></b></button><button data-blatt="strecke"><span>Strecke</span><b id="w_strecke"></b></button><button data-blatt="nation"><span>Nation auswählen</span><b id="w_nation"></b></button><button data-blatt="wetter"><span>Wetter</span><b id="w_wetter"></b></button><button data-blatt="reifen"><span>Reifen</span><b id="w_reifen"></b></button></div>
+    <div class="reihen"><button data-blatt="modus"><span>Modus</span><b id="w_modus"></b></button><button data-blatt="strecke"><span>Strecke auswählen</span><b id="w_strecke"></b></button><button data-blatt="nation"><span>Nation auswählen</span><b id="w_nation"></b></button><button data-blatt="wetter"><span>Wetter</span><b id="w_wetter"></b></button><button data-blatt="reifen"><span>Reifen</span><b id="w_reifen"></b></button></div>
     <button id="start">Rennen starten</button>
     <div class="unten"><button data-blatt="tasten">Tastenbelegung anzeigen</button><button class="einstKnopf">Einstellungen</button></div>
     <small id="quelle" hidden>Luftbilder: basemap.at, IGN, USGS, PDOK, Sentinel-2 cloudless (EOX, enthält Copernicus-Daten 2016). Gebäude: © OpenStreetMap-Mitwirkende (ODbL).</small>
@@ -250,7 +250,7 @@ if (/^https?:$/.test(location.protocol)) fetch(location.pathname, { method: 'HEA
     <rect id="sRad3" x="1" y="56" width="9" height="17" rx="2"/><rect id="sRad2" x="32" y="56" width="9" height="17" rx="2"/><rect id="sHeck" x="8" y="76" width="26" height="6"/>
   </svg>
   <div id="tempo">0</div><div id="gang">1</div>
-  <small id="einheit">km/h</small><small>Gang</small>
+  <small id="einheit">km/h</small><small id="gangArt">Gang</small>
 </div>
 <div id="ampel" class="spiel" hidden><i></i><i></i><i></i><i></i><i></i></div>
 <div id="meldung" class="spiel" role="status"></div>
@@ -5740,7 +5740,7 @@ const Einsatz = (() => {
     const c = f.c, F = scAktiv(); f.scGrenze = null; if (e.gas === undefined) return; let lim = Math.min(e.limit || Infinity, Rennleitung.tempo(f));
     if (F && !(f.box && rel(c.s) < 170)) {
       const d = rel(F.s - c.s), vs = Math.max(0, F.v); if (d > 5) f.hinterSC = true; else if (d < -60) f.hinterSC = false;
-      if (f.hinterSC) { const l = d - 13; lim = Math.min(lim, l > 0 ? Math.sqrt(vs * vs + 14 * l) : vs * klemme(1 + l * 0.09, 0, 1)); f.scGrenze = { F, vs }; lim = Math.min(lim, 60); if (!f.spieler && !f.netz) for (const o of feld) if (o !== f && o.hinterSC && !o.raus && !o.box && !o.schlepp && !o.c.schaden.total) { const q = rel(o.c.s - c.s); if (q > 0 && q < 60 || q === 0 && o.platz < f.platz) lim = Math.min(lim, Math.max(0.01, Math.max(o.c.vx, 0) + (q - 11) * 0.7)); } } else lim = Math.min(lim, 52);
+      if (f.hinterSC && !f.wartSC) { const l = d - 13; lim = Math.min(lim, l > 0 ? Math.sqrt(vs * vs + 14 * l) : vs * klemme(1 + l * 0.09, 0, 1)); f.scGrenze = { F, vs }; lim = Math.min(lim, 60); if (!f.spieler && !f.netz) for (const o of feld) if (o !== f && o.hinterSC && !o.raus && !o.box && !o.schlepp && !o.c.schaden.total) { const q = rel(o.c.s - c.s); if (q > 0 && q < 60 || q === 0 && o.platz < f.platz) lim = Math.min(lim, Math.max(0.01, Math.max(o.c.vx, 0) + (q - 11) * 0.7)); } } else lim = Math.min(lim, 52);
       lim = Math.max(lim, 0.01);
     } else f.hinterSC = false;
     if (!f.spieler && !f.box) for (const s of gelb) { const d = rel(s - c.s); if (d > -15 && d < 260) lim = Math.min(lim, Math.sqrt(16 * 16 + 13 * Math.max(0, d - 60))); }
@@ -6571,8 +6571,16 @@ const Rennleitung = (() => {
   const R = { an: false, phase: 'startplatz', lampen: 0, runden: 5, auto: false, uhr: 0, start: 0, sieger: null, warte: 0, erinner: 0, gelb: [0, 0, 0], vsc: false, boxZu: false, regen: false, frei: false, unter: false, fertig: false }; let api = null;
   const { klemme } = Strecke;
   // Was die Autos tun, solange das Rennen nicht laeuft; null = normal fahren
+  // Kommt im Rennen das Safety Car heraus, faehrt jeder rechts heran und wartet, bis es ihn abholt
+  let scAlt = null;
+  function scWarten(dt) {
+    const F = Einsatz.scAktiv(), l = api.feld(); if (F && !scAlt && !/aufwaerm|auslauf|feier|rot|startplatz|ampel/.test(R.an ? R.phase : '')) { for (const f of l) if (da(f) && !f.imZiel && Math.abs(f.c.quer) < 14) { const d = rel(F.s - f.c.s); if (!(d > 5 && d < 150)) { f.wartSC = true; f.wartT = 0; } } api.melde('Safety Car ist draußen: Alle bleiben stehen und warten, bis es sie abholt', 5); }
+    scAlt = F; for (const f of l) if (f.wartSC) { const d = F ? rel(F.s - f.c.s) : 0; f.wartT += dt; f.hinterSC = true; if (!F || (d >= 9 && d < 200) || f.box || f.imZiel || !da(f) || f.wartT > 300 || (R.an && R.phase !== 'rennen')) f.wartSC = false; }
+  }
   function faehrt(f) {
+    if (f.wartSC && !f.box && !f.c.schaden.total && !f.spieler) { const c = f.c, F = Einsatz.scAktiv(), d = F ? rel(F.s - c.s) : 999, nah = d > -140 && d < 9; return Physik.autopilot(c, () => 7.5, nah ? Math.max(8, F.v * 0.65) : Math.abs(c.quer - 7.5) > 1 && c.vx > 6 ? Math.max(6, c.vx - 9) : 0); }
     if (!R.an || f.box || f.c.schaden.total) return null;
+    if (R.wartSC) return { lenk: 0, gas: 0, bremse: 1, hand: true, hilfe: true };
     if (f.zielWeg != null) { const d = rest(f), c = f.c; if (d < 0.7 || f.steht) { if (c.vx < 1) f.steht = true; return { lenk: 0, gas: 0, bremse: 1, hand: c.vx < 1, hilfe: true }; } if (d < 130) { const w = klemme((130 - d) / 90, 0, 1); return Physik.autopilot(c, i => Strecke.P[i].ideal * (1 - w) + f.zielQ * w, Math.min(tempo(f), 30)); } }
     if (R.phase === 'startplatz' || R.phase === 'ampel') return { lenk: 0, gas: R.phase === 'ampel' && R.lampen ? 0.25 : 0, bremse: 1, hand: true, hilfe: true };
     return null;
@@ -6594,6 +6602,7 @@ const Rennleitung = (() => {
   function rueck() { for (const f of api.feld()) if (f.zielWeg != null && !f.steht && da(f)) { f.weg += rest(f); f.c = Object.assign(Physik.neu(f.zielS, f.zielQ), { schaden: f.c.schaden, schutz: 2 }); f.steht = true; } }
   // Tempo, das die Rennleitung gerade erlaubt
   function tempo(f) {
+    if (f.wartSC && !f.box) { const F = Einsatz.scAktiv(), d = F ? rel(F.s - f.c.s) : 999; return d > -140 && d < 9 ? Math.max(8, F.v * 0.65) : 0.01; }
     if (!R.an || f.box) return Infinity; const c = f.c; let v = Infinity, zu = false; if (R.vsc) { v = 33; zu = true; } if (R.gelb[Math.floor(c.s / L * 3) % 3]) { v = Math.min(v, 30); zu = true; } if (f.blau > api.zeit()) v = Math.min(v, 42);
     if (R.phase === 'rot') { v = Math.min(v, 24); zu = true; } if (R.phase === 'aufwaerm') { v = Math.min(v, 44); zu = true; } if (R.phase === 'auslauf') { v = Math.min(v, 29); zu = true; }
     if (zu) for (const o of api.feld()) if (o !== f && !o.raus && !o.box && o.c.vx > 1 && Math.abs(o.c.quer) < 13) { const d = rel(o.c.s - c.s); if (d > 0 && d < 40) v = Math.min(v, Math.max(4.5, o.c.vx + (d - 11) * 0.6)); }
@@ -6601,7 +6610,7 @@ const Rennleitung = (() => {
   }
   const sag = (t, n = 4) => { api.melde(t, n); Einsatz.funk('Zentrale', t + '.'); }, laeuft = () => R.phase === 'rennen';
   function freigeben() { R.frei = true; const N = { sc: 'Safety Car', lkw: 'Abschleppwagen', feuer: 'Feuerwehr', rtw: 'Rettung' }; for (const F of Einsatz.trupps()) Einsatz.funk(F, `${N[F.typ]} besetzt und bereit.`); sag('Die Strecke ist freigegeben'); }
-  function aufwaermen() { if (R.phase !== 'startplatz') return; R.phase = 'aufwaerm'; R.uhr = 0; plaetze(api.feld().filter(da).sort((a, b) => b.weg - a.weg), 300, [-5, 5]); sag('Aufwärmrunde! Danach stellen sich alle wieder auf'); }
+  function aufwaermen() { if (R.phase !== 'startplatz') return; R.phase = 'aufwaerm'; R.uhr = 0; plaetze(api.feld().filter(da).sort((a, b) => b.weg - a.weg), 300, [-5, 5]); R.wartSC = true; const f = vorne(api.feld().filter(da))[0]; if (!Einsatz.scAktiv() && f) Einsatz.rufe('sc', f); sag('Aufwärmrunde! Sobald das Safety Car vorne ist, geht es los'); }
   function abbruch() { if (R.phase !== 'ampel') return; Object.assign(R, { phase: 'startplatz', lampen: 0, auto: false }); Welt.ampel?.(0); sag('Start abgebrochen. Alle bleiben stehen'); }
   function gelb(i) { R.gelb[i] = R.gelb[i] ? 0 : 1; sag(R.gelb[i] ? `Gelbe Flagge in Abschnitt ${i + 1}: langsam, nicht überholen` : `Abschnitt ${i + 1} ist wieder frei`); }
   function vsc() { R.vsc = !R.vsc; sag(R.vsc ? 'Virtuelles Safety Car: alle fahren langsam' : 'Virtuelles Safety Car ist zu Ende'); }
@@ -6628,7 +6637,7 @@ const Rennleitung = (() => {
     l.forEach((f, i) => { const p = Einsatz.fahrerRaus(f), blick = ort(f.c.s, -40); f.jubelt = true; f.stufe = i < 3 ? i : null; f.gang = i < 3 ? [...ort(PR + STUFE[i][0], PQ).slice(0, 2), 2.6, ort(PR + STUFE[i][0], -45).slice(0, 2)] : [...ort(f.c.s + 0.5, f.c.quer - 2.6).slice(0, 2), 1.7, blick.slice(0, 2)]; p.wohin = f.gang; }); Einsatz.scAktiv()?.wer === 'ki' && Einsatz.entlasse(Einsatz.scAktiv()); sag('Siegerehrung! ' + R.sieger3.map((f, i) => `${i + 1}. ${Einsatz.name(f)}`).join(', '), 8);
   }
   function feiere() { Welt.jubel = 1; for (const f of api.feld()) { const p = f.aussen; if (!f.jubelt || !p || p.raus > 0) continue; if (!f.los) { f.los = true; f.stand = R.uhr; p.geh(...f.gang); } else if (f.stufe != null && !f.oben && (p.da() || R.uhr - f.stand > 45)) { f.oben = true; p.ziel = null; const [x, z, , b] = f.gang; p.setze(x, z, Math.atan2(b[1] - z, b[0] - x)); p.hoch = STUFE[f.stufe][1]; p.pose = 'jubel'; } } }
-  function raeume() { if (podest) podest.visible = false; if (!api) return; loese(); for (const f of api.feld()) { if (f.figur) f.figur.hoch = 0; Object.assign(f, { jubelt: false, los: false, oben: false, strafe: 0, durchfahrt: false, schwarz: false, blau: 0, zielRunde: null }); } Object.assign(R, { gelb: [0, 0, 0], vsc: false, boxZu: false, regen: false, frei: false, fertig: false, warm: false, knall: false, scKi: false, warteKi: 0 }); }
+  function raeume() { scAlt = null; if (api) for (const f of api.feld()) f.wartSC = false; if (podest) podest.visible = false; if (!api) return; loese(); for (const f of api.feld()) { if (f.figur) f.figur.hoch = 0; Object.assign(f, { jubelt: false, los: false, oben: false, strafe: 0, durchfahrt: false, schwarz: false, blau: 0, zielRunde: null }); } Object.assign(R, { gelb: [0, 0, 0], vsc: false, boxZu: false, regen: false, frei: false, fertig: false, warm: false, knall: false, scKi: false, wartSC: false, warteKi: 0 }); }
   const bremse = (f, e) => R.an && !/auslauf|feier/.test(R.phase) && f.imZiel && f.c.vx > 22 ? { ...e, gas: 0, bremse: klemme((f.c.vx - 22) * 0.06, 0.05, 0.7) } : e;
   function neu(a, an) { api = a; raeume(); Object.assign(R, { an, phase: an ? 'startplatz' : 'aus', lampen: 0, auto: false, uhr: 0, sieger: null, erinner: 0 }); Welt.ampel?.(0); }
   function aufstellen() { if (!R.an || !api) return; raeume(); api.aufstellen(); Object.assign(R, { phase: 'startplatz', lampen: 0, auto: false, sieger: null, erinner: 0 }); Welt.ampel?.(0); api.melde('Alle Autos stehen wieder am Start', 3); }
@@ -6641,7 +6650,9 @@ const Rennleitung = (() => {
   // true, wenn dieses Auto mit der Runde im Ziel ist
   function ziel(f) { if (!R.an || f.imZiel) return false; if (R.phase === 'rennen' && f.runde > R.runden) { R.phase = 'ziel'; R.uhr = 0; } if (R.phase !== 'ziel' || f.runde < 2) return false; f.zielRunde = f.runde; if (!R.sieger) { R.sieger = f; api.melde(`${Einsatz.name(f)} gewinnt das Rennen!`, 5); Einsatz.funk('Zentrale', `${Einsatz.name(f)} gewinnt das Rennen!`); } return true; }
   function schritt(dt) {
-    if (!R.an) return; R.uhr += dt;
+    if (api) scWarten(dt); if (!R.an) return; R.uhr += dt;
+    if (R.wartSC) { const F = Einsatz.scAktiv(), v = api.feld().filter(da).map(f => rel((F?.s ?? 0) - f.c.s)); if (R.phase !== 'aufwaerm') R.wartSC = false; else if ((F && Math.abs(F.quer) < 13 && v.length && Math.min(...v) > 8 && Math.min(...v) < 700) || R.uhr > 90) { R.wartSC = false; R.uhr = 3; sag('Das Safety Car führt das Feld an. Los geht es!'); } else return; }
+    if (R.phase === 'aufwaerm') { const F = Einsatz.scAktiv(); if (F?.wer === 'ki' && R.uhr > 30 && api.feld().some(f => f.zielWeg != null && da(f) && rest(f) < 420)) Einsatz.entlasse(F); }
     if (/rot|aufwaerm|auslauf/.test(R.phase) && (R.takt = (R.takt ?? 0) + dt) > 1) { R.takt = 0; reihe(R.phase === 'auslauf' && R.uhr < 60 ? L * 0.9 : 150); }
     if (R.phase === 'rot' || R.phase === 'aufwaerm') { if (R.uhr > 260) rueck(); if (R.uhr > 2 && alleDa()) { if (R.phase === 'aufwaerm') for (const f of api.feld()) if (f.zielWeg != null) { f.weg = rel(f.c.s); f.runde = 1; f.beginn = api.zeit(); } R.phase = 'startplatz'; R.erinner = 0; sag('Alle stehen am Start. Du kannst die Ampel einschalten'); } }
     if (R.phase === 'auslauf') { const l = api.feld().filter(f => f.zielWeg != null && da(f)), F = Einsatz.scAktiv(); if (F && F.wer === 'ki' && R.uhr > 30 && l.some(f => rest(f) < 420)) Einsatz.entlasse(F); if (R.uhr > 330) rueck(); if (R.uhr > 2 && alleDa()) feier(); }
@@ -7081,7 +7092,7 @@ const Spiel = (() => {
   }
 
   // ---------- Kamera ----------
-  let hilf = null, schwungX = 0, schwungR = 0, kranWinkel = null, kameraWinkel = 0, ruettel = 0, titelZiel = null, titelUhr = 0; const blick = new THREE.Vector3(), ohr = new THREE.Vector3();
+  let hilf = null, schwungX = 0, schwungR = 0, kranWinkel = null, kameraWinkel = 0, ruettel = 0, titelZiel = null, titelArt = 0, titelOrt = null, titelUhr = 0; const blick = new THREE.Vector3(), ohr = new THREE.Vector3();
   const SICHTEN = [
     { name: 'Verfolger nah', d: 5.9, h: 1.75 }, { name: 'Verfolger weit', d: 8.6, h: 3.1 },
     { name: 'Überrollbügel', q: [-0.55, 1.28, 0], nach: [12, -1.6, 0] }, { name: 'Cockpit', q: [-0.09, 0.768, 0], nach: [12, -1.05, 0], cockpit: true },
@@ -7132,11 +7143,15 @@ const Spiel = (() => {
   function stelleKamera(dt, uhr) {
     const c = ich.c, a = ich.a, H = Strecke.hoehe; let fov = 52; kamera.up.set(0, 1, 0); if (frei.pos) { kamera.position.copy(frei.pos); blick.copy(frei.blick); }
     ich.a.helm.visible = !ich.aussen; kamera.near = 0.25; kamera.layers.enable(2); if (kabineAn) { kabineAn.g.visible = false; kabineAn = null; } if (a.cockpit?.g.visible) { a.cockpit.g.visible = false; if (!ich.aussen) a.lenker.visible = a.fahrer.visible = true; }
+    { const o = z.modus === 'titel' && innerWidth > 900 ? -5 : 0; if (kamera.filmOffset !== o) { kamera.filmOffset = o; kamera.updateProjectionMatrix(); } }      // am Startbild faehrt das Auto rechts neben dem Menue
     if (z.modus === 'titel') {                          // wechselnde Kameras an der Strecke
-      if (!titelZiel || (titelUhr -= dt) < 0) { titelZiel = feld.filter(f => !f.raus)[Math.floor(Math.random() * 4)] ?? ich; if (Math.random() < 0.5) titelZiel = ich; titelUhr = 9; }
+      if (!titelZiel || (titelUhr -= dt) < 0) { titelZiel = feld.filter(f => !f.raus)[Math.floor(Math.random() * 4)] ?? ich; if (Math.random() < 0.5) titelZiel = ich; titelUhr = 6.5; titelArt = (titelArt + 1) % 4; titelOrt = Strecke.ort(titelZiel.c.s + 75, titelArt === 1 ? -14.5 : 14.5); }
       const q = titelZiel.c, w = q.th + 2.5 + Math.sin(uhr / 6) * 0.35, x = q.x + Math.cos(w) * -6.4, zz = q.z + Math.sin(w) * -6.4;
       const wv = q.th + Math.PI * 0.18 + Math.sin(uhr / 7) * 0.5, X = q.x + Math.cos(wv) * 6.2, Z = q.z + Math.sin(wv) * 6.2;
-      kamera.position.set(X, Math.max(H(q.x, q.z) + 1.25, H(X, Z) + 0.7), Z); blick.set(q.x, H(q.x, q.z) - 0.75, q.z); fov = 50;
+      kamera.position.set(X, Math.max(H(q.x, q.z) + 1.25, H(X, Z) + 0.7), Z); blick.set(q.x, H(q.x, q.z) + 0.75, q.z); fov = 50;
+      // Schnitte wie im Fernsehen: nah von vorne, Kamera am Streckenrand, dicht hinter dem Auto
+      if (titelOrt && titelArt % 2) { const y = H(titelOrt[0], titelOrt[1]), d = Math.hypot(q.x - titelOrt[0], q.z - titelOrt[1]); kamera.position.set(titelOrt[0], y + 1.7, titelOrt[1]); blick.set(q.x, H(q.x, q.z) + 0.8, q.z); fov = klemme(1000 / Math.max(d, 1), 16, 62); }
+      else if (titelArt === 2) { const a = q.th + Math.PI + 0.55 + Math.sin(uhr / 5) * 0.25, e = q.x + Math.cos(a) * 7.5, g = q.z + Math.sin(a) * 7.5; kamera.position.set(e, Math.max(H(q.x, q.z) + 1.7, H(e, g) + 0.7), g); blick.set(q.x + Math.cos(q.th) * 3, H(q.x, q.z) + 0.9, q.z + Math.sin(q.th) * 3); fov = 54; }
     } else if (Einsatz.ich.art !== 'auto') { kamera.near = 0.25; fov = einsatzKamera(dt, uhr);
     } else if (ich.box?.phase === 'service') {
       const u = Strecke.sanft(ich.box.t / ich.box.dauer, 0, 1), w = c.th - 0.55 - u * 1.75, d = 7.6 - Math.sin(u * 3.1) * 0.9; kamera.position.set(c.x + Math.cos(w) * d, H(c.x, c.z) + 2.35 - Math.sin(u * 3.1) * 0.5, c.z + Math.sin(w) * d); blick.set(c.x, H(c.x, c.z) + 0.65, c.z);      // Fahrt um das Auto, immer auf der Gassenseite, nie im Gebaeude
@@ -7215,7 +7230,7 @@ const Spiel = (() => {
     if (z.ende && (z.endeUhr -= dt) <= 0) { z.endeUhr = 1; ergebnis(); }
     if ((anzeigeUhr += dt) < 0.045 && z.modus !== 'ampel') return; anzeigeUhr = 0;
     const c = ich.c, D = c.schaden;
-    const EF = Einsatz.ich.F, EA = Einsatz.ich.art; document.body.dataset.ich = EA; $('tempo').textContent = Math.round(Math.abs(EA === 'fahrzeug' ? EF.v : EA === 'fuss' ? Einsatz.ich.fig.v : c.vx) * (Einst.S.meilen ? 2.237 : 3.6)); $('gang').textContent = EA === 'fahrzeug' ? (EF.v < -0.2 ? 'R' : EF.v < 0.5 ? 'N' : 'D') : EA === 'fuss' ? '–' : c.rueckwaerts ? 'R' : z.modus === 'ampel' ? 'N' : c.gang;
+    const EF = Einsatz.ich.F, EA = Einsatz.ich.art; document.body.dataset.ich = EA; $('tempo').textContent = Math.round(Math.abs(EA === 'fahrzeug' ? EF.v : EA === 'fuss' ? Einsatz.ich.fig.v : c.vx) * (Einst.S.meilen ? 2.237 : 3.6)); $('gang').textContent = EA === 'fahrzeug' ? (EF.v < -0.2 ? 'R' : EF.v < 0.5 ? 'N' : 'D') : EA === 'fuss' ? '–' : c.rueckwaerts ? 'R' : z.modus === 'ampel' ? 'N' : c.gang; { const t = EA !== 'auto' ? 'Gang' : Einst.S.manuell ? 'Selbst' : 'Auto'; if ($('gangArt').textContent !== t) $('gangArt').textContent = t; }
     const voll = klemme((c.drehzahl - 7500) / 4200, 0, 1) * 15; lampen.forEach((b, i) => { b.className = i < voll ? (i > 11 ? 'blau' : i > 6 ? 'rot' : 'gruen') : ''; });
     $('zeit').textContent = text(z.zeit - ich.beginn).slice(0, -2); $('runde').textContent = z.art === 'zeit' ? `Runde ${ich.runde}` : Rennleitung.R.an ? /startplatz|ampel/.test(Rennleitung.R.phase) ? `${Rennleitung.R.runden} Runden` : `Runde ${Math.min(Math.max(1, Rennleitung.R.phase === 'rennen' ? Math.max(...feld.filter(f => !f.raus).map(f => f.runde)) : Rennleitung.R.runden), Rennleitung.R.runden)} / ${Rennleitung.R.runden}` : `Runde ${Math.min(ich.runde, RUNDEN)} / ${RUNDEN}`;
     const d = abstandZurBesten(); $('delta').textContent = d == null ? '' : `${d < 0 ? '−' : '+'}${Math.abs(d).toFixed(2).replace('.', ',')}`; $('delta').className = 'spiel ' + (d < 0 ? 'schneller' : 'langsamer');
