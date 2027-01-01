@@ -3474,6 +3474,7 @@ const Flotte = (() => {
   };
 
   // ---------- Rettungswagen: US-Kastenwagen mit Chromfront ----------
+  const tuerWarn = v => { const c = document.createElement('canvas'); c.width = 352; c.height = 256; const k = c.getContext('2d'); k.fillStyle = '#c4141a'; k.fillRect(0, 0, 352, 256); k.fillStyle = '#f2c81e'; for (let u = -400; u < 800; u += 122) { k.beginPath(); k.moveTo(u, 256); k.lineTo(u + 61, 256); k.lineTo(u + 61 + 200 * v, 0); k.lineTo(u + 200 * v, 0); k.fill(); } const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; return new THREE.MeshStandardMaterial({ map: t, roughness: 0.4 }); };
   VORLAGE.rtw = () => {
     const g = new THREE.Group(), auf = new THREE.Group(); auf.name = 'aufbau'; g.add(auf); const ROT = '#c4141a', R = 0.4, RAD = [2.55, -1.55];
     // Fahrerhaus mit kurzer Haube: [x, halbe Breite, unten, Schulter, Dachkante, Mitte, Breite oben]
@@ -3497,7 +3498,7 @@ const Flotte = (() => {
         k.fuge(0.02, 0.68, 0.62, 1.72, 0.02); k.fuge(-0.72, 0.68, 0.66, 0.62, 0.02); k.fuge(-3.35, 0.68, 0.72, 1.72, 0.02); k.fuge(-2.55, 1.68, 0.0, 0.0); if (k.sp > 0) { k.fuge(-0.72, 1.36, 0.7, 1.06, 0.03); k.fenster([[-0.6, 1.72], [-0.6, 2.25], [-0.12, 2.25], [-0.12, 1.72]], 0.04, 0.02); } for (const [x, y] of [[0.08, 1.2], [-0.66, 1.02], [-2.72, 1.2]]) k.rechteck(x, y, 0.1, 0.12, '#c9ccd0', 0.015);
         k.linie([[-4, 0.66], [2, 0.66]], 0.05, '#c9ccd0'); k.loch(RAD[1], R + 0.03, R + 0.1, 0);
       },
-      hinten(k) { k.rechteck(-1.3, 0.86, 2.6, 0.115, '#f2f2ee'); k.rechteck(-0.72, 0.7, 1.44, 1.86, '#15171a'); },
+      hinten(k) { for (const s of [-1, 1]) k.warn(s < 0 ? -1.17 : 0.74, 0.66, 0.43, 1.86, '#c4141a', '#f2c81e', 0.24, -s); k.rechteck(-0.72, 0.7, 1.44, 1.86, '#15171a'); k.schrift('RESCUE 27', 0, 2.67, 0.13, '#f2f2ee', 1.1, '800'); },
       vorn(k) { k.rechteck(-1.3, 1.42, 2.6, 0.14, '#f2f2ee'); k.schrift('RESCUE 27', 0, 2.6, 0.17, '#f2f2ee', 1.3, '800'); }, oben(k) { k.rechteck(-3.4, -1.2, 4.2, 2.4, '#d9dcdc'); k.schrift('27', -1.4, 0, 1.2, '#c4141a', 2, '800', -Math.PI / 2); },
     }));
     const B = bau();
@@ -3523,7 +3524,7 @@ const Flotte = (() => {
     B.kiste('weiss', 0.012, 0.13, 0.3, -3.89, 0.47, 0, 0, 0.005); B.rohr('stahl', [[-2.9, 0.34, -0.7], [-3.2, 0.32, -0.95], [-3.25, 0.32, -1.24]], 0.04);
     B.kiste('rahmen', 6.4, 0.18, 0.9, 0, 0.5, 0, 0, 0.02); B.zylZ('rahmen', 0.08, 1.7, RAD[1], R, 0); B.rohr('stahl', [[-1.2, 0.36, 0.9], [-0.2, 0.34, 1.0], [0.1, 0.34, 1.22]], 0.045); B.fertig(auf);
     // Hecktueren zum Aufklappen
-    for (const v of [-1, 1]) { const t = new THREE.Group(); t.name = v > 0 ? 'tuerR' : 'tuerL'; t.position.set(-3.44, 0, v * 0.72); const b = bau(); b.kiste('rot', 0.05, 1.84, 0.71, 0, 1.63, -v * 0.357, 0, 0.012); b.kiste('schwarz', 0.055, 0.56, 0.44, 0, 2.02, -v * 0.36, 0, 0.02); b.kiste('chrom', 0.05, 0.3, 0.05, -0.03, 1.35, -v * 0.64, 0, 0.012); b.kiste('weiss', 0.056, 0.1, 0.71, 0, 0.92, -v * 0.357, 0, 0); b.kiste('weiss', 0.056, 0.13, 0.71, 0, 1.49, -v * 0.357, 0, 0); b.fertig(t); auf.add(t); }
+    for (const v of [-1, 1]) { const t = new THREE.Group(); t.name = v > 0 ? 'tuerR' : 'tuerL'; t.position.set(-3.44, 0, v * 0.72); const b = bau(); b.kiste('rot', 0.05, 1.84, 0.71, 0, 1.63, -v * 0.357, 0, 0.012); b.kiste('schwarz', 0.072, 0.56, 0.44, 0, 2.02, -v * 0.36, 0, 0.02); b.kiste('chrom', 0.05, 0.3, 0.05, -0.03, 1.35, -v * 0.64, 0, 0.012); b.kiste('weiss', 0.07, 0.1, 0.71, 0, 0.92, -v * 0.357, 0, 0); b.kiste('weiss', 0.07, 0.13, 0.71, 0, 1.49, -v * 0.357, 0, 0); b.fertig(t); auf.add(t); const wm = new THREE.Mesh(new THREE.PlaneGeometry(0.69, 0.5).rotateY(-Math.PI / 2), tuerWarn(v)); wm.position.set(-0.0285, 1.2, -v * 0.357); wm.receiveShadow = true; t.add(wm); }
     auf.add(lenkrad(1.72, 1.36, -0.5, 0.2, 0.55)); raeder(g, [[RAD[0], -0.86, R, 0.25, 'chrom', 1], [RAD[0], 0.86, R, 0.25, 'chrom', 1], [RAD[1], -0.94, R, 0.46, 'chrom', 0], [RAD[1], 0.94, R, 0.46, 'chrom', 0]]);
     return { g, info: { name: 'Rettungswagen', radstand: 4.1, vorn: 2.55, hinten: -1.55, laenge: 3.7, breite: 1.22, hoehe: 2.9, vmax: 46, a: 4.5, brems: 8.5, quer: 7.5, tuer: [1.5, -1.8], fahrer: [1.15, 0.98, -0.5], cockpit: [1.42, 1.78, -0.5], lampen: [['vorn', 3.46, 0.96, 0.8, 0.8], ['vorn', 3.46, 0.96, -0.8, 0.8], ['brems', -3.5, 1.12, 1.08, 0.6], ['brems', -3.5, 1.12, -1.08, 0.6], ['blR', 3.42, 0.96, 0.97, 0.5], ['blL', 3.42, 0.96, -0.97, 0.5], ['blR', -3.5, 1.3, 1.08, 0.5], ['blL', -3.5, 1.3, -1.08, 0.5], ['rot0', 1.12, 2.4, -0.6, 1.5], ['rot1', 1.12, 2.4, 0.6, 1.5], ['weiss0', 1.12, 2.4, -0.1, 1.2], ['rot0', 0.42, 2.68, 1.26, 1.1], ['rot0', 0.42, 2.68, -1.26, 1.1], ['rot1', -3.12, 2.68, 1.26, 1.1], ['rot1', -3.12, 2.68, -1.26, 1.1], ['rot0', -3.5, 2.7, 0.98, 1.1], ['rot1', -3.5, 2.7, -0.98, 1.1], ['weiss1', 0.8, 2.68, 0, 1], ['rot0', 3.48, 1.0, 0.42, 0.7], ['rot1', 3.48, 1.0, -0.42, 0.7]] } };
   };
@@ -3932,22 +3933,24 @@ const Cockpit = (() => {
       arme.forEach((m, i) => { v1.set(i ? -0.16 : 0.16, -0.023, 0.1).applyMatrix4(rad.matrix).applyMatrix4(kopf.matrix); v2.copy(v1).sub(m.position); m.scale.set(1, v2.length(), 1); m.quaternion.setFromUnitVectors(HOCH, v2.normalize()); });
       if ((uhr += dt) < 0.06) return; uhr = 0; const d = daten(), n = d.leuchten; LED.forEach((l, i) => { const f = i < n ? AN[i > 11 ? 2 : i > 6 ? 1 : 0] : [0.025, 0.028, 0.032]; l.material.color.setRGB(...f); }); const s = JSON.stringify(d); if (s !== letzt) { letzt = s; zeichne(d); }
     }
-    return { g: C, takt };
+    weich(C); return { g: C, takt };
   }
   // ---------- Fahrerkabine der Einsatzwagen ----------
   // Masse vom Auge aus: x nach vorn, y nach oben. unten/oben: Unter- und Oberkante der Scheibe, w: halbe Breite, haube: Laenge und Farbe
   const KAB = {
     sc: { w: 0.7, unten: [0.98, -0.2], oben: [0.3, 0.26], tuer: -0.2, r: 0.175, rad: [0.46, -0.27, -0.28], farbe: '#17181b', naht: '#a5121d', anzug: '#a5121d', haube: [0.9, 2.15, -0.23, -0.4, 0.82, '#a30f18'], spiegel: [0.62, -0.1, 0.98, 0.1, 0.13], innen: true, vmax: 320 },
-    lkw: { w: 1.12, unten: [0.86, -0.42], oben: [0.7, 0.44], tuer: -0.4, r: 0.21, rad: [0.46, -0.4, -0.5], farbe: '#26282b', naht: '#f0b400', anzug: '#d8560f', spiegel: [0.86, 0.02, 1.42, 0.3, 0.13], vmax: 140 },
-    feuer: { w: 1.36, unten: [1.05, -0.46], oben: [0.9, 0.5], tuer: -0.46, r: 0.215, rad: [0.5, -0.43, -0.5], farbe: '#1e2023', naht: '#d3202a', anzug: '#3a3226', spiegel: [1.0, 0.05, 1.66, 0.34, 0.14], vmax: 140 },
-    rtw: { w: 0.95, unten: [0.98, -0.36], oben: [0.42, 0.36], tuer: -0.36, r: 0.2, rad: [0.46, -0.4, -0.42], farbe: '#3a3b3d', naht: '#f0c419', anzug: '#1d2a44', haube: [0.92, 2.0, -0.42, -0.5, 0.9, '#d9dbdc'], spiegel: [0.62, -0.12, 1.22, 0.27, 0.13], vmax: 180 },
+    lkw: { w: 1.12, unten: [0.86, -0.42], oben: [0.7, 0.44], tuer: -0.4, r: 0.21, rad: [0.45, -0.465, -0.62], farbe: '#26282b', naht: '#f0b400', anzug: '#d8560f', spiegel: [0.86, 0.02, 1.42, 0.3, 0.13], vmax: 140 },
+    feuer: { w: 1.36, unten: [1.05, -0.46], oben: [0.9, 0.5], tuer: -0.46, r: 0.215, rad: [0.49, -0.515, -0.62], farbe: '#1e2023', naht: '#d3202a', anzug: '#3a3226', spiegel: [1.0, 0.05, 1.66, 0.34, 0.14], vmax: 140 },
+    rtw: { w: 0.95, unten: [0.98, -0.36], oben: [0.42, 0.36], tuer: -0.36, r: 0.2, rad: [0.46, -0.4, -0.42], farbe: '#3a3b3d', naht: '#f0c419', anzug: '#1d2a44', haube: [0.92, 2.0, -0.42, -0.5, 0.9, '#b3141b'], spiegel: [0.62, -0.12, 1.22, 0.27, 0.13], vmax: 180 },
   };
   const flaeche = (nu, nv, f, zu) => { const P = [], U = [], I = []; for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { P.push(...f(i / nu, j / nv)); U.push(i / nu, j / nv); } for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = i * (nv + 1) + j, b = a + nv + 1; I.push(a, a + 1, b, b, a + 1, b + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); return g; };
+  // Weiche Schattenkanten fuer alles, was man aus naechster Naehe sieht: statt harter Treppen zwischen den Schattenpunkten mischen
+  function weich(g) { const s = new Set(); g.traverse(o => { if (o.isMesh && o.receiveShadow) for (const m of [].concat(o.material)) if (m.isMeshStandardMaterial) s.add(m); }); for (const m of s) { if (m.userData.weich) continue; m.userData.weich = true; const alt = m.onBeforeCompile, key = 'weich' + alt.toString(); m.onBeforeCompile = (q, b) => { alt.call(m, q, b); q.fragmentShader = '#ifdef SHADOWMAP_TYPE_PCF\n#undef SHADOWMAP_TYPE_PCF\n#define SHADOWMAP_TYPE_PCF_SOFT\n#endif\n' + q.fragmentShader; }; m.customProgramCacheKey = () => key; m.needsUpdate = true; } return g; }
   function kabine(typ, info) {
     const K = KAB[typ], C = new THREE.Group(), q = info.cockpit, zf = q[2]; C.position.set(q[0], q[1], 0);       // z = 0 ist die Fahrzeugmitte, der Fahrer sitzt bei zf
     const D = THREE.DoubleSide, lege = (g, m, x = 0, y = 0, z = 0, v = C) => { const k = new THREE.Mesh(g, m); k.position.set(x, y, z); k.receiveShadow = true; v.add(k); return k; };
     // Kunststoff mit feiner Narbung: Unebenheit direkt im Bild gerechnet
-    const narbig = (f, r = 0.78) => { const m = std(f, r, 0, { side: D, envMapIntensity: 0.4 }); m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vO;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvO=position;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vO;float hk(vec3 p){return fract(sin(dot(p,vec3(12.9,78.2,37.7)))*43758.5);}float kn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(hk(i),hk(i+vec3(1,0,0)),f.x),mix(hk(i+vec3(0,1,0)),hk(i+vec3(1,1,0)),f.x),f.y),mix(mix(hk(i+vec3(0,0,1)),hk(i+vec3(1,0,1)),f.x),mix(hk(i+vec3(0,1,1)),hk(i+vec3(1,1,1)),f.x),f.y),f.z);}').replace('#include <color_fragment>', '#include <color_fragment>\nfloat kb=kn(vO*420.),kf=clamp(1.-length(fwidth(vO))*220.,0.,1.);diffuseColor.rgb*=1.+(kb-.5)*.35*kf;').replace('#include <normal_fragment_maps>', 'vec3 dx=dFdx(vViewPosition),dy=dFdy(vViewPosition);float hx=dFdx(kb)*.0006*kf,hy=dFdy(kb)*.0006*kf;vec3 qa=cross(dy,normal),qb=cross(normal,dx);float qd=dot(dx,qa);normal=normalize(abs(qd)*normal-sign(qd)*(hx*qa+hy*qb));'); }; return m; };
+    const narbig = (f, r = 0.78) => { const m = std(f, r, 0, { side: D, envMapIntensity: 0.95 }); m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vO;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvO=position;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vO;float hk(vec3 p){return fract(sin(dot(p,vec3(12.9,78.2,37.7)))*43758.5);}float kn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(hk(i),hk(i+vec3(1,0,0)),f.x),mix(hk(i+vec3(0,1,0)),hk(i+vec3(1,1,0)),f.x),f.y),mix(mix(hk(i+vec3(0,0,1)),hk(i+vec3(1,0,1)),f.x),mix(hk(i+vec3(0,1,1)),hk(i+vec3(1,1,1)),f.x),f.y),f.z);}').replace('#include <color_fragment>', '#include <color_fragment>\nfloat kb=kn(vO*420.),kf=clamp(1.-length(fwidth(vO))*220.,0.,1.);diffuseColor.rgb*=1.+(kb-.5)*.35*kf;').replace('#include <normal_fragment_maps>', 'vec3 dx=dFdx(vViewPosition),dy=dFdy(vViewPosition);float hx=dFdx(kb)*.0006*kf,hy=dFdy(kb)*.0006*kf;vec3 qa=cross(dy,normal),qb=cross(normal,dx);float qd=dot(dx,qa);normal=normalize(abs(qd)*normal-sign(qd)*(hx*qa+hy*qb));'); }; return m; };
     const kunst = narbig(K.farbe), dunkel = narbig('#0e0f11', 0.9), hell = narbig(typ === 'rtw' || typ === 'lkw' ? '#8b8d8c' : '#4a4c50', 0.95), chrom = std('#c9ced3', 0.22, 0.95), gummi = std('#101113', 0.9), [ux, uy] = K.unten, [ox, oy] = K.oben, w = K.w, tief = -1.05;
     // Armaturenbrett: Profil von der Scheibe ueber die Kante bis zum Boden, mit Buckel ueber den Instrumenten
     const kx = K.rad[0] + 0.21, PR = [[ux + 0.06, uy], [ux - 0.06, uy + 0.018], [kx + 0.12, uy + 0.035], [kx + 0.03, uy + 0.03], [kx, uy + 0.005], [kx + 0.012, uy - 0.05], [kx + 0.05, uy - 0.2], [kx + 0.03, uy - 0.24], [kx + 0.1, uy - 0.36], [kx + 0.3, tief]], kurve = new THREE.CatmullRomCurve3(PR.map(p => new THREE.Vector3(p[0], p[1], 0)), false, 'centripetal'), prof = kurve.getPoints(60);
@@ -3958,7 +3961,7 @@ const Cockpit = (() => {
     const B = document.createElement('canvas'); B.width = 768; B.height = 288; const b = B.getContext('2d'), bt = new THREE.CanvasTexture(B); bt.encoding = THREE.sRGBEncoding; bt.anisotropy = 8;
     const im = lege(new THREE.PlaneGeometry(0.31, 0.116), new THREE.MeshBasicMaterial({ map: bt, toneMapped: false, color: '#d8d8d8' }), kx - 0.012, uy - 0.045, zf); im.rotation.order = 'YXZ'; im.rotation.set(-0.28, -PI / 2, 0); const rahm = lege(new THREE.BoxGeometry(0.335, 0.138, 0.02), dunkel, 0, 0, -0.012, im); rahm.castShadow = true;
     // Mittelkonsole: Bildschirm mit Karte, Schalter fuer Licht und Sirene, Luftduesen, Funkgeraet
-    const zm = Math.min(0.06, zf + 0.46), M = document.createElement('canvas'); M.width = 512; M.height = 320; const mk = M.getContext('2d'), mt = new THREE.CanvasTexture(M); mt.encoding = THREE.sRGBEncoding; const ms = lege(new THREE.PlaneGeometry(0.21, 0.131), new THREE.MeshBasicMaterial({ map: mt, toneMapped: false, color: '#c8c8c8' }), kx - 0.026, uy - 0.055, zm); ms.rotation.order = 'YXZ'; ms.rotation.set(-0.22, -PI / 2 - 0.22, 0); lege(new THREE.BoxGeometry(0.235, 0.156, 0.022), std('#08090a', 0.25), 0, 0, -0.0125, ms);
+    const zm = Math.min(0.06, zf + 0.46), M = document.createElement('canvas'); M.width = 512; M.height = 320; const mk = M.getContext('2d'), mt = new THREE.CanvasTexture(M); mt.encoding = THREE.sRGBEncoding; const ms = lege(new THREE.PlaneGeometry(0.21, 0.131), new THREE.MeshBasicMaterial({ map: mt, toneMapped: false, color: '#c8c8c8' }), kx - 0.046, uy - 0.058, zm); ms.rotation.order = 'YXZ'; ms.rotation.set(-0.22, -PI / 2 - 0.22, 0); lege(new THREE.BoxGeometry(0.235, 0.156, 0.022), std('#08090a', 0.25), 0, 0, -0.0125, ms);
     const duese = (y, z, br) => { const g = new THREE.Group(); g.position.set(kx - 0.004 - wolb(z), y, z); g.rotation.y = -PI / 2; C.add(g); lege(new THREE.BoxGeometry(br, 0.055, 0.02), dunkel, 0, 0, 0, g); for (let i = 0; i < 5; i++) { const l = lege(new THREE.BoxGeometry(br - 0.012, 0.0022, 0.016), kunst, 0, -0.02 + i * 0.01, 0.006, g); l.rotation.x = 0.5; } lege(new THREE.BoxGeometry(0.004, 0.018, 0.008), chrom, 0, 0, 0.017, g); };
     duese(uy - 0.04, zm + 0.2, 0.13); duese(uy - 0.04, w - 0.12, 0.13); duese(uy - 0.04, -w + 0.09, 0.1);
     const FELD = typ === 'sc' ? ['GELB', 'LICHT', 'WARN', 'FUNK'] : ['BLITZ', 'SIRENE', 'LICHT', 'WARN', 'PUMPE', 'FUNK'].map(s => s === 'PUMPE' && typ !== 'feuer' ? typ === 'lkw' ? 'KRAN' : 'TÜR' : s), ST = document.createElement('canvas'); ST.width = 768; ST.height = 128; const sk = ST.getContext('2d'), stx = new THREE.CanvasTexture(ST); stx.encoding = THREE.sRGBEncoding; const sf = lege(new THREE.PlaneGeometry(0.27, 0.045), new THREE.MeshBasicMaterial({ map: stx, toneMapped: false, color: '#c0c0c0' }), kx + 0.012, uy - 0.165, zm); sf.rotation.order = 'YXZ'; sf.rotation.set(-0.35, -PI / 2, 0); lege(new THREE.BoxGeometry(0.29, 0.06, 0.02), dunkel, 0, 0, -0.012, sf);
@@ -3972,7 +3975,7 @@ const Cockpit = (() => {
       balken([[-0.28, K.tuer - 0.1, v * w], [-0.34, oy + 0.06, v * (w - 0.05)]], 0.07);
       // Aussenspiegel mit Arm
       const [sx1, sy, sz, sh, sb] = K.spiegel, S = new THREE.Group(); S.position.set(sx1, sy, v * sz); S.rotation.y = v * (v < 0 ? 0.42 : 0.6); C.add(S); const eck = new THREE.SphereGeometry(1, 24, 16); { const p = eck.attributes.position; for (let i = 0; i < p.count; i++) { const h = u => Math.sign(u) * abs(u) ** 0.45; p.setXYZ(i, h(p.getX(i)) * 0.045 * (p.getX(i) < 0 ? 0.3 : 1), h(p.getY(i)) * sh * 0.72, h(p.getZ(i)) * sb * 0.82); } eck.computeVertexNormals(); } lege(eck, typ === 'sc' ? std(K.haube[5], 0.25, 0.3) : gummi, 0, 0, 0, S).castShadow = true;
-      const gl = spiegelGlas(sb * 1.42, sh * 1.24, v < 0 ? 0.02 : 0.66, v < 0 ? 0.34 : 0.98, 0, 1, 0.16); gl.position.x = -0.0165; S.add(gl); gl.rotation.y = -PI / 2; const arm = typ === 'sc' ? [[[sx1, sy - sh * 0.5, v * (sz - sb * 0.5)], [sx1 + 0.03, K.tuer, v * (w + 0.03)]]] : [[[sx1 + 0.02, sy + sh * 0.5, v * sz], [sx1 + 0.02, sy + sh * 0.55, v * (w + 0.02)]], [[sx1 + 0.02, sy - sh * 0.5, v * sz], [sx1 + 0.02, sy - sh * 0.5, v * (w + 0.02)]]]; for (const p of arm) balken(p, typ === 'sc' ? 0.022 : 0.013, gummi);
+      const gl = spiegelGlas(sb * 1.42, sh * 1.24, v < 0 ? 0.02 : 0.66, v < 0 ? 0.34 : 0.98, 0, 1, 0.16); gl.position.x = -0.0165; S.add(gl); gl.rotation.y = -PI / 2; const mast = y => [ux + (ox - ux) * klemme((y - uy) / (oy - uy), 0, 1) - bogen(w) * 0.9, y, v * w], arm = typ === 'sc' ? [[[sx1, sy - sh * 0.5, v * (sz - sb * 0.5)], [sx1 + 0.03, K.tuer, v * (w + 0.03)]]] : [[[sx1 + 0.02, sy + sh * 0.5, v * sz], mast(sy + sh * 0.55)], [[sx1 + 0.02, sy - sh * 0.5, v * sz], mast(sy - sh * 0.5)]]; for (const p of arm) balken(p, typ === 'sc' ? 0.022 : 0.013, gummi);
     }
     lege(flaeche(24, 10, (a, t) => { const z = (a * 2 - 1) * (w - 0.04); return [ox - bogen(z) * 0.8 + 0.02 - t * (ox + 1.1), oy + 0.045 * sin(Math.min(1, t * 5) * PI / 2) - 0.012, z]; }), hell).castShadow = true;
     balken(Array.from({ length: 9 }, (_, i) => { const z = (i / 8 * 2 - 1) * (w - 0.05); return [ox - bogen(z) * 0.8 + 0.01, oy, z]; }), 0.026, dunkel); balken(Array.from({ length: 9 }, (_, i) => { const z = (i / 8 * 2 - 1) * w; return [ux - bogen(z) + 0.03, uy - 0.005, z]; }), 0.02, gummi);
@@ -4003,9 +4006,9 @@ const Cockpit = (() => {
       if ((uhr += dt) > 0.07) { uhr = 0; const kmh = Math.round(abs(F.v) * 3.6), st = typ === 'sc' ? 55 : 28, s = (kmh % st) / st, bl = performance.now() % 760 < 400, d = { kmh, rpm: typ === 'sc' ? 900 + (kmh < 3 ? 0 : 1800 + s * 4200) : 650 + (kmh < 3 ? 0 : 450 + s * 1150), gang: F.v < -0.2 ? 'R' : kmh < 2 ? 'N' : 'D' + Math.min(7, 1 + Math.floor(kmh / st)), licht: L.vorn, brems: F.bremse > 0.05, li: bl && (L.blink === -1 || L.blink === 2), re: bl && (L.blink === 1 || L.blink === 2), warn: L.blink === 2, sonder: L.sonder, sirene: F.sirene, pumpe: F.wasser > 0 }, k = JSON.stringify(d); if (k !== letzt) { letzt = k; zeichne(d); } }
       if ((kuhr += dt) > 0.5) { kuhr = 0; karte(orte()); }
     }
-    return { g: C, takt };
+    weich(C); return { g: C, takt };
   }
-  return { baue, kabine, spiegelBild };
+  return { baue, kabine, spiegelBild, weich };
 })();
 </script>
 <script>
@@ -5147,7 +5150,7 @@ const Einsatz = (() => {
   function slotFrei() { for (let i = 0; i < SLOT.length; i++) if (!wagen.some(F => F.slot === i && !F.fern)) return i; return null; }
   function neu(typ, extra = false) {
     const F = { id: typ + (++kiNr), typ, extra, slot: extra ? slotFrei() : null, kaputt: 0, ri: 1, m: Flotte.neu(typ), x: 0, z: 0, th: 0, v: 0, lenk: 0, gas: 0, bremse: 0, i: 0, s: 0, quer: 0, wer: 'ki', job: null, wo: 'heim', licht: { vorn: false, brems: false, rueck: false, blink: 0, sonder: false, such: false }, sirene: -1, hupe: false, aus: 0, wasser: 0, leute: [], last: null, patient: null };
-    if (typ === 'lkw') F.kran = { a: Math.PI, r: 1.9, h: -0.2, seil: 0.5, za: Math.PI, zr: 1.9, zh: -0.2, zs: 0.5, px: 0, pz: 0, vx: 0, vz: 0, tx: 0, tz: 0 };
+    Cockpit.weich(F.m.g); if (typ === 'lkw') F.kran = { a: Math.PI, r: 1.9, h: -0.2, seil: 0.5, za: Math.PI, zr: 1.9, zh: -0.2, zs: 0.5, px: 0, pz: 0, vx: 0, vz: 0, tx: 0, tz: 0 };
     if (typ === 'feuer') F.werfer = { a: 0, h: 0.0, aus: 0, ka: 0, kh: 0, za: 0, zh: 0, zaus: 0, an: false };
     if (typ === 'rtw') { F.tuer = 0; F.ztuer = 0; }
     wagen.push(F); heim(F); return F;
@@ -6574,7 +6577,7 @@ const Spiel = (() => {
   const kamera = new THREE.PerspectiveCamera(55, 1, 0.25, 9500); kamera.layers.enable(2);      // Ebene 2: Aufbau des eigenen Einsatzwagens, aus der Kabine unsichtbar
 
   const alle = Auto.TEAMS.map((team, i) => ({ team, a: Auto.baue(team), platz: i, spieler: i === 0 }));
-  const ich = alle[0], geist = Auto.baue(Auto.TEAMS[0], true); geist.g.visible = false; Welt.szene.add(geist.g, ...alle.map(f => f.a.g));
+  const ich = alle[0], geist = (alle.forEach(f => Cockpit.weich(f.a.g)), Auto.baue(Auto.TEAMS[0], true)); geist.g.visible = false; Welt.szene.add(geist.g, ...alle.map(f => f.a.g));
   const z = { modus: 'titel', art: 'rennen', stufe: 'mittel', zeit: 0, ampel: 0, ende: null, bestrunde: lade(), letzte: null, hilfe: true, sicht: 0, imZiel: 0 };
   let netz = null;                                      // laufendes Mehrspielerrennen: { id, plan, los, uhr }
   let vorher = null, feld = [], rest = 0, schrittNr = 0;
