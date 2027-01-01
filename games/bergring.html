@@ -172,6 +172,16 @@ dl div{display:flex;gap:7px}dt{font-weight:700}dd{margin:0}
 @media(pointer:coarse){#funk,#akten,#leitung,#zuender{z-index:6}#akten,#leitung,#zuender{max-height:calc(100vh - 180px)}#funk{bottom:96px}#tasche{z-index:7;bottom:8px;height:70vh}}
 @media(max-width:820px){#funk{top:auto;height:46vh;right:8px;left:8px;width:auto;bottom:96px}#funk .antenne{display:none}#tasche{grid-template-columns:1fr;grid-template-rows:42% 1fr;height:80vh}}
 @media(pointer:coarse) and (max-height:480px){#funk{display:grid;grid-template:auto minmax(0,1fr)/42% minmax(0,1fr);top:58px;bottom:94px;width:min(430px,60vw);padding:12px 10px 10px}#funk .lcd{grid-row:1/3}#funk .gitter,#funk .antenne{display:none}.trupps{max-height:96px}.befehle{max-height:none;align-content:start}}
+#titel{inset:0;max-height:none;padding:0;display:block;background:linear-gradient(90deg,#070b14f2 0,#070b14d9 30%,#070b1459 52%,#070b1400 75%),url(../bilder/bergring.jpg) 62% center/cover}#titel[hidden]{display:none}
+.menue{width:min(470px,100%);min-height:100%;box-sizing:border-box;padding:28px 20px 24px max(4vw,20px);display:flex;flex-direction:column;justify-content:center;gap:12px}#titel .menue p{margin:0}.marke{color:#ff5a4f;font-weight:800;font-size:18px}#titel h1{font-size:clamp(40px,5vw,62px)}.info{opacity:.9}
+.spielart span{text-align:center;padding:12px;font-size:17px}.spielart{display:grid;grid-template-columns:1fr 1fr;gap:2px}.reihen{display:grid;gap:3px}.reihen button{display:flex;justify-content:space-between;align-items:center;gap:14px;min-height:50px;padding:8px 16px;background:#ffffff1c;color:#fff;text-align:left;font-size:17px;font-weight:500}.reihen button:hover,.unten button:hover{background:#ffffff38}.reihen b{text-align:right}.reihen .fahne svg,.reihen .fahne img{height:20px;width:auto;vertical-align:middle;margin-right:8px}
+#titel #start{width:100%;margin:4px 0 0;min-height:60px;font-size:22px;position:static;padding:10px}.unten{display:grid;grid-template-columns:1fr 1fr;gap:3px}.unten button{background:#ffffff1c;color:#fff;min-height:44px;font-size:15px;padding:6px}#quelle{opacity:.6;font-size:11px}
+.blatt{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:#05080fc9;color:#fff;padding:16px}.blatt[hidden]{display:none}.blatt>div{width:min(780px,100%);max-height:calc(100vh - 32px);box-sizing:border-box;overflow-y:auto;background:#111a2c;padding:20px 24px 26px;border-radius:10px}.blatt header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}.blatt h3{margin:20px 0 8px;font-size:18px}.blatt legend{display:none}.blatt fieldset{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))!important;gap:4px;margin:0;visibility:visible!important}.blatt fieldset span{min-height:58px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;text-align:center;font-size:17px!important}#strecken span{flex-direction:column;gap:2px}.blatt label[hidden]{display:none}
+#b_modus:not(:has([value=rettung]:checked)) :is(.fuerCrew,#dienste),#b_modus:not(:has([value=rennen]:checked)) :is(.fuerRennen,#stufen),#b_modus:not(:has([value=zeit]:checked)) .fuerZeit{display:none!important}
+#tastenListe{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:0 30px}#tastenListe div{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #ffffff24;padding:7px 0}kbd.t{background:#f2f4f7;color:#14181c;border-radius:5px;padding:3px 10px;font:700 15px Arial,sans-serif;box-shadow:0 2px 0 #9aa3ad}
+[data-karte=aus] #karte,[data-rangliste=aus] #rang{display:none!important}#einst #fahrt{display:grid;gap:10px;margin-bottom:10px}#einst input[type=range]{width:min(300px,60vw)}
+@media(max-height:700px) and (min-width:700px){.menue{width:min(760px,100%);gap:7px;padding-top:12px;padding-bottom:12px}.reihen{grid-template-columns:1fr 1fr}#titel h1{font-size:34px}.reihen button{min-height:42px}#titel #start{min-height:46px}}
+@media(max-width:700px){#titel{background:linear-gradient(#070b1480,#070b14e6 40%),url(../bilder/bergring-klein.jpg) 62% center/cover}}
 </style>
 </head>
 <body data-modus="titel">
@@ -179,34 +189,22 @@ dl div{display:flex;gap:7px}dt{font-weight:700}dd{margin:0}
 <div id="laden">Strecke wird aufgebaut …</div>
 
 <section id="titel">
-  <fieldset id="strecken"><legend>Strecke</legend></fieldset>
-  <fieldset id="nationen"><legend>Deine Nation</legend></fieldset>
-  <button id="alleNationen"></button>
-  <fieldset id="wetter" class="wetter"><legend>Wetter</legend></fieldset>
-  <fieldset id="reifen" class="reifen"><legend>Reifen zum Start <small>(grüner Strich = passt zum Wetter)</small></legend></fieldset>
-  <div>
+  <div class="menue">
     <h1 id="ort"></h1>
-    <p><span id="laenge"></span> Rundkurs, <span id="runden"></span> Runden gegen 7 Länder. Deine Bestzeit: <b id="beste2"></b> <b id="medaille"></b></p>
-    <p>Zeitfahren: <span id="ziele"></span></p>
+    <p class="info"><span id="laenge"></span> Rundkurs, <span id="runden"></span> Runden. Bestzeit: <b id="beste2"></b> <b id="medaille"></b></p>
+    <fieldset class="spielart" aria-label="Spieler"><label><input type="radio" name="spieler" value="single" checked><span>Singleplayer</span></label><label><input type="radio" name="spieler" value="multi"><span>Multiplayer</span></label></fieldset>
+    <div class="reihen"><button data-blatt="modus"><span>Modus</span><b id="w_modus"></b></button><button data-blatt="strecke"><span>Strecke</span><b id="w_strecke"></b></button><button data-blatt="nation"><span>Nation auswählen</span><b id="w_nation"></b></button><button data-blatt="wetter"><span>Wetter</span><b id="w_wetter"></b></button><button data-blatt="reifen"><span>Reifen</span><b id="w_reifen"></b></button></div>
+    <button id="start">Rennen starten</button>
+    <div class="unten"><button data-blatt="tasten">Tastenbelegung anzeigen</button><button class="einstKnopf">Einstellungen</button></div>
+    <small id="quelle" hidden>Luftbilder: basemap.at, IGN, USGS, PDOK, Sentinel-2 cloudless (EOX, enthält Copernicus-Daten 2016). Gebäude: © OpenStreetMap-Mitwirkende (ODbL).</small>
   </div>
-  <div>
-    <fieldset aria-label="Modus"><label><input type="radio" name="art" value="rennen" checked><span>Gegen KI</span></label><label><input type="radio" name="art" value="freunde"><span>Mit Freunden</span></label><label><input type="radio" name="art" value="rettung"><span>Rettungscrew</span></label><label><input type="radio" name="art" value="zeit"><span>Zeitfahren</span></label></fieldset>
-    <fieldset id="dienste" aria-label="Fahrzeug der Rettungscrew"><label><input type="radio" name="dienst" value="feuer" checked><span>Feuerwehr</span></label><label><input type="radio" name="dienst" value="rtw"><span>Rettungswagen</span></label><label><input type="radio" name="dienst" value="lkw"><span>Abschleppwagen</span></label><label><input type="radio" name="dienst" value="sc"><span>Safety Car</span></label></fieldset>
-    <fieldset id="stufen" aria-label="Stärke der Gegner"><label><input type="radio" name="stufe" value="leicht"><span>Leicht</span></label><label><input type="radio" name="stufe" value="mittel" checked><span>Mittel</span></label><label><input type="radio" name="stufe" value="schwer"><span>Schwer</span></label></fieldset>
-  </div>
-  <button id="start">Rennen starten</button>
-  <button id="radKnopf">Lenkrad einrichten</button><button class="einstKnopf">Einstellungen und Tasten</button>
-  <div id="fahrt"><fieldset aria-label="Fahrmodus"><label><input type="radio" name="fahrt" value="echt"><span>Realistisch</span></label><label><input type="radio" name="fahrt" value="locker"><span>Locker</span></label></fieldset>
-    <label class="crash"><b>Crash-Stärke</b><input type="range" min="0" max="150" step="5"><output></output></label></div>
-  <dl>
-    <div><dt>Pfeile / WASD</dt><dd>fahren</dd></div><div><dt>Leertaste</dt><dd>Handbremse</dd></div><div><dt>C / 1–8</dt><dd>Kamera</dd></div><div><dt>B</dt><dd>Blick zurück</dd></div>
-    <div><dt>R</dt><dd>zurück auf die Strecke</dd></div><div><dt>N</dt><dd>Neustart</dd></div><div><dt>F</dt><dd>Safety Car rufen</dd></div><div><dt>G</dt><dd>Abschleppwagen</dd></div><div><dt>U</dt><dd>Feuerwehr</dd></div><div><dt>I</dt><dd>Rettungswagen</dd></div><div><dt>E</dt><dd>aussteigen</dd></div><div><dt>H</dt><dd>Hupe</dd></div><div><dt>L</dt><dd>Licht</dd></div><div><dt>, und .</dt><dd>Blinker</dd></div><div><dt>-</dt><dd>Warnblinker</dd></div><div><dt>T</dt><dd>Fahrhilfen</dd></div>
-    <div><dt>M</dt><dd>Ton</dd></div><div><dt>P</dt><dd>Pause</dd></div><div><dt>Box</dt><dd>vor Start/Ziel rechts einfahren</dd></div>
-    <div><dt>Einsatzwagen:</dt></div><div><dt>E</dt><dd>ein- und aussteigen</dd></div><div><dt>K</dt><dd>Blitzlicht</dd></div><div><dt>J</dt><dd>Sirene wechseln</dd></div><div><dt>Q</dt><dd>Kran oder Wasserarm</dd></div><div><dt>Leertaste</dt><dd>spritzen</dd></div><div><dt>X</dt><dd>Gerät nehmen, helfen, anhängen</dd></div><div><dt>Y</dt><dd>Trage holen</dd></div>
-    <div><dt>Einsatzleitung:</dt></div><div><dt>O</dt><dd>Funkgerät</dd></div><div><dt>Tab</dt><dd>Unfall-Tablet</dd></div><div><dt>9</dt><dd>Rennleitung</dd></div><div><dt>0</dt><dd>Feuerwerk</dd></div><div><dt>Rechte Maustaste</dt><dd>halten und umschauen</dd></div>
-  </dl>
-  <small id="quelle" hidden>Luftbilder: basemap.at, IGN, USGS, PDOK, Sentinel-2 cloudless (EOX, enthält Copernicus-Daten 2016). Gebäude: © OpenStreetMap-Mitwirkende (ODbL).</small>
 </section>
+<section class="blatt" id="b_modus" role="dialog" aria-label="Modus" hidden><div><header><h2>Modus</h2><button data-blattzu>Fertig</button></header><fieldset aria-label="Modus"><label><input type="radio" name="art" value="rennen" checked><span>Rennen</span></label><label hidden><input type="radio" name="art" value="freunde"><span></span></label><label><input type="radio" name="art" value="rettung"><span>Rettungscrew</span></label><label><input type="radio" name="art" value="zeit"><span>Zeitfahren</span></label></fieldset><h3 class="fuerCrew">Dein Fahrzeug</h3><fieldset id="dienste" aria-label="Fahrzeug der Rettungscrew"><label><input type="radio" name="dienst" value="feuer" checked><span>Feuerwehr</span></label><label><input type="radio" name="dienst" value="rtw"><span>Rettungswagen</span></label><label><input type="radio" name="dienst" value="lkw"><span>Abschleppwagen</span></label><label><input type="radio" name="dienst" value="sc"><span>Safety Car</span></label></fieldset><h3 class="fuerRennen">Stärke der Gegner</h3><fieldset id="stufen" aria-label="Stärke der Gegner"><label><input type="radio" name="stufe" value="leicht"><span>Leicht</span></label><label><input type="radio" name="stufe" value="mittel" checked><span>Mittel</span></label><label><input type="radio" name="stufe" value="schwer"><span>Schwer</span></label></fieldset><p class="fuerZeit">Zeiten für Medaillen: <span id="ziele"></span></p></div></section>
+<section class="blatt" id="b_strecke" role="dialog" aria-label="Strecke" hidden><div><header><h2>Strecke</h2><button data-blattzu>Fertig</button></header><fieldset id="strecken"><legend>Strecke</legend></fieldset></div></section>
+<section class="blatt" id="b_wetter" role="dialog" aria-label="Wetter" hidden><div><header><h2>Wetter</h2><button data-blattzu>Fertig</button></header><fieldset id="wetter" class="wetter"><legend>Wetter</legend></fieldset></div></section>
+<section class="blatt" id="b_reifen" role="dialog" aria-label="Reifen zum Start" hidden><div><header><h2>Reifen zum Start</h2><button data-blattzu>Fertig</button></header><fieldset id="reifen" class="reifen"><legend>Reifen zum Start <small>(grüner Strich = passt zum Wetter)</small></legend></fieldset></div></section>
+<section class="blatt" id="b_tasten" role="dialog" aria-label="Tastenbelegung" hidden><div><header><h2>Tastenbelegung</h2><button data-blattzu>Fertig</button></header><div id="tastenListe"></div></div></section>
+<div hidden><fieldset id="nationen"><legend>Deine Nation</legend></fieldset><button id="alleNationen"></button></div>
 
 <section id="auswahl" role="dialog" aria-label="Nation wählen" hidden>
   <header><h2>Nation wählen</h2><input id="suche" type="search" placeholder="Land suchen" aria-label="Land suchen" autocomplete="off"><button id="zu">Schließen</button></header>
@@ -245,7 +243,7 @@ dl div{display:flex;gap:7px}dt{font-weight:700}dd{margin:0}
     <rect id="sRad3" x="1" y="56" width="9" height="17" rx="2"/><rect id="sRad2" x="32" y="56" width="9" height="17" rx="2"/><rect id="sHeck" x="8" y="76" width="26" height="6"/>
   </svg>
   <div id="tempo">0</div><div id="gang">1</div>
-  <small>km/h</small><small>Gang</small>
+  <small id="einheit">km/h</small><small>Gang</small>
 </div>
 <div id="ampel" class="spiel" hidden><i></i><i></i><i></i><i></i><i></i></div>
 <div id="meldung" class="spiel" role="status"></div>
@@ -258,7 +256,8 @@ dl div{display:flex;gap:7px}dt{font-weight:700}dd{margin:0}
   <button data-taste="links">Links</button><button data-taste="rechts">Rechts</button><span></span>
   <button data-taste="bremse">Bremse</button><button data-taste="gas">Gas</button>
 </div>
-<section id="einst" hidden aria-label="Einstellungen"><header><h2>Einstellungen</h2><button id="einstZu">Fertig</button></header><div id="einstInhalt"></div></section>
+<section id="einst" hidden aria-label="Einstellungen"><header><h2>Einstellungen</h2><button id="einstZu">Fertig</button></header><h3>Fahrgefühl</h3><div id="fahrt"><fieldset aria-label="Fahrmodus"><label><input type="radio" name="fahrt" value="echt"><span>Realistisch</span></label><label><input type="radio" name="fahrt" value="locker"><span>Locker</span></label></fieldset>
+    <label class="crash"><b>Crash-Stärke</b><input type="range" min="0" max="150" step="5"><output></output></label></div><button id="radKnopf">Lenkrad einrichten</button><div id="einstInhalt"></div></section>
 <section id="pause" class="schirm" hidden>
   <h2 id="pauseTitel">Pause</h2>
   <fieldset id="wetter2" class="wetter"><legend>Wetter</legend></fieldset>
@@ -5022,7 +5021,7 @@ const Mehr = (() => {
     const id = ichId();
     for (const p of leute()) {
       const s = p.m.start; if (!s || typeof s.id !== 'string' || gesehen.has(s.id) || !Array.isArray(s.plan) || s.plan.length > 8 || !s.plan.includes(id) || !s.plan.includes(p.id)) continue;
-      return { id: s.id, plan: [...new Set(s.plan.map(String))], wirt: p.id, ki: (Array.isArray(s.ki) ? s.ki : []).slice(0, 7).map(String).filter(c => Nationen.finde(c)), rolle: s.rolle && typeof s.rolle === 'object' ? s.rolle : {}, los: zahl(s.los, 5, 7, 6), wetter: Object.hasOwn(Wetter.ARTEN, String(s.wetter)) ? String(s.wetter) : 'sonne' };
+      return { id: s.id, plan: [...new Set(s.plan.map(String))], wirt: p.id, ki: (Array.isArray(s.ki) ? s.ki : []).slice(0, 7).map(String).filter(c => Nationen.finde(c)), rolle: s.rolle && typeof s.rolle === 'object' ? s.rolle : {}, los: zahl(s.los, 5, 7, 6), zeit: s.zeit === true, wetter: Object.hasOwn(Wetter.ARTEN, String(s.wetter)) ? String(s.wetter) : 'sonne' };
     }
     return null;
   }
@@ -6279,8 +6278,9 @@ const Ton = (() => {
     if (art === 'zisch') stoss('highpass', 2400, 0.5, 0.2 * l, gr, v, dumpf);
   }
   const spiele = (n, d = 0) => { if (k && k.state === 'running') kurz[n]?.(1 / (1 + (d / 12) ** 2)); };
-  function stumm() { aus = !aus; if (ende) ende.gain.value = aus ? 0 : 0.7; return aus; }
-  const api = { an, klang, stumm, piep, krach, donner, spiele, knall: explosion, rakete, stoss: (...a) => { if (k && k.state === 'running') stoss(...a); }, stummIst: () => aus, SIRENEN: SIRENEN.map(x => x[0]), kontext: () => k, probe: { motorband, F1, F1LEER } };
+  function stumm() { aus = !aus; if (ende) ende.gain.value = aus ? 0 : 0.7 * Einst.S.laut / 100; return aus; }
+  const laut = () => { if (ende) ende.gain.value = aus ? 0 : 0.7 * Einst.S.laut / 100; };
+  const api = { laut, an, klang, stumm, piep, krach, donner, spiele, knall: explosion, rakete, stoss: (...a) => { if (k && k.state === 'running') stoss(...a); }, stummIst: () => aus, SIRENEN: SIRENEN.map(x => x[0]), kontext: () => k, probe: { motorband, F1, F1LEER } };
   return api;
 })();
 </script>
@@ -6522,7 +6522,7 @@ const Feuerwerk = (() => {
 // Einstellungen: Tasten, Gangschaltung, Rennleitung und Zahl der Unfaelle. Umbelegte Tasten werden in die urspruenglichen uebersetzt.
 const Einst = (() => {
   const T = [['ArrowUp', 'Gas', 'ArrowUp'], ['ArrowDown', 'Bremse', 'ArrowDown'], ['ArrowLeft', 'Links', 'ArrowLeft'], ['ArrowRight', 'Rechts', 'ArrowRight'], ['Space', 'Handbremse', ' '], ['PageUp', 'Gang hoch', 'PageUp', 'ShiftLeft'], ['PageDown', 'Gang runter', 'PageDown', 'KeyV'], ['KeyC', 'Kamera', 'c'], ['KeyB', 'Blick zurück', 'b'], ['KeyR', 'Zurück auf die Strecke', 'r'], ['KeyN', 'Neustart', 'n'], ['KeyE', 'Ein- und aussteigen', 'e'], ['KeyH', 'Hupe', 'h'], ['KeyL', 'Licht', 'l'], ['Comma', 'Blinker links', ','], ['Period', 'Blinker rechts', '.'], ['Slash', 'Warnblinker', '-'], ['KeyF', 'Safety Car rufen', 'f'], ['KeyG', 'Abschleppwagen rufen', 'g'], ['KeyU', 'Feuerwehr rufen', 'u'], ['KeyI', 'Rettungswagen rufen', 'i'], ['KeyK', 'Blitzlicht', 'k'], ['KeyJ', 'Sirene', 'j'], ['KeyQ', 'Kran oder Wasserarm', 'q'], ['KeyX', 'Helfen, Gerät, Tasche', 'x'], ['KeyZ', 'Trage', 'y'], ['KeyO', 'Funkgerät', 'o'], ['Tab', 'Unfall-Tablet', 'Tab'], ['Digit9', 'Rennleitung', '9'], ['Digit0', 'Feuerwerk', '0'], ['KeyT', 'Fahrhilfen', 't'], ['KeyM', 'Ton', 'm'], ['KeyP', 'Pause', 'p']];
-  const S = { tasten: {}, manuell: false, leiter: true, rennleiter: false, jobs: { start: true, flaggen: true, strafen: true, ende: true }, unfaelle: 2 }; try { const m = JSON.parse(localStorage.getItem('bergring-einst')) ?? {}; for (const k in S) if (typeof m[k] === typeof S[k]) S[k] = typeof S[k] === 'object' ? { ...S[k], ...m[k] } : m[k]; } catch { /* Standard */ }
+  const S = { tasten: {}, manuell: false, leiter: true, rennleiter: false, jobs: Object.fromEntries(['freigabe', 'aufwaermen', 'start', 'gelb', 'vsc', 'sc', 'rot', 'blau', 'box', 'regen', 'untersuchen', 'strafen', 'ergebnis', 'auslauf', 'feuerwerk'].map(k => [k, true])), unfaelle: 2, laut: 100, stimme: true, grafik: 0, meilen: false, karte: true, rangliste: true, wackeln: 100, hilfe: true }; try { const m = JSON.parse(localStorage.getItem('bergring-einst')) ?? {}; for (const k in S) if (typeof m[k] === typeof S[k]) S[k] = typeof S[k] === 'object' ? { ...S[k], ...m[k] } : m[k]; } catch { /* Standard */ }
   const merke = () => { try { localStorage.setItem('bergring-einst', JSON.stringify(S)); } catch { /* ohne Speicher weiter */ } }, von = t => S.tasten[t[0]] ?? t[3] ?? t[0], $ = id => document.getElementById(id); let warte = null;
   const NAME = { Space: 'Leertaste', ArrowUp: 'Pfeil hoch', ArrowDown: 'Pfeil runter', ArrowLeft: 'Pfeil links', ArrowRight: 'Pfeil rechts', ShiftLeft: 'Umschalt links', ShiftRight: 'Umschalt rechts', Comma: ',', Period: '.', Slash: '-', KeyZ: 'Y', KeyY: 'Z', Enter: 'Eingabe', Backspace: 'Löschen', PageUp: 'Bild hoch', PageDown: 'Bild runter', Backquote: '^', IntlBackslash: '<', Semicolon: 'Ö', Quote: 'Ä', BracketLeft: 'Ü', BracketRight: '+', Minus: 'ß' }, name = c => NAME[c] ?? c.replace(/^(Key|Digit)/, '').replace('Numpad', 'Ziffernblock ');
   function belege(t, c) { const alt = von(t), o = T.find(q => q !== t && von(q) === c); if (o) S.tasten[o[0]] = alt; S.tasten[t[0]] = c; merke(); }
@@ -6538,16 +6538,24 @@ const Einst = (() => {
   function male() {
     $('einstInhalt').innerHTML = `<h3>Gangschaltung</h3>${wahl('eGang', S.manuell, [['false', 'Automatik'], ['true', 'Selbst schalten']])}<h3>Unfälle pro Rennen</h3>${wahl('eUnf', S.unfaelle, [[0, 'Keine'], [1, 'Wenige'], [2, 'Normal'], [3, 'Viele'], [4, 'Extrem viele']])}
       <h3>Rennleiter im Rennen, wenn du selbst fährst</h3>${wahl('eRl', S.rennleiter, [['true', 'Ich'], ['false', 'Computer']])}<h3>Rennleiter in der Rettungscrew</h3>${wahl('eLeit', S.leiter, [['true', 'Ich'], ['false', 'Computer']])}
-      <h3>Das mache ich als Rennleiter selbst</h3><p>Was du abwählst, übernimmt der Computer.</p><div class="jobs">${[['start', 'Rennen starten'], ['flaggen', 'Flaggen'], ['strafen', 'Strafen'], ['ende', 'Ergebnis und Auslaufrunde']].map(([k, n]) => `<label><input type="checkbox" data-job="${k}" ${S.jobs[k] ? 'checked' : ''}> ${n}</label>`).join('')}</div>
+      <h3>Das mache ich als Rennleiter selbst</h3><p>Was du abwählst, übernimmt der Computer.</p><div class="jobs">${[['freigabe', 'Strecke freigeben'], ['aufwaermen', 'Aufwärmrunde'], ['start', 'Startampel'], ['gelb', 'Gelbe und grüne Flagge'], ['vsc', 'Virtuelles Safety Car'], ['sc', 'Safety Car'], ['rot', 'Rote Flagge'], ['blau', 'Blaue Flagge'], ['box', 'Boxengasse'], ['regen', 'Regenrennen'], ['untersuchen', 'Unfälle untersuchen'], ['strafen', 'Strafen geben'], ['ergebnis', 'Ergebnis bestätigen'], ['auslauf', 'Auslaufrunde'], ['feuerwerk', 'Feuerwerk zur Siegerehrung']].map(([k, n]) => `<label><input type="checkbox" data-job="${k}" ${S.jobs[k] ? 'checked' : ''}> ${n}</label>`).join('')}</div>
+      <button data-alle="1">Alles ich</button> <button data-alle="0">Alles der Computer</button>
+      <h3>Ton</h3><label>Lautstärke <input type="range" name="eLaut" min="0" max="100" step="5" value="${S.laut}"></label>${wahl('eStimme', S.stimme, [['true', 'Funk mit Stimme'], ['false', 'Funk ohne Stimme']])}
+      <h3>Grafik</h3>${wahl('eGrafik', S.grafik, [[0, 'Automatisch'], [1, 'Niedrig, läuft schneller'], [2, 'Hoch, schärfer']])}<p></p><label>Kamera-Wackeln <input type="range" name="eWackeln" min="0" max="150" step="10" value="${S.wackeln}"></label>
+      <h3>Anzeige</h3>${wahl('eMeilen', S.meilen, [['false', 'km/h'], ['true', 'mph']])}${wahl('eKarte', S.karte, [['true', 'Karte an'], ['false', 'Karte aus']])}${wahl('eRangliste', S.rangliste, [['true', 'Rangliste an'], ['false', 'Rangliste aus']])}
+      <h3>Fahrhilfen</h3>${wahl('eHilfe', S.hilfe, [['true', 'An'], ['false', 'Aus']])}
       <h3>Tasten</h3><p>Tippe auf eine Taste und drück dann die neue.</p><div class="belegung">${T.map((t, i) => `<div><span>${t[1]}</span><button data-t="${i}" class="${warte === t ? 'an' : ''}">${warte === t ? 'Taste drücken …' : name(von(t))}</button></div>`).join('')}</div><button data-std>Alle Tasten zurücksetzen</button>`;
   }
   document.addEventListener('DOMContentLoaded', () => {
     for (const k of document.querySelectorAll('.einstKnopf')) k.onclick = () => { warte = null; male(); $('einst').hidden = false; k.blur(); }; $('einstZu').onclick = () => { warte = null; $('einst').hidden = true; };
-    $('einstInhalt').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.t) warte = T[+b.dataset.t]; else if ('std' in b.dataset) { S.tasten = {}; warte = null; merke(); } b.blur(); male(); };
-    $('einstInhalt').onchange = e => { const q = e.target; if (q.dataset.job) S.jobs[q.dataset.job] = q.checked; else if (q.name === 'eGang') S.manuell = q.value === 'true'; else if (q.name === 'eUnf') S.unfaelle = +q.value; else if (q.name === 'eRl') S.rennleiter = q.value === 'true'; else if (q.name === 'eLeit') S.leiter = q.value === 'true'; merke(); };
+    $('einstInhalt').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.t) warte = T[+b.dataset.t]; else if (b.dataset.alle) { for (const k in S.jobs) S.jobs[k] = b.dataset.alle === '1'; merke(); } else if ('std' in b.dataset) { S.tasten = {}; warte = null; merke(); } b.blur(); male(); };
+    $('einstInhalt').onchange = e => { const q = e.target; if (q.dataset.job) S.jobs[q.dataset.job] = q.checked; else if (q.name === 'eGang') S.manuell = q.value === 'true'; else if (q.name === 'eUnf') S.unfaelle = +q.value; else if (q.name === 'eRl') S.rennleiter = q.value === 'true'; else if (q.name === 'eLeit') S.leiter = q.value === 'true'; else { const k = q.name.slice(1).toLowerCase(); if (k in S) S[k] = typeof S[k] === 'boolean' ? q.value === 'true' : +q.value; } merke(); wende(); };
+    wende();
   });
+  function wende() { const d = document.body.dataset; d.karte = S.karte ? 'an' : 'aus'; d.rangliste = S.rangliste ? 'an' : 'aus'; $('einheit').textContent = S.meilen ? 'mph' : 'km/h'; if (typeof Ton !== 'undefined') Ton.laut?.(); if (typeof Spiel !== 'undefined') Spiel.z.hilfe = S.hilfe; }
+  const liste = () => T.map(t => `<div><span>${t[1]}</span><kbd class="t">${name(von(t))}</kbd></div>`).join('') + [['Kamera direkt wählen', '1 bis 8'], ['Umschauen', 'Rechte Maustaste halten'], ['Fahren, zweite Möglichkeit', 'W A S D'], ['Mit dem Wasserarm spritzen', name(von(T[4]))]].map(q => `<div><span>${q[0]}</span><kbd class="t">${q[1]}</kbd></div>`).join('');
   const selbst = job => (document.body.dataset.art === 'rettung' ? S.leiter : S.rennleiter) && S.jobs[job];
-  return { S, selbst, belege, T, male, takt: () => [Infinity, 110, 35, 16, 6][S.unfaelle], gleich: () => [0, 1, 1, 3, 6][S.unfaelle] };
+  return { liste, wende, S, selbst, belege, T, male, takt: () => [Infinity, 110, 35, 16, 6][S.unfaelle], gleich: () => [0, 1, 1, 3, 6][S.unfaelle] };
 })();
 </script>
 <script>
@@ -6613,7 +6621,7 @@ const Rennleitung = (() => {
     l.forEach((f, i) => { const p = Einsatz.fahrerRaus(f), blick = ort(f.c.s, -40); f.jubelt = true; f.stufe = i < 3 ? i : null; f.gang = i < 3 ? [...ort(PR + STUFE[i][0], PQ).slice(0, 2), 2.6, ort(PR + STUFE[i][0], -45).slice(0, 2)] : [...ort(f.c.s + 0.5, f.c.quer - 2.6).slice(0, 2), 1.7, blick.slice(0, 2)]; p.wohin = f.gang; }); Einsatz.scAktiv()?.wer === 'ki' && Einsatz.entlasse(Einsatz.scAktiv()); sag('Siegerehrung! ' + R.sieger3.map((f, i) => `${i + 1}. ${Einsatz.name(f)}`).join(', '), 8);
   }
   function feiere() { Welt.jubel = 1; for (const f of api.feld()) { const p = f.aussen; if (!f.jubelt || !p || p.raus > 0) continue; if (!f.los) { f.los = true; f.stand = R.uhr; p.geh(...f.gang); } else if (f.stufe != null && !f.oben && (p.da() || R.uhr - f.stand > 45)) { f.oben = true; p.ziel = null; const [x, z, , b] = f.gang; p.setze(x, z, Math.atan2(b[1] - z, b[0] - x)); p.hoch = STUFE[f.stufe][1]; p.pose = 'jubel'; } } }
-  function raeume() { if (podest) podest.visible = false; if (!api) return; loese(); for (const f of api.feld()) { if (f.figur) f.figur.hoch = 0; Object.assign(f, { jubelt: false, los: false, oben: false, strafe: 0, durchfahrt: false, schwarz: false, blau: 0, zielRunde: null }); } Object.assign(R, { gelb: [0, 0, 0], vsc: false, boxZu: false, regen: false, frei: false, fertig: false }); }
+  function raeume() { if (podest) podest.visible = false; if (!api) return; loese(); for (const f of api.feld()) { if (f.figur) f.figur.hoch = 0; Object.assign(f, { jubelt: false, los: false, oben: false, strafe: 0, durchfahrt: false, schwarz: false, blau: 0, zielRunde: null }); } Object.assign(R, { gelb: [0, 0, 0], vsc: false, boxZu: false, regen: false, frei: false, fertig: false, warm: false, knall: false, scKi: false, warteKi: 0 }); }
   const bremse = (f, e) => R.an && !/auslauf|feier/.test(R.phase) && f.imZiel && f.c.vx > 22 ? { ...e, gas: 0, bremse: klemme((f.c.vx - 22) * 0.06, 0.05, 0.7) } : e;
   function neu(a, an) { api = a; raeume(); Object.assign(R, { an, phase: an ? 'startplatz' : 'aus', lampen: 0, auto: false, uhr: 0, sieger: null, erinner: 0 }); Welt.ampel?.(0); }
   function aufstellen() { if (!R.an || !api) return; raeume(); api.aufstellen(); Object.assign(R, { phase: 'startplatz', lampen: 0, auto: false, sieger: null, erinner: 0 }); Welt.ampel?.(0); api.melde('Alle Autos stehen wieder am Start', 3); }
@@ -6633,10 +6641,20 @@ const Rennleitung = (() => {
     if (R.phase === 'feier') feiere();
     // Was der Computer fuer dich uebernimmt
     if ((R.ki = (R.ki ?? 0) + dt) > 2) { R.ki = 0; const E = Einst.selbst;
-      if (!E('start') && R.phase === 'startplatz' && (R.warteKi = (R.warteKi ?? 0) + 2) > 7) { R.warteKi = 0; ampel(); }
-      if (!E('flaggen') && laeuft()) for (let i = 0; i < 3; i++) { const weh = api.feld().some(f => !f.raus && !f.box && f.c.schaden.total && Math.abs(f.c.quer) < 22 && Math.floor(f.c.s / L * 3) % 3 === i); if (weh !== !!R.gelb[i]) gelb(i); }
-      if (!E('strafen')) for (const a of Einsatz.akten) if (a.art === 'warnung' && a.f?.team && !a.urteil) { a.urteil = true; if (laeuft()) strafe(a.f, 's5'); }
-      if (!E('ende') && R.phase === 'ende') { if (!R.fertig) bestaetige(); else auslauf(); } }
+      const A = api.feld(), wracks = A.filter(f => !f.raus && !f.box && !f.schlepp && f.c.schaden.total && Math.abs(f.c.quer) < 22), mitte = wracks.filter(f => Math.abs(f.c.quer) < 13).length;
+      if (R.phase === 'startplatz') { R.warteKi = (R.warteKi ?? 0) + 2; if (!E('freigabe') && !R.frei) freigeben(); else if (!E('aufwaermen') && !R.warm && A.every(f => f.runde === 1) && R.warteKi > 4) { R.warm = true; R.warteKi = 0; aufwaermen(); } else if (!E('start') && R.warteKi > 7) { R.warteKi = 0; ampel(); } }
+      if (laeuft()) {
+        if (!E('gelb')) for (let i = 0; i < 3; i++) { const weh = wracks.some(f => Math.floor(f.c.s / L * 3) % 3 === i); if (weh !== !!R.gelb[i]) gelb(i); }
+        if (!E('vsc') && (mitte === 1) !== R.vsc) vsc();
+        if (!E('sc')) { const F = Einsatz.scAktiv() ?? Einsatz.unterwegs('sc'); if (mitte > 1 && !F) sc(); else if (!wracks.length && F?.wer === 'ki' && R.scKi) { R.scKi = false; sc(); } if (mitte > 1) R.scKi = true; }
+        if (!E('rot') && mitte > 3) rot();
+        if (!E('blau')) for (const f of A) if (!(f.blau > api.zeit()) && da(f) && A.some(o => da(o) && o.weg - f.weg > L * 0.8 && rel(f.c.s - o.c.s) > 0 && rel(f.c.s - o.c.s) < 60)) strafe(f, 'blau');
+        if (!E('box')) { const zu = wracks.some(f => f.c.quer > 13 && rel(f.c.s) > Strecke.BOX.von - 60 && rel(f.c.s) < Strecke.BOX.inselA + 40); if (zu !== R.boxZu) box(); }
+        if (!E('regen') && Reifen.passt('regen') !== R.regen) regen();
+      }
+      for (const a of Einsatz.akten) if (a.f?.team && !a.urteil) { if (!E('untersuchen') && a.art === 'unfall') a.urteil = true; if (!E('strafen') && a.art === 'warnung') { a.urteil = true; if (laeuft()) strafe(a.f, 's5'); } }
+      if (R.phase === 'ende') { if (!R.fertig && !E('ergebnis')) bestaetige(); else if (!E('auslauf')) auslauf(); }
+      if (R.phase === 'feier' && !E('feuerwerk') && !R.knall && !api.netz?.()) { R.knall = true; Feuerwerk.waehle(1); Feuerwerk.sprueh(0, 'bunt', 6); Feuerwerk.zuende('finale'); Feuerwerk.waehle(1); } }
     if (R.phase === 'startplatz') { R.erinner += dt; if (R.erinner > 45) { R.erinner = 0; Einsatz.funk('Zentrale', 'Die Autos warten am Start. Starte das Rennen mit dem Rennleitungs-Tablet.'); } }
     if (R.phase === 'ampel' && R.auto) { const n = Math.min(5, Math.floor(R.uhr)); if (n !== R.lampen && R.uhr < R.warte) { R.lampen = n; Ton.piep(420, 0.12); Welt.ampel?.(n); } if (R.uhr >= R.warte) los(); }
     if (R.phase === 'ziel' && R.uhr > 1) { const l = api.feld().filter(f => !f.raus && !f.imZiel && !f.c.schaden.total && !f.schlepp && !f.box); if ((R.sieger && !l.length) || R.uhr > 200) { R.phase = 'ende'; api.melde('Das Rennen ist vorbei. Schick jetzt das Safety Car zur Auslaufrunde raus', 7); Einsatz.funk('Zentrale', 'Alle Autos sind im Ziel. Bereit für die Auslaufrunde.'); } }
@@ -6670,7 +6688,7 @@ const Zentrale = (() => {
   let uhrWahl = 0;
   // Stimme ueber Funk: nur mit einer deutschen Stimme, die auf dem Geraet selbst liegt
   let stimme; function sprich(von, text) {
-    if (!sprache || Ton.stummIst?.() || !window.speechSynthesis || !Ton.kontext()) return; try { stimme = stimme || speechSynthesis.getVoices().filter(v => /^de/i.test(v.lang) && v.localService); if (!stimme.length) { stimme = null; return; } if (speechSynthesis.pending) return; const u = new SpeechSynthesisUtterance(text), n = [...von].reduce((a, c) => a + c.charCodeAt(0), 0); u.voice = stimme[n % stimme.length]; u.lang = 'de'; u.rate = 1.12; u.pitch = 0.8 + (n % 5) * 0.1; u.volume = 0.75; speechSynthesis.speak(u); } catch { /* ohne Stimme */ }
+    if (!sprache || !Einst.S.stimme || Ton.stummIst?.() || !window.speechSynthesis || !Ton.kontext()) return; try { stimme = stimme || speechSynthesis.getVoices().filter(v => /^de/i.test(v.lang) && v.localService); if (!stimme.length) { stimme = null; return; } if (speechSynthesis.pending) return; const u = new SpeechSynthesisUtterance(text), n = [...von].reduce((a, c) => a + c.charCodeAt(0), 0); u.voice = stimme[n % stimme.length]; u.lang = 'de'; u.rate = 1.12; u.pitch = 0.8 + (n % 5) * 0.1; u.volume = 0.75; speechSynthesis.speak(u); } catch { /* ohne Stimme */ }
   }
   function funkspruch(von, text) { uhr = 1; if (!api?.laeuft() || !api.rettung()) return; Ton.spiele('funk'); sprich(von, text); if (!offen.has('funk')) { $('blase').innerHTML = h`<b>${von}</b> ${text}`; $('blase').hidden = false; blaseUhr = 4 + text.length * 0.05; } }
   let blaseUhr = 0;
@@ -6869,7 +6887,7 @@ const Spiel = (() => {
     kameraWinkel = ich.c.th; rest = 0; geistIndex = 0; ich.platzNr = feld.length;
   }
   function start() {
-    ton.an(); if (document.querySelector('[name=art]:checked').value === 'freunde') { zurLobby(); return; }
+    ton.an(); ton.laut?.(); if (document.querySelector('[name=spieler]:checked').value === 'multi' || document.querySelector('[name=art]:checked').value === 'freunde') { { const a = document.querySelector('[name=art]:checked').value, q = document.querySelector(`[name=rolle][value=${a === 'rettung' ? document.querySelector('[name=dienst]:checked').value : 'fahrer'}]`); rolle = q.value; q.checked = true; } zurLobby(); return; }
     z.art = document.querySelector('[name=art]:checked').value; z.stufe = document.querySelector('[name=stufe]:checked').value;
     Feuerwerk.leer(); Wetter.nacht(false); stelleAuf(z.art); const rl = z.art === 'rettung' || (z.art === 'rennen' && Einst.S.rennleiter); z.modus = rl ? 'rennen' : 'ampel'; Rennleitung.neu(LEITUNG, rl); if (rl && z.art === 'rennen') Rennleitung.R.runden = RUNDEN; if (z.art === 'rettung') { Einsatz.dienst(document.querySelector('[name=dienst]:checked').value); eWinkel = null; } Zentrale.start(); tasten.clear(); zeige(); document.activeElement?.blur(); $('meldung').textContent = ''; if (z.art === 'rettung') melde('Du bist Einsatzleiter. Starte das Rennen mit dem Rennleitungs-Tablet.', 6);
   }
@@ -6991,7 +7009,7 @@ const Spiel = (() => {
       } else f.steckt = 0; f.panne = Math.max(0, f.panne);
     }
     for (let i = 0; i < feld.length; i++) for (let j = i + 1; j < feld.length; j++) {
-      const a = feld[i], b = feld[j]; if (!a.raus && !b.raus && !(a.netz && b.netz) && a.c.schutz <= 0 && b.c.schutz <= 0 && !a.schlepp && !b.schlepp && a.box?.phase !== 'service' && b.box?.phase !== 'service') { const na = a.c.ereignisse.length, nb = b.c.ereignisse.length; Physik.autos(a.c, b.c); if (a.c.ereignisse.length > na || b.c.ereignisse.length > nb) { const t = Einsatz.zeit(); a.stossMit = { wer: Einsatz.name(b), t }; b.stossMit = { wer: Einsatz.name(a), t }; } }
+      const a = feld[i], b = feld[j]; if (!netz?.zeit && !a.raus && !b.raus && !(a.netz && b.netz) && a.c.schutz <= 0 && b.c.schutz <= 0 && !a.schlepp && !b.schlepp && a.box?.phase !== 'service' && b.box?.phase !== 'service') { const na = a.c.ereignisse.length, nb = b.c.ereignisse.length; Physik.autos(a.c, b.c); if (a.c.ereignisse.length > na || b.c.ereignisse.length > nb) { const t = Einsatz.zeit(); a.stossMit = { wer: Einsatz.name(b), t }; b.stossMit = { wer: Einsatz.name(a), t }; } }
     }
   }
 
@@ -7145,7 +7163,7 @@ const Spiel = (() => {
     }
     // Steht ein Einsatzfahrzeug genau dort, wo die Kamera waere, schaut sie ueber dessen Dach
     { const zu = z.modus === 'rennen' && Einsatz.ich.art === 'auto' && Math.hypot(kamera.position.x - c.x, kamera.position.z - c.z) > 2.6 && Einsatz.innen(kamera.position.x, kamera.position.z, 1.1); kamHoch += ((zu ? 4 : 0) - kamHoch) * (1 - Math.exp(-dt * (zu ? 7 : 2))); if (kamHoch > 0.02) { kamera.position.y += kamHoch; blick.lerp(kZiel.set(c.x, H(c.x, c.z) + 0.6, c.z), Math.min(0.85, kamHoch / 4)); } }
-    ruettel = Math.max(ruettel, Einsatz.ruettel ?? 0); Einsatz.ruettel = 0; ruettel *= Math.exp(-dt * 5); if (Einsatz.ich.art !== 'auto' && ruettel > 0.02) kamera.position.y += (Math.random() - 0.5) * ruettel * 0.5; schauUm(dt); { const an = Feuerwerk.raketen() && !frei.an && (!Rennleitung.R.an || /ende|feier/.test(Rennleitung.R.phase)) && Math.abs(Einsatz.ich.F?.v ?? (Einsatz.ich.art === 'auto' && z.art !== 'rettung' ? ich.c.vx : 0)) < 2 ? 1 : 0; feuerBlick += (an - feuerBlick) * (1 - Math.exp(-dt * 1.6)); if (feuerBlick > 0.01) { blick.y += Math.hypot(blick.x - kamera.position.x, blick.z - kamera.position.z) * 0.24 * feuerBlick; fov += 12 * feuerBlick; } } kamera.lookAt(blick); kamera.getWorldDirection(blickV); if (z.modus !== 'pause') Feuerwerk.schritt(dt, kamera, blickV.x, blickV.z);
+    ruettel = Math.max(ruettel, Einsatz.ruettel ?? 0); Einsatz.ruettel = 0; ruettel *= Math.exp(-dt * 5); if (Einsatz.ich.art !== 'auto' && ruettel > 0.02) kamera.position.y += (Math.random() - 0.5) * ruettel * 0.5 * Einst.S.wackeln / 100; schauUm(dt); { const an = Feuerwerk.raketen() && !frei.an && (!Rennleitung.R.an || /ende|feier/.test(Rennleitung.R.phase)) && Math.abs(Einsatz.ich.F?.v ?? (Einsatz.ich.art === 'auto' && z.art !== 'rettung' ? ich.c.vx : 0)) < 2 ? 1 : 0; feuerBlick += (an - feuerBlick) * (1 - Math.exp(-dt * 1.6)); if (feuerBlick > 0.01) { blick.y += Math.hypot(blick.x - kamera.position.x, blick.z - kamera.position.z) * 0.24 * feuerBlick; fov += 12 * feuerBlick; } } kamera.lookAt(blick); kamera.getWorldDirection(blickV); if (z.modus !== 'pause') Feuerwerk.schritt(dt, kamera, blickV.x, blickV.z);
     if (kamera.aspect < 1) fov += 16; kamera.fov += (fov - kamera.fov) * (1 - Math.exp(-dt * 5)); kamera.updateProjectionMatrix();
     if (dt > 0) Welt.feiere(dt, feld, z.modus === 'ampel');
     Welt.publikumStufe(kamera.position.x, kamera.position.y, kamera.position.z); Welt.himmel.position.copy(kamera.position); ohr.copy(kamera.position); Welt.wiese(kamera.position.x, kamera.position.z);
@@ -7190,7 +7208,7 @@ const Spiel = (() => {
     if (z.ende && (z.endeUhr -= dt) <= 0) { z.endeUhr = 1; ergebnis(); }
     if ((anzeigeUhr += dt) < 0.045 && z.modus !== 'ampel') return; anzeigeUhr = 0;
     const c = ich.c, D = c.schaden;
-    const EF = Einsatz.ich.F, EA = Einsatz.ich.art; document.body.dataset.ich = EA; $('tempo').textContent = Math.round(Math.abs(EA === 'fahrzeug' ? EF.v : EA === 'fuss' ? Einsatz.ich.fig.v : c.vx) * 3.6); $('gang').textContent = EA === 'fahrzeug' ? (EF.v < -0.2 ? 'R' : EF.v < 0.5 ? 'N' : 'D') : EA === 'fuss' ? '–' : c.rueckwaerts ? 'R' : z.modus === 'ampel' ? 'N' : c.gang;
+    const EF = Einsatz.ich.F, EA = Einsatz.ich.art; document.body.dataset.ich = EA; $('tempo').textContent = Math.round(Math.abs(EA === 'fahrzeug' ? EF.v : EA === 'fuss' ? Einsatz.ich.fig.v : c.vx) * (Einst.S.meilen ? 2.237 : 3.6)); $('gang').textContent = EA === 'fahrzeug' ? (EF.v < -0.2 ? 'R' : EF.v < 0.5 ? 'N' : 'D') : EA === 'fuss' ? '–' : c.rueckwaerts ? 'R' : z.modus === 'ampel' ? 'N' : c.gang;
     const voll = klemme((c.drehzahl - 7500) / 4200, 0, 1) * 15; lampen.forEach((b, i) => { b.className = i < voll ? (i > 11 ? 'blau' : i > 6 ? 'rot' : 'gruen') : ''; });
     $('zeit').textContent = text(z.zeit - ich.beginn).slice(0, -2); $('runde').textContent = z.art === 'zeit' ? `Runde ${ich.runde}` : Rennleitung.R.an ? /startplatz|ampel/.test(Rennleitung.R.phase) ? `${Rennleitung.R.runden} Runden` : `Runde ${Math.min(Math.max(1, Rennleitung.R.phase === 'rennen' ? Math.max(...feld.filter(f => !f.raus).map(f => f.runde)) : Rennleitung.R.runden), Rennleitung.R.runden)} / ${Rennleitung.R.runden}` : `Runde ${Math.min(ich.runde, RUNDEN)} / ${RUNDEN}`;
     const d = abstandZurBesten(); $('delta').textContent = d == null ? '' : `${d < 0 ? '−' : '+'}${Math.abs(d).toFixed(2).replace('.', ',')}`; $('delta').className = 'spiel ' + (d < 0 ? 'schneller' : 'langsamer');
@@ -7226,7 +7244,8 @@ const Spiel = (() => {
     requestAnimationFrame(schleife); if (!Lenkrad.offen()) Lenkrad.schritt();
     const roh = vorherZeit == null ? 0 : (jetzt - vorherZeit) / 1000, dt = Math.min(0.1, roh); vorherZeit = jetzt;
     if (roh > 0 && roh < 2) mittel += (dt - mittel) * (roh > 0.05 ? 0.12 : 0.03);     // Ruckelt es laenger, sinkt die Aufloesung schrittweise
-    if (jetzt - geprueft > 1500) { geprueft = jetzt; if (mittel > 0.0195 && schaerfe <= 1 && Nachbild.an) Nachbild.aus(); else if (mittel > 0.0195 && schaerfe > (sparsam ? 0.7 : 1)) { schaerfe = Math.max(0.7, schaerfe * 0.86); breite = 0; } else if (mittel > 0.0195 && !sparsam) { sparsam = true; Wald.spar(); Publikum.spar(); Welt.sparen = 2.2; Welt.wenigerWiese?.(); if (Welt.sonne.shadow.mapSize.x > 1024) { Welt.sonne.shadow.mapSize.set(1024, 1024); Welt.sonne.shadow.map?.dispose(); Welt.sonne.shadow.map = null; } } }
+    { const g = [0, 0.7, Math.min(devicePixelRatio, 1.75)][Einst.S.grafik]; if (g && schaerfe !== g) { schaerfe = g; breite = 0; } }
+    if (!Einst.S.grafik && jetzt - geprueft > 1500) { geprueft = jetzt; if (mittel > 0.0195 && schaerfe <= 1 && Nachbild.an) Nachbild.aus(); else if (mittel > 0.0195 && schaerfe > (sparsam ? 0.7 : 1)) { schaerfe = Math.max(0.7, schaerfe * 0.86); breite = 0; } else if (mittel > 0.0195 && !sparsam) { sparsam = true; Wald.spar(); Publikum.spar(); Welt.sparen = 2.2; Welt.wenigerWiese?.(); if (Welt.sonne.shadow.mapSize.x > 1024) { Welt.sonne.shadow.mapSize.set(1024, 1024); Welt.sonne.shadow.map?.dispose(); Welt.sonne.shadow.map = null; } } }
     male(dt, jetzt / 1000);
   }
   function male(dt, uhr) {
@@ -7353,7 +7372,7 @@ for (const [typ, id] of [['sc', 'rufSc'], ['lkw', 'rufLkw'], ['feuer', 'rufFeuer
     // Wer in der Liste oben steht, gibt das Startsignal
     if (da.length >= 2 && da.every(p => p.m.b) && da[0].selbst && bereit) {
       const plan = da.slice(0, 8).map(p => p.id).sort(() => Math.random() - 0.5);
-      if (plan.includes(da[0].id)) { const s = { id: Math.random().toString(36).slice(2, 12), plan, los: +(5.4 + Math.random() * 0.9).toFixed(2), wetter: wetterWahl, wirt: da[0].id, rolle: {}, ki: [] };
+      if (plan.includes(da[0].id)) { const s = { id: Math.random().toString(36).slice(2, 12), plan, los: +(5.4 + Math.random() * 0.9).toFixed(2), wetter: wetterWahl, wirt: da[0].id, rolle: {}, ki: [], zeit: document.querySelector('[name=art]:checked').value === 'zeit' };
         for (const p of da) if (plan.includes(p.id) && Object.hasOwn(ROLLEN, String(p.m.ro))) s.rolle[p.id] = p.m.ro;
         const rennt = da.filter(p => plan.includes(p.id) && !s.rolle[p.id]); if (rennt.length < plan.length) s.ki = STAMM.map(q => q.team.code).filter(c => !rennt.some(p => p.land.code === c)).slice(0, Math.max(0, 6 - rennt.length));     // mit Rettungscrew fahren KI-Autos mit
         Mehr.sende({ start: s }); starteNetz(s); }
@@ -7370,7 +7389,7 @@ for (const [typ, id] of [['sc', 'rufSc'], ['lkw', 'rufLkw'], ['feuer', 'rufFeuer
     });
     (s.ki ?? []).forEach((c, i) => dazu(Nationen.finde(c), { ki: i, kennung: s.wirt + '#' + i, peer: s.wirt, ...(s.wirt === id ? {} : { netz: {} }) }));       // KI-Autos rechnet die Person, die startet
     Wetter.setze(s.wetter);                             // alle fahren im Wetter der Person, die startet
-    netz = { id: s.id, los: s.los, fahrer, uhr: 0, crew: dienst, mitCrew, wirt: s.wirt === id, ich: id }; fahrer.forEach((f, i) => { f.platz = i; Welt.garage(i, f.team); });
+    netz = { zeit: s.zeit === true, id: s.id, los: s.los, fahrer, uhr: 0, crew: dienst, mitCrew, wirt: s.wirt === id, ich: id }; fahrer.forEach((f, i) => { f.platz = i; Welt.garage(i, f.team); });
     z.art = dienst ? 'rettung' : 'rennen'; stelleAuf(z.art); if (dienst) { Einsatz.dienst(dienst); eWinkel = null; } STAMM.forEach(q => { if (q.a !== ich.a || dienst) q.a.g.visible = false; });
     Feuerwerk.leer(); Wetter.nacht(false); Rennleitung.neu(LEITUNG, false); Zentrale.start(); z.modus = 'ampel'; tasten.clear(); zeige(); document.activeElement?.blur(); $('meldung').textContent = '';
     Mehr.sende({ l: false, b: false, r: netz.id, ...paket(true) });
@@ -7396,7 +7415,17 @@ for (const [typ, id] of [['sc', 'rufSc'], ['lkw', 'rufLkw'], ['feuer', 'rufFeuer
   $('bereit').onclick = () => { bereit = !bereit; ton.an(); zeigeKnopf(); melden(); lobbyNeu(); }; $('lobbyZu').onclick = verlasse;
   $('spielerName').oninput = e => { spielerName = e.target.value.trim().slice(0, 14); try { localStorage.setItem('bergring-name', spielerName); } catch { /* egal */ } if (!$('bereit').disabled) { melden(); lobbyNeu(); } };
   $('lobby').addEventListener('keydown', e => { e.stopPropagation(); if (e.code === 'Escape') verlasse(); });
-  for (const k of document.querySelectorAll('[name=art]')) k.onchange = () => { $('start').textContent = k.value === 'freunde' ? 'Zur Lobby' : k.value === 'zeit' ? 'Zeitfahren starten' : k.value === 'rettung' ? 'Dienst beginnen' : 'Rennen starten'; };
+  function zeigeWahl() {
+    const w = n => document.querySelector(`[name=${n}]:checked`), t = n => w(n)?.nextElementSibling.textContent.trim() ?? '', a = w('art').value, n = Nationen.finde(ich.team.code), setz = (id, x) => { if ($(id).innerHTML !== x) $(id).innerHTML = x; };
+    setz('w_modus', t('art') + (a === 'rennen' ? ', ' + t('stufe') : a === 'rettung' ? ', ' + t('dienst') : '')); setz('w_strecke', Staedte.wahl.name); setz('w_nation', n ? `<i class="fahne">${n.flagge}</i>${n.land}` : ich.team.code); setz('w_wetter', document.querySelector('#wetter :checked')?.nextElementSibling.textContent.trim() ?? ''); setz('w_reifen', Reifen.ARTEN[Reifen.wahl()].name);
+    $('start').textContent = w('spieler').value === 'multi' ? 'Zur Lobby' : a === 'zeit' ? 'Zeitfahren starten' : a === 'rettung' ? 'Dienst beginnen' : 'Rennen starten';
+  }
+  const blattZu = () => { for (const b of document.querySelectorAll('.blatt')) b.hidden = true; zeigeWahl(); };
+  for (const k of document.querySelectorAll('button[data-blatt]')) k.onclick = () => { k.blur(); if (k.dataset.blatt === 'nation') { zeigeAuswahl(true); return; } if (k.dataset.blatt === 'tasten') $('tastenListe').innerHTML = Einst.liste(); $('b_' + k.dataset.blatt).hidden = false; };
+  for (const b of document.querySelectorAll('.blatt')) b.addEventListener('click', e => { if (e.target === b || e.target.closest('[data-blattzu]')) blattZu(); });
+  for (const n of ['wetter', 'reifen']) $('b_' + n).addEventListener('change', () => setTimeout(blattZu, 180));
+  addEventListener('keydown', e => { const offen = document.querySelector('.blatt:not([hidden])'); if (offen && (e.code === 'Escape' || e.code === 'Enter')) { e.stopImmediatePropagation(); e.preventDefault(); blattZu(); } }, true);
+  document.addEventListener('change', zeigeWahl); setInterval(() => { if (z.modus === 'titel') zeigeWahl(); }, 600); zeigeWahl(); z.hilfe = Einst.S.hilfe;
   let nation = null; try { nation = localStorage.getItem('bergring-nation'); } catch { /* Standard */ }
   if (!Nationen.finde(nation)) nation = 'AUT';
   const stamm = STAMM.some(q => q.team.code === nation);
@@ -7404,7 +7433,7 @@ for (const [typ, id] of [['sc', 'rufSc'], ['lkw', 'rufLkw'], ['feuer', 'rufFeuer
   if (stamm) waehleNation(nation); else { const merk = nation; waehleNation('AUT'); try { localStorage.setItem('bergring-nation', merk); } catch { /* egal */ } }
   Zentrale.baue({ rettung, netz: () => !!netz, laeuft: () => z.modus === 'rennen', ort: () => Einsatz.ich.fig ?? Einsatz.ich.F ?? ich.c, feld: () => feld, rang: () => rangliste(), fuehrung: LEITUNG.fuehrung, melde: (...a) => melde(...a), bild }); Einsatz.ich.tascheAuf = f => Zentrale.tasche(f);
   requestAnimationFrame(schleife); $('laden').hidden = true; Einsatz.bereite(); Lenkrad.bereite(melde);
-  { let b = null; try { b = localStorage.getItem('bergring-beitritt'); localStorage.removeItem('bergring-beitritt'); } catch { /* nichts gemerkt */ } if (b && Code.strecke(b) === Staedte.code) { document.querySelector('[name=art][value=freunde]').checked = true; $('start').textContent = 'Zur Lobby'; zurLobby().then(() => mitCode(b)); } }
+  { let b = null; try { b = localStorage.getItem('bergring-beitritt'); localStorage.removeItem('bergring-beitritt'); } catch { /* nichts gemerkt */ } if (b && Code.strecke(b) === Staedte.code) { document.querySelector('[name=spieler][value=multi]').checked = true; $('start').textContent = 'Zur Lobby'; zurLobby().then(() => mitCode(b)); } }
   // "fahrer" kann fuer Tests gesetzt werden, z. B. Spiel.fahrer = Gegner.denke
   return { sag: (...a) => melde(...a), z, alle, ich, start, titel, takt, male, bild, kamera, rangliste, feld: () => feld, fahrer: null };
 })();
