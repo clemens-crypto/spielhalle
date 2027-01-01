@@ -5247,6 +5247,8 @@ const Einsatz = (() => {
     if (t > 40 && hyp(F.x - auge.x, F.z - auge.z) > 45) { F.stau = 0; F.wd = null; if (J.art === 'heim' && !F.last) { if (F.patient) abgeliefert(F); heim(F, true); return true; } for (let d = 25; d < 130; d += 12) { const s = F.s + d * F.ri, [x, z, th] = ort(s, spurQuer(s, F.ri)); if (!wagen.some(o => o !== F && hyp(o.x - x, o.z - z) < 14) && !feld.some(f => !f.raus && f.schlepp !== F && hyp(f.c.x - x, f.c.z - z) < 9)) { Object.assign(F, { x, z, th: F.ri > 0 ? th : winkel(th + Math.PI), v: 0, lenk: 0 }); F.i = finde(x, z).i; orte(F); break; } } } return false;
   }
   function imWeg(F, dt, mensch) {
+    // Liegst du verletzt vor dem Wagen, wird nicht gedraengelt: melden, zuruecksetzen, aussen herum
+    if (mensch && (mensch.um || mensch.liegt)) { F.block = (F.block ?? 0) + dt; F.hupe = false; if (F.block > 1.2) { F.block = 0; F.zurueck = 2.4; if (!(mensch.gemeldet > zeit)) { mensch.gemeldet = zeit + 30; funk(F, 'Vor uns liegt der Einsatzleiter! Wir fahren vorsichtig außen herum.'); } } return; }
     const b = F.block = (F.block ?? 0) + dt, n = b > 1.4 && b - dt <= 1.4 ? 1 : b > 6.5 && b - dt <= 6.5 ? 2 : b > 13 ? 3 : 0; if (!n) { F.hupe = b > 6.5 && b < 7.6 || b > 12 && b < 13; return; }
     if (n === 1) funk(F, mensch ? 'Achtung, du stehst vor uns. Geh bitte ein Stück zur Seite.' : 'Dein Fahrzeug steht uns im Weg. Bitte ein bisschen wegfahren.'); else if (n === 2) funk(F, 'Bitte jetzt wegfahren, wir kommen sonst nicht hin!'); else { funk(F, mensch ? 'Wir müssen jetzt los!' : 'Wir können nicht länger warten, wir schieben uns durch!'); F.ignor = 7; F.block = 0; F.hupe = false; }
   }
