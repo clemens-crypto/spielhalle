@@ -283,6 +283,11 @@ addEventListener('error', e => {
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
+// Flutlicht: das Umgebungslicht von oben reicht nur rund 200 m weit und brennt nur in der Nacht
+THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin.replace(/(irradiance \+= getHemisphereLightIrradiance\([^;]*\));/, '$1*exp(-dot(vViewPosition,vViewPosition)*2.2e-5);');
+if (!THREE.ShaderChunk.lights_fragment_begin.includes('2.2e-5')) console.warn('Flutlicht: Baustein nicht gefunden');
+</script>
+<script>
 // Strecken zur Auswahl. Stadtkurse folgen echten Strassen: "pfad" sind Eckpunkte im Luftbild
 // (Bildpunkte bei 1932 Punkten = 3400 m) oder in Metern um die Stadtmitte (x nach Osten, z nach Sueden).
 // Die Startgerade geht von Ecke 0 zu Ecke 1, "start" ist der Abstand der Ziellinie von Ecke 0 in Metern.
@@ -2105,7 +2110,7 @@ const Welt = (() => {
     float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<7;i++){s+=a*n2(p);p=mat2(1.6,1.2,-1.2,1.6)*p;a*=.5;}return s;}`;
   // Von wetter.js gesteuert: gemeinsame Werte fuer alle Oberflaechen
   const W = { nass: { value: 0 }, schnee: { value: 0 }, wind: { value: 0 }, uhr: { value: 0 } };
-  const himmelU = { sonne: { value: SONNE }, decke: { value: 0 }, abend: { value: 0 }, leucht: { value: 0 }, hell: { value: 1 } }, randU = { value: new THREE.Color(HIMMELSRAND) }, dunstU = { value: 0.13 };
+  api.rauschGLSL = rauschGLSL; const himmelU = { sonne: { value: SONNE }, decke: { value: 0 }, abend: { value: 0 }, leucht: { value: 0 }, hell: { value: 1 } }, randU = { value: new THREE.Color(HIMMELSRAND) }, dunstU = { value: 0.13 };
   let himmelNeu = null;
   function baueHimmel(bild) {
     const ziel = new THREE.WebGLRenderTarget(4096, 1024, { type: THREE.HalfFloatType, wrapS: THREE.RepeatWrapping, depthBuffer: false });
@@ -2160,7 +2165,7 @@ const Welt = (() => {
     api.himmel = kuppel;
   }
 
-  const sonne = new THREE.DirectionalLight(farbe('#ffecd2'), 2.4);
+  const sonne = new THREE.DirectionalLight(farbe('#ffecd2'), 2.4); api.flut = new THREE.HemisphereLight(farbe('#fff4e0'), farbe('#4a4c52'), 0); szene.add(api.flut);
   sonne.castShadow = true; sonne.shadow.mapSize.set(2048, 2048);
   Object.assign(sonne.shadow.camera, { left: -42, right: 42, top: 42, bottom: -42, near: 10, far: 300 });
   sonne.shadow.bias = -0.0006; sonne.shadow.normalBias = 0.055;
@@ -2998,9 +3003,9 @@ const Wetter = (() => {
   // Nacht fuer das Feuerwerk: gleiches Wetter, aber nur noch Mondlicht
   let dunkel = false; const nacht = an => { if (an === dunkel) return; dunkel = an; const c = code; code = null; setze(c); };
   function setze(neu, renderer) {
-    if (renderer) bild = renderer; if (!ARTEN[neu]) neu = 'sonne'; if (neu === code) return; code = neu; const w = jetzt = { ...BASIS, ...ARTEN[neu] }; if (dunkel) Object.assign(w, { abend: 0, hell: 0.085, licht: 0.42, sonne: '#9db4e8', hoch: 0.62, rand: '#0a1120', dunst: w.dunst * 0.12, baum: w.baum * 0.09, blitz: 0, belichtung: 0.95 });
+    if (renderer) bild = renderer; if (!ARTEN[neu]) neu = 'sonne'; if (neu === code) return; code = neu; const w = jetzt = { ...BASIS, ...ARTEN[neu] }; if (dunkel) Object.assign(w, { abend: 0, hell: 0.085, licht: 1.05, sonne: '#c9d4ee', hoch: 0.62, rand: '#0a1120', dunst: w.dunst * 0.12, baum: w.baum * 0.2, flut: 1.5, blitz: 0, belichtung: 0.95 });
     SONNE.set(0.6, w.hoch, 0.5).normalize(); himmelU.decke.value = w.decke; himmelU.abend.value = Welt.abend.value = w.abend; himmelU.leucht.value = dunkel ? 0.8 : w.abend; himmelU.hell.value = w.hell; W.nass.value = w.nass; W.schnee.value = w.schnee; W.wind.value = w.wind;
-    sonne.intensity = w.licht; sonne.color.set(w.sonne).convertSRGBToLinear(); szene.fog.color.set(w.rand); szene.fog.density = w.dichte; randU.value.set(w.rand); dunstU.value = w.dunst;
+    sonne.intensity = w.licht; Welt.flut.intensity = w.flut ?? (w.abend ? 0.35 : 0); sonne.color.set(w.sonne).convertSRGBToLinear(); szene.fog.color.set(w.rand); szene.fog.density = w.dichte; randU.value.set(w.rand); dunstU.value = w.dunst;
     baeume.forEach(m => { m.color.setRGB(w.baum * (w.abend ? 1.5 : 1), w.baum * (w.abend ? 0.85 : 1), w.baum * (w.abend ? 0.6 : 1)); }); Welt.baumSchatten.opacity = Math.min(1, w.licht / 2) * (w.abend ? 0.4 : 1) * (w.schnee ? 0.4 : 1);
     regen.visible = w.tropfen > 0; regen.geometry.setDrawRange(0, w.tropfen * 2); schnee.visible = w.flocken > 0; laub.visible = w.laub > 0; u.hell.value = Math.min(1, w.hell + 0.15);
     Object.assign(Physik.wetter, { grip: w.grip, glatt: Math.max(w.nass > 0.5 ? w.nass * 0.6 : 0, w.schnee * 0.65), wind: 0, richtung: 0.9 }); Strecke.tempoProfil(w.grip); blitz = 0; blitzUhr = 3; donner = []; bild.toneMappingExposure = w.belichtung;
@@ -4544,7 +4549,7 @@ const Strassenrand = (() => {
     const B = Flotte.bau(); const lm = Auto.std('#1d2224', 0.5, 0.5), lg = V([new THREE.CylinderGeometry(0.05, 0.085, 7.6, 10).translate(0, 3.8, 0), new THREE.CylinderGeometry(0.13, 0.17, 0.9, 10).translate(0, 0.45, 0), new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new THREE.Vector3(0, 7.4, 0), new THREE.Vector3(0, 8.4, -0.2), new THREE.Vector3(0, 8.35, -1.7)), 8, 0.035, 6), new THREE.BoxGeometry(0.26, 0.1, 0.62).translate(0, 8.33, -1.95)]), lk = new THREE.BoxGeometry(0.2, 0.02, 0.5).translate(0, 8.27, -1.95), licht = new THREE.MeshBasicMaterial({ color: '#e9e4d2' });
     Welt.gruppen(lg, lm, lampen, setz, 420, true); Welt.gruppen(lk, licht, lampen, setz, 420);
     // Bei Abend brennen die Laternen: Lichtfleck am Boden und Schein um den Lampenkopf
-    const hof = (geo, farbe, hart) => { const m = new THREE.ShaderMaterial({ uniforms: { abend: Welt.abend, farbe: { value: farbe } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8, vertexShader: 'varying vec2 u;uniform float abend;void main(){u=uv-.5;vec4 p=modelViewMatrix*instanceMatrix*vec4(' + (hart ? '0.,8.22,-1.95' : 'position') + ',1.);' + (hart ? 'p.xy+=u*3.4;' : '') + 'gl_Position=projectionMatrix*p*step(.01,abend);}', fragmentShader: 'varying vec2 u;uniform vec3 farbe;uniform float abend;void main(){float d=max(0.,1.-length(u)*2.);gl_FragColor=vec4(farbe*(' + (hart ? 'pow(d,4.)*1.3+pow(d,1.6)*.12' : 'd*d*.42') + ')*abend,1.);}' }); Welt.gruppen(geo, m, lampen, (i3, i, o) => setz(i3, i, o.slice(0, 4)), 420); };
+    const hof = (geo, farbe, hart) => { const m = new THREE.ShaderMaterial({ uniforms: { abend: Welt.himmelU.leucht, farbe: { value: farbe } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8, vertexShader: 'varying vec2 u;uniform float abend;void main(){u=uv-.5;vec4 p=modelViewMatrix*instanceMatrix*vec4(' + (hart ? '0.,8.22,-1.95' : 'position') + ',1.);' + (hart ? 'p.xy+=u*3.4;' : '') + 'gl_Position=projectionMatrix*p*step(.01,abend);}', fragmentShader: 'varying vec2 u;uniform vec3 farbe;uniform float abend;void main(){float d=max(0.,1.-length(u)*2.);gl_FragColor=vec4(farbe*(' + (hart ? 'pow(d,4.)*1.3+pow(d,1.6)*.12' : 'd*d*.42') + ')*abend,1.);}' }); Welt.gruppen(geo, m, lampen, (i3, i, o) => setz(i3, i, o.slice(0, 4)), 420); };
     hof(new THREE.PlaneGeometry(15, 13).rotateX(-Math.PI / 2).translate(0, 0.12, -2.6), new THREE.Color(1, 0.72, 0.38), false); hof(new THREE.PlaneGeometry(1, 1).translate(0, 8, -2), new THREE.Color(1, 0.8, 0.5), true);
     parke(autos);
     // Ampeln an den Zebrastreifen (gleiche Rechnung wie im Bodenbild): waehrend des Rennens blinken sie gelb
@@ -4561,7 +4566,17 @@ const Strassenrand = (() => {
       const tb = US ? 2.0 : 1.25; Welt.gruppen(new THREE.PlaneGeometry(tb, tb * 0.1875).rotateY(dreh).translate(f * 0.1, US ? 5.42 : 3.9, US ? -1.75 : -0.75), tafelM, l, setz, 200);
     }
     setInterval(() => gelb.color.set(performance.now() % 1200 < 640 ? 0xffb020 : 0x3a2300), 120);
-  } else for (let s = 330; s < L - 380; s += 75 + zufall() * 95) { const v = zufall() < 0.5 ? -1 : 1; if (!postenNah(s) && !postenNah(s + 9) && !postenNah(s - 9)) gruppe(s, v, 30 + (zufall() * 34 | 0), 22, 1.4, 6); }
+  } else {
+    // Flutlichtmasten am Bergring: Gittermast mit zwei Reihen Strahlern, die nachts die Strecke beleuchten
+    const maste = []; let n = 0; for (let s = 40; s < L - 40; s += 84) { const r = rel(s), v = r > -400 && r < 320 ? -1 : n++ % 2 ? -1 : 1, [x, z, th] = ort(s, v * (WAND + 1.1)); if (postenNah(s) || abstand(x, z) < WAND + 0.5) continue; maste.push([x, hoehe(x, z) - 0.1, z, th + (v > 0 ? 0 : Math.PI)]); }
+    const t = [], kopf = [], glas = [], zyl = (a, b, r) => { const d = new THREE.Vector3().subVectors(b, a), g = new THREE.CylinderGeometry(r, r, d.length(), 6); g.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()))); return g.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); }, p = (i, y) => { const b = 0.42 - y * 0.014; return new THREE.Vector3(i % 3 ? b : -b, y, i < 2 ? b : -b); };
+    for (let i = 0; i < 4; i++) { t.push(zyl(p(i, 0), p(i, 17), 0.045)); for (let y = 0; y < 17; y += 1.7) { const a = p(i, y), b = p((i + 1) % 4, y + 1.7), c = p((i + 1) % 4, y); t.push(zyl(a, b, 0.018), zyl(a, c, 0.018)); } }
+    t.push(new THREE.BoxGeometry(1.3, 0.5, 1.3).translate(0, 0.15, 0), new THREE.BoxGeometry(4.4, 0.1, 0.5).translate(0, 16.4, -0.3), new THREE.BoxGeometry(4.4, 0.1, 0.5).translate(0, 17.5, -0.3));
+    for (const y of [16.75, 17.85]) for (let i = 0; i < 5; i++) { const f = g => g.rotateX(0.75).translate(-1.76 + i * 0.88, y, -0.42); kopf.push(f(new THREE.BoxGeometry(0.74, 0.56, 0.3))); glas.push(f(new THREE.PlaneGeometry(0.64, 0.46).rotateY(Math.PI).translate(0, 0, -0.156))); }
+    const gm = new THREE.MeshBasicMaterial({ color: '#8e979c' }); gm.onBeforeCompile = s => { s.uniforms.leucht = Welt.himmelU.leucht; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float leucht;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,vec3(3.,2.9,2.6),leucht);'); };
+    Welt.gruppen(V(t), Auto.std('#9aa1a4', 0.45, 0.75), maste, setz, 520, true); Welt.gruppen(V(kopf), Auto.std('#2b2f32', 0.5, 0.4), maste, setz, 520); Welt.gruppen(V(glas), gm, maste, setz, 900);
+    const schein = new THREE.ShaderMaterial({ uniforms: { an: Welt.himmelU.leucht }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'varying vec2 u;uniform float an;void main(){u=uv-.5;vec4 p=modelViewMatrix*instanceMatrix*vec4(0.,17.2,-.8,1.);p.xy+=u*13.;gl_Position=projectionMatrix*p*step(.01,an);}', fragmentShader: 'varying vec2 u;uniform float an;void main(){float d=max(0.,1.-length(u)*2.);gl_FragColor=vec4(vec3(1.,.96,.86)*(pow(d,5.)*.9+pow(d,2.)*.10)*an,1.);}' }); Welt.gruppen(new THREE.PlaneGeometry(1, 1).translate(0, 17, 0), schein, maste, setz, 900);
+    for (let s = 330; s < L - 380; s += 75 + zufall() * 95) { const v = zufall() < 0.5 ? -1 : 1; if (!postenNah(s) && !postenNah(s + 9) && !postenNah(s - 9)) gruppe(s, v, 30 + (zufall() * 34 | 0), 22, 1.4, 6); } }
   for (const l of menschen) { const o = Welt.menschen(l, Welt.szene).o; const x = l.reduce((s, q) => s + q.x, 0) / l.length, z = l.reduce((s, q) => s + q.z, 0) / l.length; o.userData = { x, z, weit: 260 }; Welt.gruppe(o); }
   Welt.fahnen(fahnen, 0.9, 0.56, true);
   return { menschen, parke };
@@ -6319,6 +6334,11 @@ const Feuerwerk = (() => {
     for (const k in A) g.setAttribute(k, new THREE.BufferAttribute(A[k][1], A[k][0])); const m = mat.clone(), p = new THREE.Points(g, m); p.position.set(x, y, z); p.frustumCulled = false; p.renderOrder = 8; Welt.szene.add(p); sterne.push({ p, m, t: 0, dauer }); return p;
   }
   const blitz = (x, y, z, f, s = 1) => { if (!licht) { licht = new THREE.PointLight('#fff', 0, 420, 1.1); Welt.szene.add(licht); } licht.position.set(x, y, z); licht.color.setRGB(...f); lichtT = s; };
+  // Blitz beim Zerplatzen und der Rauch, der danach in der Farbe der Rakete nachglueht
+  const wolkenGeo = new THREE.PlaneGeometry(2, 2), wolkenM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { t: { value: 0 }, hell: { value: 1 }, bild: { value: 1 }, gr: { value: 50 }, f1: { value: null }, f2: { value: null }, zufall: { value: 0 }, dauer: { value: 3 } },
+    vertexShader: 'varying vec2 u;uniform float gr,t;void main(){u=position.xy;vec4 v=modelViewMatrix*vec4(0.,-t*1.2,0.,1.);v.xy+=position.xy*gr*(.75+.5*(1.-exp(-t*1.4)));gl_Position=projectionMatrix*v;}',
+    fragmentShader: `varying vec2 u;uniform float t,hell,zufall,dauer;uniform vec3 f1,f2;${Welt.rauschGLSL}void main(){float d=length(u);if(d>1.)discard;float w=fbm(u*2.6+zufall*17.+vec2(t*.05,-t*.03)),rand=smoothstep(1.,.25,d+w*.35-.15),b=exp(-t*6.)*exp(-d*d*9.)*1.5+exp(-t*3.2)*exp(-d*d*2.6)*.35,r=rand*smoothstep(.32,.75,w)*smoothstep(0.,.35,t)*pow(max(0.,1.-t/(dauer+1.2)),1.6)*.17;gl_FragColor=vec4((mix(f1,vec3(1.),.45)*b+mix(f1,f2,smoothstep(.3,1.4,t))*r)*hell,1.);}` });
+  function leuchtwolke(x, y, z, f1, f2, gr, dauer) { const m = wolkenM.clone(), p = new THREE.Mesh(wolkenGeo, m); Object.assign(m.uniforms.f1, { value: new THREE.Vector3(...f1) }); Object.assign(m.uniforms.f2, { value: new THREE.Vector3(...f2) }); m.uniforms.gr.value = gr; m.uniforms.zufall.value = Math.random(); m.uniforms.dauer.value = dauer; p.position.set(x, y, z); p.frustumCulled = false; p.renderOrder = 7; Welt.szene.add(p); sterne.push({ p, m, t: 0, dauer, bleibt: true }); }
   // ---------- Effekte am Himmel ----------
   const S = (d, v, leben, bremse, gew, gr, a, b = a, nz = 0, ns = 0.05, fl = 0, vz = 0) => [d[0] * v, d[1] * v, d[2] * v, leben, bremse, gew, gr, a, b, nz, ns, fl, vz];
   const EFF = {
@@ -6337,7 +6357,10 @@ const Feuerwerk = (() => {
   const ARTEN = { pfingstrose: 'Bunte Kugel', chrysantheme: 'Chrysantheme', weide: 'Goldweide', palme: 'Palme', saturn: 'Saturn', herz: 'Herz', knister: 'Knisterstern', silberregen: 'Silberregen', farbwechsel: 'Regenbogen', bienen: 'Bienen', kokos: 'Sternenregen', fontaene: 'Fontänen', faecher: 'Kometenfächer', finale: 'Großes Finale' };
   function platze(art, x, y, z, gr = 1) {
     const d = Math.hypot(x - ohr.x, y - ohr.y, z - ohr.z), [l, dauer, ton] = EFF[art](Math.atan2(z - ohr.z, x - ohr.x)); gr *= 2.5; for (const s of l) { s[0] *= gr; s[1] *= gr; s[2] *= gr; }
-    satz(x, y, z, l, dauer); blitz(x, y, z, l[0][7], gr); Ton.rakete?.('knall', d, gr); if (ton) Ton.rakete?.(ton, d, gr);
+    // dichter: jede Leuchtkugel bekommt Nachbarn und einen feineren, laengeren Schweif
+    for (const s of l.slice()) if (Math.random() < (l.length > 320 ? 0.35 : 0.8)) { const k = s.slice(), v = Z(0.94, 1.03); for (let i = 0; i < 3; i++) k[i] = k[i] * v + Z(-1.6, 1.6); k[3] *= Z(0.85, 1.1); l.push(k); }
+    for (const s of l) { if (s[9]) { s[9] = Math.round(s[9] * 1.9); s[10] /= 1.55; } else if (s[11] < 1) { s[9] = 5; s[10] = 0.028; } s[6] *= 1.35; }
+    satz(x, y, z, l, dauer); leuchtwolke(x, y, z, l[0][7], l[0][8], 62 * gr, dauer); blitz(x, y, z, l[0][7], gr); Ton.rakete?.('knall', d, gr); if (ton) Ton.rakete?.(ton, d, gr);
   }
   const ohr = { x: 0, y: 0, z: 0 };
   // Rakete: steigt mit Funkenschweif auf und platzt ganz oben
@@ -6362,8 +6385,8 @@ const Feuerwerk = (() => {
   let blickX = 1, blickZ = 0;
   function schritt(dt, kamera, bx, bz) {
     Object.assign(ohr, { x: kamera.position.x, y: kamera.position.y, z: kamera.position.z }); blickX = bx; blickZ = bz; if (!sterne.length && !plan.length && lichtT <= 0) return; uhr += dt; if (plan.length) { const l = plan.filter(p => p.t <= uhr); if (l.length) { plan = plan.filter(p => p.t > uhr); l.forEach(p => p.f()); } }
-    const b = Effekte.bildhoehe?.() ?? 900, hell = Wetter.nachtAn() ? 1.5 : 2.2; for (let i = sterne.length - 1; i >= 0; i--) { const s = sterne[i]; s.t += dt; s.m.uniforms.t.value = s.t; s.m.uniforms.bild.value = b; s.m.uniforms.hell.value = hell; if (s.t > s.dauer + 1.4) { Welt.szene.remove(s.p); s.p.geometry.dispose(); s.m.dispose(); sterne.splice(i, 1); } }
-    if (licht) { lichtT = Math.max(0, lichtT - dt * 1.1); licht.intensity = (Wetter.nachtAn() ? 5 : 1.2) * lichtT * lichtT; }
+    const b = Effekte.bildhoehe?.() ?? 900, hell = Wetter.nachtAn() ? 1.5 : 2.2; for (let i = sterne.length - 1; i >= 0; i--) { const s = sterne[i]; s.t += dt; s.m.uniforms.t.value = s.t; s.m.uniforms.bild.value = b; s.m.uniforms.hell.value = hell; if (s.t > s.dauer + 1.4) { Welt.szene.remove(s.p); if (!s.bleibt) s.p.geometry.dispose(); s.m.dispose(); sterne.splice(i, 1); } }
+    if (licht) { lichtT = Math.max(0, lichtT - dt * 1.1); licht.intensity = (Wetter.nachtAn() ? 3.2 : 1.2) * lichtT * lichtT; }
   }
   const leer = () => { for (const s of sterne) { Welt.szene.remove(s.p); s.p.geometry.dispose(); s.m.dispose(); } sterne = []; plan = []; lichtT = 0; if (licht) licht.intensity = 0; };
   return { ARTEN, zuende, schritt, leer, platze, laeuft: () => sterne.length + plan.length };
