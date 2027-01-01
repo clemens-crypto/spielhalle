@@ -185,6 +185,13 @@ dl div{display:flex;gap:7px}dt{font-weight:700}dd{margin:0}
 </style>
 </head>
 <body data-modus="titel">
+<script>
+// Liegt im Netz schon eine neuere Version als die gemerkte? Dann gleich die neue laden.
+if (/^https?:$/.test(location.protocol)) fetch(location.pathname, { method: 'HEAD', cache: 'no-store' }).then(a => {
+  const neu = Date.parse(a.headers.get('last-modified')); if (!a.ok || !(neu - Date.parse(document.lastModified) > 2000) || document.body.dataset.modus !== 'titel') return;
+  if (new URLSearchParams(location.search).get('v') !== String(neu)) location.replace(location.pathname + '?v=' + neu + location.hash);
+}).catch(() => {});
+</script>
 <canvas id="bild" aria-label="3D-Ansicht der Rennstrecke"></canvas>
 <div id="laden">Strecke wird aufgebaut …</div>
 
@@ -6350,7 +6357,7 @@ const Lenkrad = (() => {
       const B = belegung(p); if (!B) continue; ja = true; const x = achse(p, B.lenk.a, 0) * -Math.sign(B.lenk.links || -1) * 450 / alles.weg, w = klemme(x, -1, 1);
       if (Math.abs(w) > 0.012) e.lenk = w; e.gas = Math.max(e.gas, pedal(p, B.gas)); e.bremse = Math.max(e.bremse, pedal(p, B.bremse)); e.rad = true;
     }
-    if (alles.hand) e.handschaltung = true; return ja;
+    return ja;
   };
   // Knoepfe wirken wie die passenden Tasten der Tastatur
   const gedrueckt = new Set();
@@ -6359,7 +6366,7 @@ const Lenkrad = (() => {
     const ps = liste(); if (!ps.length && !gedrueckt.size) return;
     for (const [name, , art, code, key] of SCHRITTE) {
       if (art !== 'knopf') continue; const an = ps.some(p => { const B = belegung(p); return B && knopf(p, B[name]); }); if (an === gedrueckt.has(name)) continue;
-      an ? gedrueckt.add(name) : gedrueckt.delete(name); if (an && (name === 'hoch' || name === 'runter') && !alles.hand) { alles.hand = true; merke(); zeige(); api.melde?.('Handschaltung an (im Menü „Lenkrad“ umstellbar)'); }
+      an ? gedrueckt.add(name) : gedrueckt.delete(name);
       dispatchEvent(new KeyboardEvent(an ? 'keydown' : 'keyup', { code, key: key ?? code, bubbles: true }));
     }
   };
@@ -6370,7 +6377,7 @@ const Lenkrad = (() => {
   function beginne() { lernt = { nr: 0, start: schnapp(), min: {}, max: {}, ruhe: {}, neu: null, id: null, warte: 0.3 }; zeige(); }
   function weiter(wert) {
     const S = SCHRITTE[lernt.nr]; if (wert) lernt.neu = { ...(lernt.neu ?? {}), [S[0]]: wert }; lernt.nr++; Object.assign(lernt, { start: null, min: {}, max: {}, ruhe: {} });
-    if (lernt.nr >= SCHRITTE.length) { if (lernt.id && lernt.neu?.lenk) { alles.raeder[lernt.id] = lernt.neu; if (lernt.neu.hoch) alles.hand = true; merke(); } lernt = null; } zeige();
+    if (lernt.nr >= SCHRITTE.length) { if (lernt.id && lernt.neu?.lenk) { alles.raeder[lernt.id] = lernt.neu; merke(); } lernt = null; } zeige();
   }
   function lerne() {
     const ps = schnapp(); if (!ps.length) { zeige(); return; } if (!lernt.start) { if (!ps.some(p => p.buttons.some(Boolean))) lernt.start = ps; return; }
@@ -6392,7 +6399,7 @@ const Lenkrad = (() => {
     if (!$('rad') || $('rad').hidden) return; const ps = liste(), p = ps.find(q => belegung(q)) ?? ps[0], S = lernt && SCHRITTE[lernt.nr];
     $('radText').textContent = lernt ? `Schritt ${lernt.nr + 1} von ${SCHRITTE.length}` : p ? `Erkannt: ${p.id.replace(/\s*\(.*$/, '')}. ${alles.raeder[p.id] ? 'Eingerichtet, du kannst losfahren.' : 'Bitte einmal einrichten, damit Lenkung und Pedale sicher stimmen.'}` : 'Kein Lenkrad erkannt. Steck es an und drück einen Knopf am Lenkrad.';
     $('radSchritt').textContent = S ? S[1] : ''; $('radSchritt').hidden = $('radSkip').hidden = !lernt; $('radLern').textContent = lernt ? 'Abbrechen' : 'Lenkrad einrichten'; $('radLern').disabled = !p; $('radSkip').disabled = !!S && S[2] !== 'knopf';
-    $('radOpt').hidden = !!lernt; $('radWeg').value = alles.weg; $('radWegT').textContent = alles.weg + '°'; $('radKraft').value = alles.kraft; $('radKraftT').textContent = alles.kraft ? alles.kraft + ' %' : 'aus'; $('radHand').checked = alles.hand; $('radUm').checked = alles.um; $('radHid').hidden = !navigator.hid; $('radHid').textContent = hid ? 'Kraftrückmeldung verbunden' : 'Kraftrückmeldung verbinden (Versuch)';
+    $('radOpt').hidden = !!lernt; $('radWeg').value = alles.weg; $('radWegT').textContent = alles.weg + '°'; $('radKraft').value = alles.kraft; $('radKraftT').textContent = alles.kraft ? alles.kraft + ' %' : 'aus'; $('radHand').checked = Einst.S.manuell; $('radUm').checked = alles.um; $('radHid').hidden = !navigator.hid; $('radHid').textContent = hid ? 'Kraftrückmeldung verbunden' : 'Kraftrückmeldung verbinden (Versuch)';
   }
   let probe = 0;
   function balken() { if (!$('rad') || $('rad').hidden) return; if (++probe % 20 === 0) zeige(); const e = { lenk: 0, gas: 0, bremse: 0 }; api.lies(e); $('radLenk').style.left = 50 + e.lenk * 47 + '%'; $('radGas').style.width = e.gas * 100 + '%'; $('radBremse').style.width = e.bremse * 100 + '%'; }
@@ -6400,7 +6407,7 @@ const Lenkrad = (() => {
   api.bereite = melde => {
     api.melde = melde;
     $('radZu').onclick = () => { lernt = null; $('rad').hidden = true; }; $('radLern').onclick = () => { if (lernt) { lernt = null; zeige(); } else beginne(); }; $('radSkip').onclick = () => weiter(null);
-    $('radWeg').oninput = e => { alles.weg = +e.target.value; merke(); zeige(); }; $('radKraft').oninput = e => { alles.kraft = +e.target.value; merke(); zeige(); }; $('radHand').onchange = e => { alles.hand = e.target.checked; merke(); }; $('radUm').onchange = e => { alles.um = e.target.checked; merke(); }; $('radHid').onclick = verbinde;
+    $('radWeg').oninput = e => { alles.weg = +e.target.value; merke(); zeige(); }; $('radKraft').oninput = e => { alles.kraft = +e.target.value; merke(); zeige(); }; $('radHand').onchange = e => { Einst.S.manuell = e.target.checked; Einst.merke(); Einst.male(); }; $('radUm').onchange = e => { alles.um = e.target.checked; merke(); }; $('radHid').onclick = verbinde;
     addEventListener('gamepadconnected', e => { const p = e.gamepad; if (p.mapping !== 'standard' || LOGI.test(p.id)) melde(alles.raeder[p.id] ? 'Lenkrad verbunden' : 'Lenkrad erkannt: im Startbild oder in der Pause auf „Lenkrad“ einrichten', 4); zeige(); }); addEventListener('gamepaddisconnected', zeige);
     addEventListener('pagehide', () => sende([0x13, 0, 0, 0, 0, 0, 0]));
     setInterval(() => { if (api.offen()) { if (lernt) lerne(); balken(); } }, 40);
@@ -6555,7 +6562,7 @@ const Einst = (() => {
   function wende() { const d = document.body.dataset; d.karte = S.karte ? 'an' : 'aus'; d.rangliste = S.rangliste ? 'an' : 'aus'; $('einheit').textContent = S.meilen ? 'mph' : 'km/h'; if (typeof Ton !== 'undefined') Ton.laut?.(); if (typeof Spiel !== 'undefined') Spiel.z.hilfe = S.hilfe; }
   const liste = () => T.map(t => `<div><span>${t[1]}</span><kbd class="t">${name(von(t))}</kbd></div>`).join('') + [['Kamera direkt wählen', '1 bis 8'], ['Umschauen', 'Rechte Maustaste halten'], ['Fahren, zweite Möglichkeit', 'W A S D'], ['Mit dem Wasserarm spritzen', name(von(T[4]))]].map(q => `<div><span>${q[0]}</span><kbd class="t">${q[1]}</kbd></div>`).join('');
   const selbst = job => (document.body.dataset.art === 'rettung' ? S.leiter : S.rennleiter) && S.jobs[job];
-  return { liste, wende, S, selbst, belege, T, male, takt: () => [Infinity, 110, 35, 16, 6][S.unfaelle], gleich: () => [0, 1, 1, 3, 6][S.unfaelle] };
+  return { merke, liste, wende, S, selbst, belege, T, male, takt: () => [Infinity, 110, 35, 16, 6][S.unfaelle], gleich: () => [0, 1, 1, 3, 6][S.unfaelle] };
 })();
 </script>
 <script>
@@ -6861,7 +6868,7 @@ const Spiel = (() => {
       const x = p.axes[0]; if (Math.abs(x) > 0.08) e.lenk = Math.sign(x) * ((Math.abs(x) - 0.08) / 0.92) ** 1.4;
       e.gas = Math.max(e.gas, p.buttons[7].value); e.bremse = Math.max(e.bremse, p.buttons[6].value); e.hand = e.hand || p.buttons[0].pressed;
     }
-    if (Einst.S.manuell) e.handschaltung = true; Lenkrad.lies(e); const gw = (tasten.delete('PageUp') ? 1 : 0) - (tasten.delete('PageDown') ? 1 : 0); if (gw && !z.pause) ich.c.wunschGang = gw;
+    Lenkrad.lies(e); e.handschaltung = Einst.S.manuell; if (!e.handschaltung) ich.c.wunschGang = 0; const gw = (tasten.delete('PageUp') ? 1 : 0) - (tasten.delete('PageDown') ? 1 : 0); if (gw && !z.pause) ich.c.wunschGang = gw;
     return e;
   }
 
