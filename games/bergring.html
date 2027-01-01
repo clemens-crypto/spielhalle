@@ -1234,6 +1234,7 @@ rohr(randKurve(40), 0.013, 120, true), wanne(), ...beide(v => kiste(0.3, 0.1, 0.
 })();
 </script>
 <script>if (Staedte.wahl.pfad && !window.KARTE) document.write('<script src="karte-' + Staedte.code + '.js" onerror="event.stopPropagation()"><\/script>');</script>
+<script>if (Staedte.wahl.pfad && !window.TEILE && !['wien', 'bergring'].includes(Staedte.code)) document.write('<script src="teile-' + Staedte.code + '.js" onerror="event.stopPropagation()"><\/script>');</script>
 <script>
 // Der echte Stadtplan rund um die Strecke: Strassennetz, Gleise, Gruenflaechen, Wasser, Baeume und Strassenmoebel (Daten: OpenStreetMap / Overture, ODbL).
 // Alles wird in Spielkoordinaten gebracht und an der Rennstrecke abgeschnitten; wo eine Strasse auf die Strecke trifft, entsteht eine Muendung.
@@ -1992,8 +1993,18 @@ const Stadt = (() => {
     }
     const WZ = Wien.plane(zuWelt, blockiert, geo), imBau = E => WZ.some(w => { const c = Math.cos(w.w), s = Math.sin(w.w), d = (x, z) => { x -= w.x; z -= w.z; return Math.abs(c * x - s * z) < w.B / 2 + 3 && s * x + c * z > -w.T / 2 - 4 && s * x + c * z < w.T / 2 + 4 + (w.vor ?? 0); }; return d(E.reduce((a, e) => a + e[0], 0) / E.length, E.reduce((a, e) => a + e[1], 0) / E.length) || E.some(e => d(e[0], e[1])); });
     for (const w of WZ) Gelaende.poly(w.E);
-    let zahl = 0; const WH = [];
-    for (const H of STADT.haeuser) {
+    let zahl = 0; const WH = [], ersetzt = new Set(window.TEILE?.weg);
+    // Gebaeude, deren echte Abstufungen, Tuerme und Kuppeln bekannt sind
+    for (const [fc, ...teile] of window.TEILE?.teile ?? []) {
+      const hoch = Math.max(...teile.map(t => t[0])) / 10, turm = hoch > 48 && (fc ? zufall() < 0.12 : zufall() < 0.62), L0 = turm ? glasf : putz, F = fc && !turm ? new THREE.Color(fc).convertSRGBToLinear() : L0[(zufall() * L0.length) | 0], art = { f: F, seed: zufall(), turm };
+      const da = [], drin = (E, x, z) => { let i = false; for (let k = 0, j = E.length - 1; k < E.length; j = k++) if ((E[k][1] > z) !== (E[j][1] > z) && x < (E[j][0] - E[k][0]) * (z - E[k][1]) / (E[j][1] - E[k][1]) + E[k][0]) i = !i; return i; };
+      for (const t of teile.sort((a, b) => a[1] - b[1])) { let x = 0, z = 0, E = []; for (let i = 5; i < t.length; i += 2) { x += t[i]; z += t[i + 1]; E.push(zuWelt(x / 4, z / 4)); } if (blockiert(E)) { E = flucht(E); if (!E) continue; } if (WZ.length && imBau(E)) continue;
+        // Nichts darf schweben: unter jedem hohen Teil muss ein tragendes Teil stehen
+        if (t[1] > 30) { const mx2 = E.reduce((a, e) => a + e[0], 0) / E.length, mz2 = E.reduce((a, e) => a + e[1], 0) / E.length; if (!da.some(d => d.o >= t[1] - 20 && (drin(d.E, mx2, mz2) || drin(E, d.x, d.z)))) continue; } da.push({ E, o: t[0], x: E.reduce((a, e) => a + e[0], 0) / E.length, z: E.reduce((a, e) => a + e[1], 0) / E.length }); if (t[1] < 60) Gelaende.poly(E);
+        let f = 0; E.forEach((a, i) => { const b = E[(i + 1) % E.length]; f += a[0] * b[1] - b[0] * a[1]; }); if (f < 0) E.reverse(); const y1 = t[0] / 10, y0 = t[1] / 10, rh = t[3] / 10, yd = y1 - rh; if (yd - y0 > 0.3) haus(E, y0, yd, art, yd);
+        if (t[2]) { const k = t[4] ? new THREE.Color(t[4]).convertSRGBToLinear() : farbe(t[2] > 1 ? '#7f9a90' : '#6a6f74'), R = t[2] === 1 ? [[1, 0], [0.01, 1]] : t[2] === 2 ? [[1, 0], [0.94, 0.34], [0.8, 0.6], [0.58, 0.82], [0.3, 0.95], [0.01, 1]] : [[0.9, 0], [1.15, 0.2], [1.1, 0.4], [0.7, 0.62], [0.28, 0.78], [0.1, 0.9], [0.01, 1]]; for (let i = 1; i < R.length; i++) band(kleiner(E, R[i - 1][0]), kleiner(E, R[i][0]), yd + rh * R[i - 1][1], yd + rh * R[i][1], k); }
+      } zahl++; }
+    for (let hi = 0; hi < STADT.haeuser.length; hi++) { const H = STADT.haeuser[hi]; if (ersetzt.has(hi)) continue;
       let x = 0, z = 0; let E = []; for (let i = 1; i < H.length; i += 2) { x += H[i]; z += H[i + 1]; E.push(zuWelt(x / 2, z / 2)); }
       if (blockiert(E)) { E = flucht(E); if (!E) continue; } if (WZ.length && (imBau(E) || E.some(e => Wien.imKanal(e[0], e[1])))) continue; Gelaende.poly(E);
       let f = 0; E.forEach((a, i) => { const b = E[(i + 1) % E.length]; f += a[0] * b[1] - b[0] * a[1]; }); if (f < 0) { E.reverse(); f = -f; } f /= 2;
@@ -4902,7 +4913,9 @@ const Leben = (() => {
 
   // ---------- Gleisnetz: Teilstuecke zu langen Linien verbinden ----------
   function ketten(art) {
-    const S = Karte.gleise.filter(art).map(g => ({ l: g.l.map(p => p.slice(0, 2)), hoch: g.hoch })), linien = []; const ri = (a, b) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / d, (b[1] - a[1]) / d]; };
+    const S = [], linien = []; for (const g of Karte.gleise.filter(art)) { if (!g.hoch) { S.push({ l: g.l.map(p => p.slice(0, 2)) }); continue; }
+      // Hochbahnen duerfen die Rennstrecke kreuzen, aber nicht laengs ueber ihr stehen
+      let t = [g.l[0].slice(0, 2)]; for (let i = 1; i < g.l.length; i++) { const a = g.l[i - 1], b = g.l[i], le = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(le / 15)); for (let j = 1; j <= n; j++) { const x = a[0] + (b[0] - a[0]) * (j - 0.5) / n, z = a[1] + (b[1] - a[1]) * (j - 0.5) / n, f = finde(x, z), p = P[f.i], r = rel(f.s), box = r > -400 && r < 310, e = [a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n], quer = Math.abs((b[0] - a[0]) * p.rx + (b[1] - a[1]) * p.rz) / (le || 1); if (Math.abs(f.quer) < (box ? 70 : 34) && (quer < 0.6 || box)) { if (t.length > 1) S.push({ l: t }); t = [e]; } else if (j === n || Math.abs(f.quer) < 90) t.push(e); } } if (t.length > 1) S.push({ l: t }); } const ri = (a, b) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / d, (b[1] - a[1]) / d]; };
     while (S.length) { let k = S.pop().l, weiter = true; while (weiter) { weiter = false; for (const ende of [0, 1]) { const e = ende ? k[k.length - 1] : k[0], d = ende ? ri(k[k.length - 2], e) : ri(k[1], e); let b = null, bw = 0.8; S.forEach((s, i) => { for (const um of [0, 1]) { const q = um ? [...s.l].reverse() : s.l, a = q[0]; if (Math.hypot(a[0] - e[0], a[1] - e[1]) > 0.8 || q.length < 2) continue; const t = ri(a, q[1]), w = t[0] * d[0] + t[1] * d[1]; if (w > bw) { bw = w; b = [i, q]; } } }); if (b) { S.splice(b[0], 1); k = ende ? [...k, ...b[1].slice(1)] : [...b[1].slice(1).reverse(), ...k]; weiter = true; } } } linien.push(k); }
     return linien.map(l => { const w = [0]; for (let i = 1; i < l.length; i++) w.push(w[i - 1] + Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1])); return { l, w, le: w[w.length - 1] }; }).sort((a, b) => b.le - a.le);
   }
@@ -4929,7 +4942,8 @@ const Leben = (() => {
   // ---------- Verkehr: Autos und Busse fahren auf dem Wegenetz; an der gesperrten Strecke wenden sie ----------
   const KANTEN = Karte.strassen.filter(o => o.k >= 1 && o.k <= 5 && o.le > 4), netz = new Map(); KANTEN.forEach((o, i) => { [[o.l[0], 1], [o.l[o.l.length - 1], -1]].forEach(([p, r]) => { const k = kn(p); netz.has(k) ? netz.get(k).push([i, r]) : netz.set(k, [[i, r]]); }); });
   const einbahn = o => o.b > 5.8 && o.b < 6.9, quer2 = (o, r) => o.b >= 8.5 ? r * Math.min(o.b * 0.25, o.b / 2 - 3.1) : o.b >= 6.9 ? -1 + r * 1.22 : einbahn(o) ? -1 : r * o.b * 0.22;
-  const zelle = new Map(); KANTEN.forEach((o, i) => { for (let d = 0; d < o.le; d += 40) { const p = auf(o, d, []), k = Math.floor(p[0] / 200) + ',' + Math.floor(p[1] / 200); zelle.has(k) ? zelle.get(k).push([i, d]) : zelle.set(k, [[i, d]]); } });
+  let sack = new Set(); for (let r = 0; r < 4; r++) { const neu = new Set(sack); KANTEN.forEach((o, i) => { if (sack.has(i)) return; for (const e of [o.l[0], o.l[o.l.length - 1]]) if ((netz.get(kn(e)) ?? []).filter(([j]) => j !== i && !sack.has(j)).length === 0) neu.add(i); }); sack = neu; }
+  const zelle = new Map(); KANTEN.forEach((o, i) => { if (sack.has(i)) return; for (let d = 0; d < o.le; d += 40) { const p = auf(o, d, []), k = Math.floor(p[0] / 200) + ',' + Math.floor(p[1] / 200); zelle.has(k) ? zelle.get(k).push([i, d]) : zelle.set(k, [[i, d]]); } });
   const ANZ = MOBIL ? 36 : 90, wagen = []; const verkehr = [...AUTOS.map(g => inst(g, lack, ANZ, true)), inst(mitSchild(AUTOS[1]), lack, ANZ, true), inst(bus(), lack, 20)];
   for (let i = 0; i < ANZ; i++) { const w = zz(), art = i % 11 === 5 ? 4 : w < (TAXI ? 0.45 : 0.14) ? 3 : w < 0.45 ? 0 : w < 0.75 ? 1 : 2; wagen.push({ art, farbe: new THREE.Color(art === 3 ? { newyork: '#e8a90c', rom: '#eceae2', paris: '#17191c', wien: '#e9e7e0', amsterdam: '#1a1c1f', vegas: '#e0c02a', miami: '#e6b41c' }[CODE] : wahl(LACK)).convertSRGBToLinear(), x: 0, z: 1e9, th: 0, v: 0, soll: 8 + zz() * 5, lang: art === 4 ? 6.4 : 2.4, geduld: 0 }); }
   // Lichtkegel der fahrenden Autos auf der Strasse
@@ -4941,7 +4955,7 @@ const Leben = (() => {
   const r1 = [0, 0], r2 = [0, 0];
   function richtung(w) { const o = KANTEN[w.i]; auf(o, w.d - 1, r1); auf(o, w.d + 1, r2); return Math.atan2((r2[1] - r1[1]) * w.r, (r2[0] - r1[0]) * w.r); }
   function ziel(w, p) { const o = KANTEN[w.i], t = richtung(w), q = quer2(o, w.r) * w.r; auf(o, w.d, p); p[0] += -Math.sin(t) * q; p[1] += Math.cos(t) * q; return p; }
-  function weiterK(w) { const o = KANTEN[w.i], e = w.r > 0 ? o.l[o.l.length - 1] : o.l[0], t = richtung(w), l = (netz.get(kn(e)) ?? []).filter(([i, r]) => i !== w.i && !(r < 0 && einbahn(KANTEN[i])) && !(w.art === 4 && (KANTEN[i].k > 4 || KANTEN[i].b < 7))); if (!l.length) { w.r = -w.r; w.dreht = 1; return; } let b = null, bw = -9; for (const [i, r] of l) { const q = KANTEN[i], a = r > 0 ? q.l[0] : q.l[q.l.length - 1], c = r > 0 ? q.l[1] : q.l[q.l.length - 2], g = Math.cos(Math.atan2(c[1] - a[1], c[0] - a[0]) - t), s = g * 1.1 + zz() * 1.1 - q.k * 0.1 - (g < -0.6 ? 3 : 0); if (s > bw) { bw = s; b = [i, r]; } } [w.i, w.r] = b; w.d = w.r > 0 ? 0.2 : KANTEN[w.i].le - 0.2; }
+  function weiterK(w) { const o = KANTEN[w.i], e = w.r > 0 ? o.l[o.l.length - 1] : o.l[0], t = richtung(w); let l = (netz.get(kn(e)) ?? []).filter(([i, r]) => i !== w.i && !(r < 0 && einbahn(KANTEN[i])) && !(w.art === 4 && (KANTEN[i].k > 4 || KANTEN[i].b < 7))); const fr = l.filter(([i]) => !sack.has(i)); if (fr.length) l = fr; if (!l.length) { w.r = -w.r; w.dreht = 1; return; } let b = null, bw = -9; for (const [i, r] of l) { const q = KANTEN[i], a = r > 0 ? q.l[0] : q.l[q.l.length - 1], c = r > 0 ? q.l[1] : q.l[q.l.length - 2], g = Math.cos(Math.atan2(c[1] - a[1], c[0] - a[0]) - t), s = g * 1.1 + zz() * 1.1 - q.k * 0.1 - (g < -0.6 ? 3 : 0); if (s > bw) { bw = s; b = [i, r]; } } [w.i, w.r] = b; w.d = w.r > 0 ? 0.2 : KANTEN[w.i].le - 0.2; }
   let warm = false, lx = 0, lz = 0;
   function fahreAutos(dt, kx, kz) {
     const erst = !warm || Math.hypot(kx - lx, kz - lz) > 300; warm = true; lx = kx; lz = kz; const n = verkehr.map(() => 0); let neu = 0, kz2 = 0; const dunkel = himmelU.leucht.value > 0.01;
