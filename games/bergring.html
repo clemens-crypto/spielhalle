@@ -142,6 +142,7 @@ dl div{display:flex;gap:7px}dt{font-weight:700}dd{margin:0}
 .antenne{position:absolute;right:26px;top:-64px;width:13px;height:66px;border-radius:7px 7px 2px 2px;background:linear-gradient(90deg,#0c0d0f,#3a3e43 45%,#0c0d0f)}.knauf{position:absolute;left:30px;top:-12px;width:26px;height:13px;border-radius:4px 4px 0 0;background:repeating-linear-gradient(90deg,#3f444a 0 3px,#15171a 3px 6px)}
 #funk .lcd{background:#a9c48c;color:#10200c;border-radius:5px;padding:5px 9px 6px;box-shadow:inset 0 2px 7px #0009;flex:1 1 90px;min-height:84px;display:flex;flex-direction:column}#funk .kanal{display:flex;justify-content:space-between;font-size:13px;font-weight:700;border-bottom:1px solid #10200c66}
 #funk .texte{overflow-y:auto;flex:1;scrollbar-width:none}#funk .texte p{margin:3px 0;font-size:15.5px;line-height:1.22}#funk .texte .z{opacity:.8}#funk .texte p{display:flex;gap:4px}#funk .texte p span{flex:1}#funk .texte button{min-height:26px;width:28px;padding:0;background:#0002;color:inherit;font-size:18px;flex:none}.jetzt em{font-style:normal;font-weight:800;background:#c3201f;color:#fff;border-radius:4px;padding:0 5px;font-size:13px}#funk .leeren,#akten .leeren{width:100%;background:#54606c;color:#fff;font-size:15px}
+#einst{position:fixed;inset:0;z-index:30;background:#10151cf5;color:#fff;overflow-y:auto;padding:18px max(18px,calc(50vw - 430px)) 40px;font-size:17px}#einst[hidden]{display:none}#einst header{display:flex;justify-content:space-between;align-items:center;position:sticky;top:-18px;background:#10151c;padding:10px 0;z-index:1}#einst h2{margin:0}#einst h3{margin:22px 0 8px;font-size:18px}#einst p{margin:0 0 8px}#einst button{min-height:38px;padding:6px 14px;font-size:16px}.jobs{display:flex;flex-wrap:wrap;gap:8px 20px}.belegung{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:6px 26px;margin-bottom:14px}.belegung div{display:flex;align-items:center;gap:8px}.belegung span{flex:1}#einst .belegung button{min-width:140px}#einst .belegung .an{background:#f5c211;color:#14140f}[data-art=rettung] #uhr{display:none}
 .reihe{display:flex;gap:4px}.reihe .zeile{flex:1}.reihe.jetzt .zeile{background:#ffe9a8!important;outline:2px solid #c3201f}.reihe.jetzt small{color:#b0161b}#akten .xweg{background:#c9d0d8;color:#14181c;width:42px;font-size:22px;padding:0}
 .flaggen{display:grid;grid-template-columns:1fr 1fr;gap:5px;width:100%}#leitung .flaggen button{background:#dbe1e8;color:#14181c;border-left:8px solid var(--c,#8d99a6);font-size:15px;padding:4px 6px}#leitung .flaggen .an{background:#1c2f55;color:#fff}.urteil{background:#fff3cf;border-radius:8px;padding:8px;display:grid;gap:5px}#leitung li{flex-wrap:wrap}#leitung li .wer{display:flex;gap:8px;align-items:center;flex:1;background:none;color:inherit;text-align:left;padding:2px 0;min-height:32px}
 #zuender h4{margin:9px 0 5px;font-size:15px}.farben{display:flex;flex-wrap:wrap;gap:5px}#zuender .farben button{width:38px;padding:0;border-radius:50%;border:3px solid #0000}#zuender .farben .an{border-color:#fff}.wahl{display:flex;align-items:center;gap:5px;margin:7px 0}.wahl span{flex:1}.drei,.orte{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px}#zuender :is(.wahl,.drei,.orte) button{background:#4b5056;color:#fff;font-size:15px;padding:4px 6px}#zuender .drei button{background:#b3151c}#zuender :is(.wahl,.orte) .an{background:#f5c211;color:#14140f}
@@ -164,7 +165,7 @@ dl div{display:flex;gap:7px}dt{font-weight:700}dd{margin:0}
 #tasche .patient{background:#f4f5f3;color:#14181c;border-radius:8px;padding:6px 12px 10px;overflow-y:auto;display:flex;flex-direction:column;gap:6px}#tasche .patient>*{margin:0}#tasche header{display:flex;align-items:center;font-size:20px}#tasche header b{flex:1}#tasche blockquote{font-style:italic;font-weight:700;font-size:18px;line-height:1.2}#tasche blockquote::before{content:"„"}#tasche blockquote::after{content:"“"}#tasche ul{padding:0;list-style:none;font-weight:700}#tasche .ergebnis:empty{display:none}#tasche .ergebnis{background:#d8ecd9;padding:4px 8px}#tasche .ergebnis.falsch{background:#f6d3d3}#tasche .stabil{background:#146c33;color:#fff;padding:5px 8px;font-weight:700}#tasche [data-tipp]{background:#1c2f55;color:#fff;align-self:start}
 .fach{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:5px;overflow-y:auto;background:#2a2c2f;border-radius:8px;padding:7px;align-content:start}#tasche .fach button{display:grid;justify-items:center;gap:1px;background:#e9ebec;border-radius:6px;padding:3px 4px 5px;font-size:14px;line-height:1.08;position:relative}.fach img{width:70px;height:62px;object-fit:contain;pointer-events:none}.fach .fertig{background:#bfe3c4!important}.fach .fertig::after{content:"✓";position:absolute;right:6px;top:2px;font-size:20px;color:#146c33}.fach .falsch{background:#f2bcbc!important}.fach .tipp{box-shadow:0 0 0 4px var(--gelb)}
 #blase{right:16px;top:calc(clamp(96px,14vw,180px) + 24px);max-width:300px;background:#a9c48c;color:#10200c;padding:7px 12px;border:5px solid #24282c;border-radius:9px;font-size:17px}
-[data-modus=titel] :is(#funk,#akten,#leitung,#zuender,#tasche,#blase){display:none!important}[data-art=rettung] :is(#rufSc,#rufLkw,#rufFeuer,#rufRtw),body:not([data-art=rettung]) :is(#gFunk,#gLeitung,#gAkten){display:none}
+[data-modus=titel] :is(#funk,#akten,#leitung,#zuender,#tasche,#blase){display:none!important}[data-art=rettung] :is(#rufSc,#rufLkw,#rufFeuer,#rufRtw),body:not([data-art=rettung]) :is(#gFunk,#gAkten){display:none}
 [data-geraet*=akten] #rang,[data-geraet*=leitung] #rang{visibility:hidden}
 @media(max-width:1180px){#funk{width:236px}#akten,#leitung{width:min(340px,calc(100vw - 32px))}}
 @media(max-height:640px){#akten,#leitung{top:76px;border-width:9px;max-height:calc(100vh - 92px);z-index:5}#zuender{top:76px;max-height:calc(100vh - 92px);z-index:5}#funk{bottom:12px;top:calc(clamp(96px,14vw,180px) + 22px);z-index:5}.antenne{display:none}#tasche{height:72vh}}
@@ -194,7 +195,7 @@ dl div{display:flex;gap:7px}dt{font-weight:700}dd{margin:0}
     <fieldset id="stufen" aria-label="Stärke der Gegner"><label><input type="radio" name="stufe" value="leicht"><span>Leicht</span></label><label><input type="radio" name="stufe" value="mittel" checked><span>Mittel</span></label><label><input type="radio" name="stufe" value="schwer"><span>Schwer</span></label></fieldset>
   </div>
   <button id="start">Rennen starten</button>
-  <button id="radKnopf">Lenkrad einrichten</button>
+  <button id="radKnopf">Lenkrad einrichten</button><button class="einstKnopf">Einstellungen und Tasten</button>
   <div id="fahrt"><fieldset aria-label="Fahrmodus"><label><input type="radio" name="fahrt" value="echt"><span>Realistisch</span></label><label><input type="radio" name="fahrt" value="locker"><span>Locker</span></label></fieldset>
     <label class="crash"><b>Crash-Stärke</b><input type="range" min="0" max="150" step="5"><output></output></label></div>
   <dl>
@@ -257,12 +258,13 @@ dl div{display:flex;gap:7px}dt{font-weight:700}dd{margin:0}
   <button data-taste="links">Links</button><button data-taste="rechts">Rechts</button><span></span>
   <button data-taste="bremse">Bremse</button><button data-taste="gas">Gas</button>
 </div>
+<section id="einst" hidden aria-label="Einstellungen"><header><h2>Einstellungen</h2><button id="einstZu">Fertig</button></header><div id="einstInhalt"></div></section>
 <section id="pause" class="schirm" hidden>
   <h2 id="pauseTitel">Pause</h2>
   <fieldset id="wetter2" class="wetter"><legend>Wetter</legend></fieldset>
   <label class="crash"><b>Crash-Stärke</b><input type="range" min="0" max="150" step="5"><output></output></label>
   <p>Reifen wechselst du in der Boxengasse.</p>
-  <button id="weiter" class="haupt">Weiterfahren</button><button id="radKnopf2">Lenkrad</button><button id="neu">Neustart</button><button id="menue">Zum Startbild</button>
+  <button id="weiter" class="haupt">Weiterfahren</button><button id="radKnopf2">Lenkrad</button><button class="einstKnopf">Einstellungen</button><button id="neu">Neustart</button><button id="menue">Zum Startbild</button>
 </section>
 <section id="rad" class="schirm" role="dialog" aria-label="Lenkrad einrichten" hidden>
   <h2>Lenkrad</h2><p id="radText" role="status"></p><p id="radSchritt" hidden></p>
@@ -3119,7 +3121,7 @@ const Reifen = (() => {
   const passend = () => ['medium', 'inter', 'regen', 'winter'][lage()], passt = r => ARTEN[r].haft[lage()] > 0.98;
   const faktor = f => ARTEN[f.reifen].haft[lage()] * (1 - Math.min(0.16, f.abrieb));
   function montiere(f, r) { if (!Object.hasOwn(ARTEN, r)) r = 'medium'; f.reifen = r; f.abrieb = 0; f.a.ring.color.set(ARTEN[r].farbe).convertSRGBToLinear(); }
-  return { ARTEN, passend, passt, faktor, montiere, wechsle: f => montiere(f, Rennleitung.R.regen ? 'regen' : f.spieler ? wahl : passend()), wahl: () => wahl, waehle(r) { wahl = r; try { localStorage.setItem('bergring-reifen', r); } catch { /* ohne Speicher weiter */ } } };
+  return { ARTEN, passend, passt, faktor, montiere, wechsle: f => montiere(f, Rennleitung.R.regen ? 'regen' : f.spieler && document.body.dataset.art !== 'rettung' ? wahl : passend()), wahl: () => wahl, waehle(r) { wahl = r; try { localStorage.setItem('bergring-reifen', r); } catch { /* ohne Speicher weiter */ } } };
 })();</script>
 <script>
 // Flotte: Modelle der Einsatzfahrzeuge (Safety Car, Abschleppwagen, Flughafen-Loeschfahrzeug, Rettungswagen).
@@ -6517,6 +6519,38 @@ const Feuerwerk = (() => {
 })();
 </script>
 <script>
+// Einstellungen: Tasten, Gangschaltung, Rennleitung und Zahl der Unfaelle. Umbelegte Tasten werden in die urspruenglichen uebersetzt.
+const Einst = (() => {
+  const T = [['ArrowUp', 'Gas', 'ArrowUp'], ['ArrowDown', 'Bremse', 'ArrowDown'], ['ArrowLeft', 'Links', 'ArrowLeft'], ['ArrowRight', 'Rechts', 'ArrowRight'], ['Space', 'Handbremse', ' '], ['PageUp', 'Gang hoch', 'PageUp', 'ShiftLeft'], ['PageDown', 'Gang runter', 'PageDown', 'KeyV'], ['KeyC', 'Kamera', 'c'], ['KeyB', 'Blick zurück', 'b'], ['KeyR', 'Zurück auf die Strecke', 'r'], ['KeyN', 'Neustart', 'n'], ['KeyE', 'Ein- und aussteigen', 'e'], ['KeyH', 'Hupe', 'h'], ['KeyL', 'Licht', 'l'], ['Comma', 'Blinker links', ','], ['Period', 'Blinker rechts', '.'], ['Slash', 'Warnblinker', '-'], ['KeyF', 'Safety Car rufen', 'f'], ['KeyG', 'Abschleppwagen rufen', 'g'], ['KeyU', 'Feuerwehr rufen', 'u'], ['KeyI', 'Rettungswagen rufen', 'i'], ['KeyK', 'Blitzlicht', 'k'], ['KeyJ', 'Sirene', 'j'], ['KeyQ', 'Kran oder Wasserarm', 'q'], ['KeyX', 'Helfen, Gerät, Tasche', 'x'], ['KeyZ', 'Trage', 'y'], ['KeyO', 'Funkgerät', 'o'], ['Tab', 'Unfall-Tablet', 'Tab'], ['Digit9', 'Rennleitung', '9'], ['Digit0', 'Feuerwerk', '0'], ['KeyT', 'Fahrhilfen', 't'], ['KeyM', 'Ton', 'm'], ['KeyP', 'Pause', 'p']];
+  const S = { tasten: {}, manuell: false, leiter: true, rennleiter: false, jobs: { start: true, flaggen: true, strafen: true, ende: true }, unfaelle: 2 }; try { const m = JSON.parse(localStorage.getItem('bergring-einst')) ?? {}; for (const k in S) if (typeof m[k] === typeof S[k]) S[k] = typeof S[k] === 'object' ? { ...S[k], ...m[k] } : m[k]; } catch { /* Standard */ }
+  const merke = () => { try { localStorage.setItem('bergring-einst', JSON.stringify(S)); } catch { /* ohne Speicher weiter */ } }, von = t => S.tasten[t[0]] ?? t[3] ?? t[0], $ = id => document.getElementById(id); let warte = null;
+  const NAME = { Space: 'Leertaste', ArrowUp: 'Pfeil hoch', ArrowDown: 'Pfeil runter', ArrowLeft: 'Pfeil links', ArrowRight: 'Pfeil rechts', ShiftLeft: 'Umschalt links', ShiftRight: 'Umschalt rechts', Comma: ',', Period: '.', Slash: '-', KeyZ: 'Y', KeyY: 'Z', Enter: 'Eingabe', Backspace: 'Löschen', PageUp: 'Bild hoch', PageDown: 'Bild runter', Backquote: '^', IntlBackslash: '<', Semicolon: 'Ö', Quote: 'Ä', BracketLeft: 'Ü', BracketRight: '+', Minus: 'ß' }, name = c => NAME[c] ?? c.replace(/^(Key|Digit)/, '').replace('Numpad', 'Ziffernblock ');
+  function belege(t, c) { const alt = von(t), o = T.find(q => q !== t && von(q) === c); if (o) S.tasten[o[0]] = alt; S.tasten[t[0]] = c; merke(); }
+  function uebersetze(e) {
+    if (!e.isTrusted) return; if (warte) { e.preventDefault(); e.stopImmediatePropagation(); if (e.type === 'keydown') { if (e.code !== 'Escape') belege(warte, e.code); warte = null; male(); } return; }
+    if (!$('einst').hidden) { if (e.code === 'Escape' && e.type === 'keydown') { $('einst').hidden = true; } e.stopImmediatePropagation(); return; }
+    if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA)$/.test(e.target.tagName) && !/radio|range|checkbox/.test(e.target.type) || document.body.dataset.modus === 'titel') return;
+    const t = T.find(q => von(q) === e.code); if (t && t[0] === e.code) return; if (!t && (!T.some(q => q[0] === e.code) || /^Page/.test(e.code))) return;
+    e.stopImmediatePropagation(); e.preventDefault(); if (t) e.target.dispatchEvent(new KeyboardEvent(e.type, { code: t[0], key: t[2], repeat: e.repeat, bubbles: true, cancelable: true }));
+  }
+  addEventListener('keydown', uebersetze, true); addEventListener('keyup', uebersetze, true);
+  const wahl = (n, w, l) => `<fieldset>${l.map(([v, t]) => `<label><input type="radio" name="${n}" value="${v}" ${String(w) === String(v) ? 'checked' : ''}><span>${t}</span></label>`).join('')}</fieldset>`;
+  function male() {
+    $('einstInhalt').innerHTML = `<h3>Gangschaltung</h3>${wahl('eGang', S.manuell, [['false', 'Automatik'], ['true', 'Selbst schalten']])}<h3>Unfälle pro Rennen</h3>${wahl('eUnf', S.unfaelle, [[0, 'Keine'], [1, 'Wenige'], [2, 'Normal'], [3, 'Viele'], [4, 'Extrem viele']])}
+      <h3>Rennleiter im Rennen, wenn du selbst fährst</h3>${wahl('eRl', S.rennleiter, [['true', 'Ich'], ['false', 'Computer']])}<h3>Rennleiter in der Rettungscrew</h3>${wahl('eLeit', S.leiter, [['true', 'Ich'], ['false', 'Computer']])}
+      <h3>Das mache ich als Rennleiter selbst</h3><p>Was du abwählst, übernimmt der Computer.</p><div class="jobs">${[['start', 'Rennen starten'], ['flaggen', 'Flaggen'], ['strafen', 'Strafen'], ['ende', 'Ergebnis und Auslaufrunde']].map(([k, n]) => `<label><input type="checkbox" data-job="${k}" ${S.jobs[k] ? 'checked' : ''}> ${n}</label>`).join('')}</div>
+      <h3>Tasten</h3><p>Tippe auf eine Taste und drück dann die neue.</p><div class="belegung">${T.map((t, i) => `<div><span>${t[1]}</span><button data-t="${i}" class="${warte === t ? 'an' : ''}">${warte === t ? 'Taste drücken …' : name(von(t))}</button></div>`).join('')}</div><button data-std>Alle Tasten zurücksetzen</button>`;
+  }
+  document.addEventListener('DOMContentLoaded', () => {
+    for (const k of document.querySelectorAll('.einstKnopf')) k.onclick = () => { warte = null; male(); $('einst').hidden = false; k.blur(); }; $('einstZu').onclick = () => { warte = null; $('einst').hidden = true; };
+    $('einstInhalt').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.t) warte = T[+b.dataset.t]; else if ('std' in b.dataset) { S.tasten = {}; warte = null; merke(); } b.blur(); male(); };
+    $('einstInhalt').onchange = e => { const q = e.target; if (q.dataset.job) S.jobs[q.dataset.job] = q.checked; else if (q.name === 'eGang') S.manuell = q.value === 'true'; else if (q.name === 'eUnf') S.unfaelle = +q.value; else if (q.name === 'eRl') S.rennleiter = q.value === 'true'; else if (q.name === 'eLeit') S.leiter = q.value === 'true'; merke(); };
+  });
+  const selbst = job => (document.body.dataset.art === 'rettung' ? S.leiter : S.rennleiter) && S.jobs[job];
+  return { S, selbst, belege, T, male, takt: () => [Infinity, 110, 35, 16, 6][S.unfaelle], gleich: () => [0, 1, 1, 3, 6][S.unfaelle] };
+})();
+</script>
+<script>
 // Rennleitung: im Dienst der Rettungscrew startest und beendest du das Rennen selbst. Hier laeuft der Zustand, das Tablet zeichnet Zentrale.
 const Rennleitung = (() => {
   const R = { an: false, phase: 'startplatz', lampen: 0, runden: 5, auto: false, uhr: 0, start: 0, sieger: null, warte: 0, erinner: 0, gelb: [0, 0, 0], vsc: false, boxZu: false, regen: false, frei: false, unter: false, fertig: false }; let api = null;
@@ -6597,6 +6631,12 @@ const Rennleitung = (() => {
     if (R.phase === 'rot' || R.phase === 'aufwaerm') { if (R.uhr > 260) rueck(); if (R.uhr > 2 && alleDa()) { if (R.phase === 'aufwaerm') for (const f of api.feld()) if (f.zielWeg != null) { f.weg = rel(f.c.s); f.runde = 1; f.beginn = api.zeit(); } R.phase = 'startplatz'; R.erinner = 0; sag('Alle stehen am Start. Du kannst die Ampel einschalten'); } }
     if (R.phase === 'auslauf') { const l = api.feld().filter(f => f.zielWeg != null && da(f)), F = Einsatz.scAktiv(); if (F && F.wer === 'ki' && R.uhr > 30 && l.some(f => rest(f) < 420)) Einsatz.entlasse(F); if (R.uhr > 330) rueck(); if (R.uhr > 2 && alleDa()) feier(); }
     if (R.phase === 'feier') feiere();
+    // Was der Computer fuer dich uebernimmt
+    if ((R.ki = (R.ki ?? 0) + dt) > 2) { R.ki = 0; const E = Einst.selbst;
+      if (!E('start') && R.phase === 'startplatz' && (R.warteKi = (R.warteKi ?? 0) + 2) > 7) { R.warteKi = 0; ampel(); }
+      if (!E('flaggen') && laeuft()) for (let i = 0; i < 3; i++) { const weh = api.feld().some(f => !f.raus && !f.box && f.c.schaden.total && Math.abs(f.c.quer) < 22 && Math.floor(f.c.s / L * 3) % 3 === i); if (weh !== !!R.gelb[i]) gelb(i); }
+      if (!E('strafen')) for (const a of Einsatz.akten) if (a.art === 'warnung' && a.f?.team && !a.urteil) { a.urteil = true; if (laeuft()) strafe(a.f, 's5'); }
+      if (!E('ende') && R.phase === 'ende') { if (!R.fertig) bestaetige(); else auslauf(); } }
     if (R.phase === 'startplatz') { R.erinner += dt; if (R.erinner > 45) { R.erinner = 0; Einsatz.funk('Zentrale', 'Die Autos warten am Start. Starte das Rennen mit dem Rennleitungs-Tablet.'); } }
     if (R.phase === 'ampel' && R.auto) { const n = Math.min(5, Math.floor(R.uhr)); if (n !== R.lampen && R.uhr < R.warte) { R.lampen = n; Ton.piep(420, 0.12); Welt.ampel?.(n); } if (R.uhr >= R.warte) los(); }
     if (R.phase === 'ziel' && R.uhr > 1) { const l = api.feld().filter(f => !f.raus && !f.imZiel && !f.c.schaden.total && !f.schlepp && !f.box); if ((R.sieger && !l.length) || R.uhr > 200) { R.phase = 'ende'; api.melde('Das Rennen ist vorbei. Schick jetzt das Safety Car zur Auslaufrunde raus', 7); Einsatz.funk('Zentrale', 'Alle Autos sind im Ziel. Bereit für die Auslaufrunde.'); } }
@@ -6611,7 +6651,7 @@ const Zentrale = (() => {
   const h = (s, ...w) => s.reduce((a, t, i) => a + t + (i < w.length ? (Array.isArray(w[i]) ? w[i].join('') : typeof w[i] === 'object' && w[i]?.roh != null ? w[i].roh : String(w[i] ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])) : ''), ''), roh = t => ({ roh: t });
   const alt = {}; function male(id, html) { if (alt[id] === html) return; alt[id] = html; const e = $(id), s = [...e.querySelectorAll('[data-roll]')].map(x => x.scrollTop); e.innerHTML = html; [...e.querySelectorAll('[data-roll]')].forEach((x, i) => { x.scrollTop = s[i] ?? 0; }); }
   const zeit = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
-  const AN = { funk: () => api?.rettung(), leitung: () => api?.rettung() && Rennleitung.R.an, zuender: () => !!api && !api.netz(), akten: () => true };
+  const AN = { funk: () => api?.rettung(), leitung: () => Rennleitung.R.an, zuender: () => !!api && !api.netz(), akten: () => true };
   function klappe(id, an = !offen.has(id)) { if (an && !AN[id]?.()) return; if (an && innerWidth < 900) offen.clear(); if (an && LINKS.includes(id)) for (const o of LINKS) offen.delete(o); an ? offen.add(id) : offen.delete(id); Ton.spiele('klick'); if (an) document.exitPointerLock?.(); zeige(); }
   function zeige() { const spiel = api?.laeuft(); for (const id of ['funk', ...LINKS]) { const da = spiel && offen.has(id) && AN[id](); $(id).hidden = !da; } $('tasche').hidden = !(spiel && patient); document.body.dataset.geraet = [...offen].join(' '); for (const [k, id] of [['gFunk', 'funk'], ['gAkten', 'akten'], ['gLeitung', 'leitung'], ['gZuender', 'zuender']]) { $(k).hidden = !AN[id]() || (id === 'akten' && !api?.rettung()); $(k).classList.toggle('an', offen.has(id)); } uhr = 1; }
   const kopf = (t, id) => h`<header><span>${new Date().toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' })}</span><b>${t}</b><button data-zu="${id}" aria-label="Schließen">×</button></header>`;
@@ -6703,7 +6743,7 @@ const Zentrale = (() => {
     if (patient) { const p = patient.aussen, ich = Einsatz.ich; if (!patient.verletzt || !p || p.liegtAuf || ich.art !== 'fuss' || ich.geraet !== 'tasche' || Math.hypot(ich.fig.x - p.x, ich.fig.z - p.z) > 4) taschezu(); else maleTasche(); }
     if (!$('funk').hidden) maleFunk(); if (!$('akten').hidden) maleAkten(); if (!$('leitung').hidden) maleLeitung(); if (!$('zuender').hidden) maleZuender();
   }
-  function start() { offen.clear(); patient = null; trupp = null; aktenWahl = null; nachtGefragt = false; $('blase').hidden = true; if (api.rettung()) { if (innerWidth > 900 || !Rennleitung.R.an) offen.add('funk'); if (Rennleitung.R.an) offen.add('leitung'); setTimeout(() => { bilder ??= Medizin.bilde(api.bild); }, 1500); } zeige(); }
+  function start() { offen.clear(); patient = null; trupp = null; aktenWahl = null; nachtGefragt = false; $('blase').hidden = true; if (!api.rettung() && Rennleitung.R.an) offen.add('leitung'); if (api.rettung()) { if (innerWidth > 900 || !Rennleitung.R.an) offen.add('funk'); if (Rennleitung.R.an) offen.add('leitung'); setTimeout(() => { bilder ??= Medizin.bilde(api.bild); }, 1500); } zeige(); }
   return { baue, taste, tick, start, tasche, taschezu, klappe, zeige, offen };
 })();
 </script>
@@ -6761,7 +6801,7 @@ const Spiel = (() => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const knopf = e.target.tagName === 'BUTTON' || e.target.tagName === 'INPUT';
     if (/^Arrow|^Space$/.test(e.code) && !knopf) e.preventDefault();
-    if (e.code === 'Tab' && !knopf && z.modus === 'rennen') e.preventDefault(); tasten.add(e.code); if (e.repeat) return;
+    if (e.code === 'Tab' && !knopf && z.modus === 'rennen') e.preventDefault(); if (!e.repeat || !/^Page/.test(e.code)) tasten.add(e.code); if (e.repeat) return;
     if (Zentrale.taste(e)) return;
     if (e.code === 'Enter' && z.modus === 'titel' && !knopf && $('lobby').hidden) start();
     if (e.code === 'KeyC') waehleSicht(z.sicht + 1);
@@ -6776,7 +6816,7 @@ const Spiel = (() => {
     if (e.code === 'KeyM') ton.stumm();
     if (e.code === 'Escape' || e.code === 'KeyP') pause();
   });
-  addEventListener('keyup', e => tasten.delete(e.code));
+  addEventListener('keyup', e => { if (!/^Page/.test(e.code)) tasten.delete(e.code); });      // Gangwechsel bleibt gemerkt, bis er ausgefuehrt ist
   addEventListener('blur', () => { tasten.clear(); for (const k in finger) finger[k] = false; if (z.modus === 'rennen' && !netz) pause(); });
   for (const k of document.querySelectorAll('[data-taste]')) {
     const setze = w => e => { e.preventDefault(); finger[k.dataset.taste] = w; };
@@ -6803,7 +6843,7 @@ const Spiel = (() => {
       const x = p.axes[0]; if (Math.abs(x) > 0.08) e.lenk = Math.sign(x) * ((Math.abs(x) - 0.08) / 0.92) ** 1.4;
       e.gas = Math.max(e.gas, p.buttons[7].value); e.bremse = Math.max(e.bremse, p.buttons[6].value); e.hand = e.hand || p.buttons[0].pressed;
     }
-    Lenkrad.lies(e); const gw = (tasten.delete('PageUp') ? 1 : 0) - (tasten.delete('PageDown') ? 1 : 0); if (gw && !z.pause) ich.c.wunschGang = gw;
+    if (Einst.S.manuell) e.handschaltung = true; Lenkrad.lies(e); const gw = (tasten.delete('PageUp') ? 1 : 0) - (tasten.delete('PageDown') ? 1 : 0); if (gw && !z.pause) ich.c.wunschGang = gw;
     return e;
   }
 
@@ -6831,7 +6871,7 @@ const Spiel = (() => {
   function start() {
     ton.an(); if (document.querySelector('[name=art]:checked').value === 'freunde') { zurLobby(); return; }
     z.art = document.querySelector('[name=art]:checked').value; z.stufe = document.querySelector('[name=stufe]:checked').value;
-    Feuerwerk.leer(); Wetter.nacht(false); stelleAuf(z.art); z.modus = z.art === 'rettung' ? 'rennen' : 'ampel'; Rennleitung.neu(LEITUNG, z.art === 'rettung'); if (z.art === 'rettung') { Einsatz.dienst(document.querySelector('[name=dienst]:checked').value); eWinkel = null; } Zentrale.start(); tasten.clear(); zeige(); document.activeElement?.blur(); $('meldung').textContent = ''; if (z.art === 'rettung') melde('Du bist Einsatzleiter. Starte das Rennen mit dem Rennleitungs-Tablet.', 6);
+    Feuerwerk.leer(); Wetter.nacht(false); stelleAuf(z.art); const rl = z.art === 'rettung' || (z.art === 'rennen' && Einst.S.rennleiter); z.modus = rl ? 'rennen' : 'ampel'; Rennleitung.neu(LEITUNG, rl); if (rl && z.art === 'rennen') Rennleitung.R.runden = RUNDEN; if (z.art === 'rettung') { Einsatz.dienst(document.querySelector('[name=dienst]:checked').value); eWinkel = null; } Zentrale.start(); tasten.clear(); zeige(); document.activeElement?.blur(); $('meldung').textContent = ''; if (z.art === 'rettung') melde('Du bist Einsatzleiter. Starte das Rennen mit dem Rennleitungs-Tablet.', 6);
   }
   // Was das Tablet der Rennleitung vom Spiel braucht
   const LEITUNG = {
@@ -6896,8 +6936,8 @@ const Spiel = (() => {
         z.aufnahme = []; geistIndex = 0;
       } else if (f.runde === RUNDEN) melde('Letzte Runde', 3);
     }
-    if (z.art === 'rennen' && z.modus !== 'titel' && f.runde > RUNDEN && (!netz?.mitCrew || f.ki == null)) { f.ziel = t; f.imZiel = true; z.imZiel++; if (f.spieler) beende('ziel'); }
-    if (z.art === 'rettung' && Rennleitung.ziel(f)) { f.ziel = t; f.imZiel = true; }
+    if (z.art === 'rennen' && !Rennleitung.R.an && z.modus !== 'titel' && f.runde > RUNDEN && (!netz?.mitCrew || f.ki == null)) { f.ziel = t; f.imZiel = true; z.imZiel++; if (f.spieler) beende('ziel'); }
+    if (Rennleitung.R.an && Rennleitung.ziel(f)) { f.ziel = t; f.imZiel = true; }
     zeige();
   }
   function beende(wie) {
@@ -6934,7 +6974,7 @@ const Spiel = (() => {
       if (f.netz) { Mehr.schritt(f, dt); continue; }    // Mitspieler: Zustand kommt aus dem Netz
       const selbst = f.selbst = f.spieler && z.modus === 'rennen' && !f.imZiel && z.art !== 'rettung', sag = selbst ? melde : () => {};
       if (Box.ablauf(f, dt, sag)) continue;
-      if (selbst) { f.e = Spiel.fahrer ? Spiel.fahrer(f, feld, dt) : Einsatz.ich.art === 'auto' ? eingabe() : { ...LEER }; f.hupe = Einsatz.ich.art === 'auto' && (an('KeyH') || !!finger.hupe || !!f.e.hupe); }
+      if (selbst) { f.e = Rennleitung.faehrt(f) ?? (Spiel.fahrer ? Spiel.fahrer(f, feld, dt) : Einsatz.ich.art === 'auto' ? eingabe() : { ...LEER }); f.hupe = Einsatz.ich.art === 'auto' && (an('KeyH') || !!finger.hupe || !!f.e.hupe); }
       else if (!f.e || (schrittNr + f.platz) % 4 === 0) f.e = Rennleitung.faehrt(f) ?? (f.box ? Box.steuere(f, feld) : Gegner.denke(f, [...feld, ...Einsatz.hindernisse()], dt * 4)); if (!selbst && f.imZiel) f.e = Rennleitung.bremse(f, f.e);
       if (f.wartet && (!f.wartet.job || f.wartet.job.f !== f || f.box)) f.wartet = null;
       if (f.wartet || f.aussen || f.verletzt || f.imRtw) f.e = { ...f.e, gas: 0, bremse: c.vx > 0.6 ? 0.6 : 0, hand: c.vx <= 0.6, hilfe: true };      // wartet auf Hilfe oder niemand sitzt drin
@@ -7138,7 +7178,7 @@ const Spiel = (() => {
   function rettungsLage(dt) {
     if (z.modus !== 'rennen') return; const offen = feld.filter(f => Einsatz.offen(f) || f.panne > 0); for (const f of feld) if (!f.netz && f.panneZeit && z.zeit > f.panneZeit) { f.panneZeit = 0; if (!f.c.schaden.total && !f.box) { const D = f.c.schaden, v = 18 + Math.random() * 16; D.total = true; D.struktur = 0; f.panneWar = true; f.c.ereignisse.push({ typ: 'total', v }); } }
     for (const f of feld) if (f.c.schaden.total && !f.gemeldet && Math.abs(f.c.vx) < 4) { f.gemeldet = true; const s = ((f.c.s % L) + L) % L; const t = `Unfall bei ${(s / 1000).toFixed(1).replace('.', ',')} km: ${Einsatz.name(f)}${f.feuer > 0 ? ', es brennt' : ''}${f.verletzt ? ', Fahrer verletzt' : ''}`; melde(t, 6); Einsatz.funk('Zentrale', t + '.'); } else if (!f.c.schaden.total) f.gemeldet = false;
-    if (netz && !netz.wirt) return; if ((z.unfall -= dt) > 0) return; z.unfall = 35 + Math.random() * 25; if (offen.length > 1 || Einsatz.opfer.length || (Rennleitung.R.an && Rennleitung.R.phase !== 'rennen')) return; if (Math.random() < 0.28) { notfall(); return; } const l = feld.filter(f => !f.netz && !(netz && f.spieler) && !f.raus && !f.box && !f.schlepp && !f.c.schaden.total && f.c.vx > 35 && !f.hinterSC && Math.abs(rel(f.c.s)) > 320); const f = l[Math.floor(Math.random() * l.length)]; if (!f) { z.unfall = 6; return; } f.panne = 1.3; f.panneR = Math.random() < 0.5 ? -1 : 1; f.panneZeit = z.zeit + 4.5;
+    if (netz && !netz.wirt) return; if ((z.unfall -= dt) > 0) return; z.unfall = Math.min(1e9, Einst.takt() * (1 + Math.random() * 0.7)); if (z.unfall > 1e8 || offen.length > Einst.gleich() || (Einsatz.opfer.length && Einst.S.unfaelle < 3) || (Rennleitung.R.an && Rennleitung.R.phase !== 'rennen')) return; if (z.art === 'rettung' && Math.random() < 0.28) { notfall(); return; } const l = feld.filter(f => !f.netz && !((netz || z.art !== 'rettung') && f.spieler) && !f.raus && !f.box && !f.schlepp && !f.c.schaden.total && f.c.vx > 35 && !f.hinterSC && Math.abs(rel(f.c.s)) > 320); const f = l[Math.floor(Math.random() * l.length)]; if (!f) { z.unfall = 6; return; } f.panne = 1.3; f.panneR = Math.random() < 0.5 ? -1 : 1; f.panneZeit = z.zeit + 4.5;
   }
   // Medizinischer Notfall: ein Streckenposten am Rand braucht Hilfe, ganz ohne Unfall
   function notfall() {
@@ -7198,7 +7238,7 @@ const Spiel = (() => {
       rest += dt; while (rest >= TAKT) { takt(TAKT); rest -= TAKT; }
       Welt.fleckZeit(dt); for (const f of feld) if (!f.raus) { ereignisse(f, dt); brand(f, dt); Auto.stelle(f.a, f.c, dt, !!f.schlepp || f.hoch > 0.02); if (f.schlepp) Einsatz.richteAuto(f); else if (f.hoch > 0) f.a.g.position.y += f.hoch; Signale.schritt(f, uhr); if (Wetter.w().nass < 0.5 && !Wetter.w().schnee) Welt.spuren(f); }
       Lenkrad.kraft(ich.c, z.modus === 'rennen' && Einsatz.ich.art === 'auto' && imFeld(), dt, z.stoss); z.stoss = (z.stoss ?? 0) * Math.exp(-dt * 12);
-      Box.schritt(feld, dt, uhr); maus.links = maus.druck && maus.fest; Einsatz.ich.mausAktiv = maus.fest; Einsatz.setzeEingabe(Einsatz.ich.art === 'auto' ? LEER : eingabe(), t => tasten.has(t) || !!finger[t], maus); Einsatz.schritt(z.modus === 'rennen' || z.modus === 'titel' ? dt : 0, uhr, kamera.position); maus.x = maus.y = maus.rad = 0; if (netz ? netz.mitCrew : z.art === 'rettung') rettungsLage(dt); Boxenhaus.schritt(dt, feld, rangliste(), z.modus === 'rennen' && z.art === 'rennen' ? Math.min(RUNDEN, Math.max(1, ...feld.map(f => f.runde))) : 0, RUNDEN); Posten.schritt(z.modus === 'rennen' || z.modus === 'titel' ? dt : 0, uhr, kamera.position, feld, z.modus === 'rennen'); Medien.schritt(z.modus === 'rennen' || z.modus === 'titel' ? dt : 0, kamera.position, feld); Effekte.schritt(dt); zeigeGeist(); stelleKamera(dt, uhr); Wetter.schritt(dt, kamera, ton.donner); Effekte.bildhoehe(hoehe * schaerfe / (2 * Math.tan(kamera.fov * Math.PI / 360)));
+      Box.schritt(feld, dt, uhr); maus.links = maus.druck && maus.fest; Einsatz.ich.mausAktiv = maus.fest; Einsatz.setzeEingabe(Einsatz.ich.art === 'auto' ? LEER : eingabe(), t => tasten.has(t) || !!finger[t], maus); Einsatz.schritt(z.modus === 'rennen' || z.modus === 'titel' ? dt : 0, uhr, kamera.position); maus.x = maus.y = maus.rad = 0; if (netz ? netz.mitCrew : z.art === 'rettung' || (z.art === 'rennen' && z.modus === 'rennen' && Einst.S.unfaelle > 2)) rettungsLage(dt); Boxenhaus.schritt(dt, feld, rangliste(), z.modus === 'rennen' && z.art === 'rennen' ? Math.min(RUNDEN, Math.max(1, ...feld.map(f => f.runde))) : 0, RUNDEN); Posten.schritt(z.modus === 'rennen' || z.modus === 'titel' ? dt : 0, uhr, kamera.position, feld, z.modus === 'rennen'); Medien.schritt(z.modus === 'rennen' || z.modus === 'titel' ? dt : 0, kamera.position, feld); Effekte.schritt(dt); zeigeGeist(); stelleKamera(dt, uhr); Wetter.schritt(dt, kamera, ton.donner); Effekte.bildhoehe(hoehe * schaerfe / (2 * Math.tan(kamera.fov * Math.PI / 360)));
     }
     klang(dt); anzeige(dt);
     const innen = z.modus === 'pause' ? null : kabineAn ? Einsatz.ich.F : ich.a.cockpit?.g.visible ? ich : null; if (!innen) spiegelTakt = 0; else if (spiegelTakt++ % (schaerfe > 0.85 ? 2 : 5) === 0) { if (innen === ich) Cockpit.spiegelBild(bild, Welt.szene, ich.a.aufbau, [-1.1, 1.22, 0], 1.1); else { kamera.layers.disable(2); Cockpit.spiegelBild(bild, Welt.szene, innen.m.auf, [innen.m.info.cockpit[0] - (innen.typ === 'sc' ? 2.2 : 4), innen.typ === 'sc' ? 1.2 : 2.1, 0], innen.typ === 'sc' ? 0.7 : 1.6); } }
@@ -7220,7 +7260,7 @@ const Spiel = (() => {
     l.firstChild.onchange = e => { nimmReifen(code); if (ort === 'reifen2') e.target.blur(); };
   }
   // Montiert wird nur beim Start und beim Boxenstopp
-  function waehltReifen() { const B = ich.box; return z.modus === 'rennen' && !ich.imZiel && !!B && (B.phase === 'fahrt' || B.phase === 'service' && !B.repariert); }
+  function waehltReifen() { const B = ich.box; return z.art !== 'rettung' && z.modus === 'rennen' && !ich.imZiel && !!B && (B.phase === 'fahrt' || B.phase === 'service' && !B.repariert); }
   function nimmReifen(r) { Reifen.waehle(r); if (z.modus === 'titel') Reifen.wechsle(ich); else melde(`${Reifen.ARTEN[r].name} wird montiert`, 1.8); zeigeReifen(); }
   function zeigeReifen() { for (const k of document.querySelectorAll('#reifen input,#reifen2 input')) { k.checked = k.value === Reifen.wahl(); k.parentNode.classList.toggle('passt', Reifen.passt(k.value)); } }
   zeigeReifen();
