@@ -5513,7 +5513,14 @@ const Einsatz = (() => {
   function inDieBox(f) { f.c.schaden.total = false; f.totalSeit = null; f.feuer = 0; f.box = { phase: 'fahrt', t: 0, dauer: 0, schiebt: true }; f.c.seite = 1; f.geborgen = true; }
 
   // ---------- Loeschen ----------
-  function trifft(x, z, staerke, dt) { for (const f of feld) if (f.feuer > 0 && hyp(f.c.x - x, f.c.z - z) < 3.6) { f.feuer = Math.max(0, f.feuer - staerke * dt); f.nassUhr = 1; Welt.fleck(1, f.c.x + Math.cos(f.c.th), f.c.z + Math.sin(f.c.th), dt * 0.22); if (f.netz) f.wasserSumme = (f.wasserSumme ?? 0) + staerke * dt; if (Math.random() < dt * 14) Effekte.rauch(f.c.x + zahl(-1.5, 1.5), hoehe(x, z) + 0.7, f.c.z + zahl(-1.5, 1.5), 0.6, 0.3, 'dampf', 0.8); if (!f.feuer) { f.brennt = 0; f.geloescht = true; return f; } } return null; }
+  // Jeder Brand hat seine eigene Zaehigkeit: 30 bis 45 Sekunden Wasser braucht es, dazwischen schlagen die Flammen noch einmal hoch.
+  // f.glut = Sekunden, die noch fehlen; f.takt sorgt dafuer, dass drei Rohre zusammen nur wenig schneller sind als eines.
+  function daempfe(f, t) {
+    if (!(f.glut > 0)) { f.dauer = f.glut = zahl(31, 45); f.stark = Math.max(f.feuer, 0.55); f.flacker = zahl(0, 9); } f.nassUhr = 1;
+    const n = Math.min(f.takt ?? t, t); f.takt = (f.takt ?? t) - n; f.glut -= n; if (f.glut <= 0) { f.glut = 0; f.feuer = 0; f.brennt = 0; f.geloescht = true; return true; }
+    const g = f.glut / f.dauer, w = f.glut + f.flacker, soll = Math.min(1, f.stark * (0.1 + 0.9 * g ** 0.8) * (1 + 0.3 * Math.sin(w * 0.9) * Math.sin(w * 2.3))); f.feuer = klemme(f.feuer + (soll - f.feuer) * Math.min(1, n * 1.6), 0.05, 1); return false;
+  }
+  function trifft(x, z, staerke, dt) { for (const f of feld) if (f.feuer > 0 && hyp(f.c.x - x, f.c.z - z) < 3.6) { const aus = f.netz ? f.feuer < 0.02 : daempfe(f, dt * (staerke > 0.2 ? 0.97 : staerke > 0.11 ? 0.93 : 0.85)); f.nassUhr = 1; Welt.fleck(1, f.c.x + Math.cos(f.c.th), f.c.z + Math.sin(f.c.th), dt * 0.22); if (f.netz) f.wasserSumme = (f.wasserSumme ?? 0) + dt * 0.95; if (Math.random() < dt * 14) Effekte.rauch(f.c.x + zahl(-1.5, 1.5), hoehe(x, z) + 0.7, f.c.z + zahl(-1.5, 1.5), 0.6, 0.3, 'dampf', 0.8); if (aus) return f; } return null; }
   // Wurfwinkel fuer einen Strahl mit Tempo v ueber Entfernung d und Hoehenunterschied h
   const wurf = (d, h, v) => { const g = 9.81, w = v ** 4 - g * (g * d * d + 2 * h * v * v); return w > 0 ? Math.atan((v * v - Math.sqrt(w)) / (g * d)) : 0.75; };
   const RICHT = V(0, 0, 0), MAUL = V(0, 0, 0);
@@ -5723,7 +5730,7 @@ const Einsatz = (() => {
     if (f.sprengt <= 0) explodiere(f);
   }
   function explodiere(f) {
-    const c = f.c, y = hoehe(c.x, c.z); f.explodiert = true; f.sprengt = Infinity; f.feuer = 1; f.brennt = Math.max(f.brennt ?? 0, 16); Effekte.explosion(c.x, y, c.z); Welt.fleck(0, c.x, c.z, 1); const d0 = hyp(c.x - auge.x, c.z - auge.z); Ton.knall?.(d0); Einsatz.ruettel = Math.max(Einsatz.ruettel ?? 0, 1.6 / (1 + d0 / 18));
+    const c = f.c, y = hoehe(c.x, c.z); f.explodiert = true; f.sprengt = Infinity; f.feuer = 1; f.glut = 0; f.brennt = Math.max(f.brennt ?? 0, 16); Effekte.explosion(c.x, y, c.z); Welt.fleck(0, c.x, c.z, 1); const d0 = hyp(c.x - auge.x, c.z - auge.z); Ton.knall?.(d0); Einsatz.ruettel = Math.max(Einsatz.ruettel ?? 0, 1.6 / (1 + d0 / 18));
     c.ereignisse.push({ typ: 'spreng', v: 20 }); c.vy += zahl(-2, 2); c.r += zahl(-1.5, 1.5); if (f.akte) f.akte.explodiert = true; funk('Zentrale', `Explosion bei ${kmText(c.s)}!`); if (d0 < 200) melde('Explosion!', 2.5); let n = 0;
     for (const p of [...leute]) { if (!p.H.visible || p.sitzt || p.um || p.fz || p.peer || p.liegtAuf) continue; const dx = p.x - c.x, dz = p.z - c.z, d = hyp(dx, dz) || 1; if (d > 15) continue; const v = 30 / (1 + d * 0.35); if (p.liegt) continue; wirfUm(p, dx / d * v, dz / d * v, 'e', d > 8.5); if (d <= 8.5) n++; }
     if (f.spieler && ich.art === 'auto' && modus !== 'rettung' && !f.aussen && !f.verletzt) { f.verletzt = true; f.behandelt = null; f.fall = Medizin.waehle('e'); f.unfallUhr = 2; }
@@ -5921,7 +5928,7 @@ const Einsatz = (() => {
     for (let i = wagen.length - 1; i >= 0; i--) { const F = wagen[i]; if (F.fern && F.peer === peer && !da.has(F.id)) { for (const f of feld) if (!f.netz) { if (f.fernSchlepp === F) losgelassen(f); if (f.imRtw === F) { f.imRtw = null; fahrerRein(f); } } weg2(F); wagen.splice(i, 1); } }
     if (Array.isArray(d.f)) { const [a, x, zz, th, po, v, sp, yaw, nick] = d.f, A2 = ['feuer', 'sani', 'lkw', 'sc'].includes(a) ? a : 'feuer'; let g = leute.find(p => p.peer === peer && p.art === A2); if (!g) { g = Leute.neu(A2, 5); g.peer = peer; leute.push(g); } leute.forEach(p => { if (p.peer === peer && p !== g) p.zeig(false); }); g.zeig(true); g.fz = [z(x, -3000, 3000), z(zz, -3000, 3000), z(th, -9, 9)]; if (hyp(g.x - g.fz[0], g.z - g.fz[1]) > 8) g.setze(...g.fz); g.pose = POSEN.includes(po) ? po : 'steh'; g.fahrt = z(v, 0, 6); g.sp = [sp, z(yaw, -99, 99), z(nick, -1, 1)]; } else leute.forEach(p => { if (p.peer === peer) p.zeig(false); });
     // Loeschen und Versorgen meiner Autos durch Mitspieler: laufende Summen, damit nichts verloren geht
-    if (d.h && typeof d.h === 'object') for (const id in d.h) { const f = von(id), h = d.h[id]; if (!f || f.netz || !Array.isArray(h)) continue; f.nassVon ??= {}; const w = z(h[0], 0, 1e4), v = f.nassVon[peer]; f.nassVon[peer] = w; if (v != null && w > v && f.feuer > 0) { f.feuer = Math.max(0, f.feuer - (w - v)); f.nassUhr = 1; if (!f.feuer) { f.brennt = 0; f.geloescht = true; } } else if (v == null && f.feuer > 0) f.feuer = Math.max(0, f.feuer - Math.min(w, 0.2));
+    if (d.h && typeof d.h === 'object') for (const id in d.h) { const f = von(id), h = d.h[id]; if (!f || f.netz || !Array.isArray(h)) continue; f.nassVon ??= {}; const w = z(h[0], 0, 1e4), v = f.nassVon[peer]; f.nassVon[peer] = w; if (w > (v ?? 0) && f.feuer > 0) daempfe(f, Math.min(w - (v ?? 0), 0.6));
       const b = z(h[1], 0, 4); if (f.verletzt && b > (f.behandelt ?? 0)) { f.behandelt = b; if (f.aussen) f.aussen.beh = true; if (f.spieler) melde(b >= 4 ? 'Du bist versorgt, gleich geht es auf die Trage' : 'Du wirst behandelt', 2); } }
     // Tragen der Mitspieler, eventuell mit einem Verletzten darauf
     const tl = Array.isArray(d.t) ? d.t.slice(0, 3) : []; for (let i = 0; i < 3; i++) {
@@ -7034,7 +7041,7 @@ const Spiel = (() => {
   // Brennendes Auto: das Feuer waechst und das Wrack verkohlt. Es brennt, bis jemand loescht.
   function brand(f, dt) {
     const c = f.c; f.totalUhr = c.schaden.total ? (f.totalUhr ?? 0) + dt : 0; if (!c.schaden.total) f.feuer = 0;
-    if (!(f.feuer > 0)) return; f.brennt = (f.brennt ?? 0) + dt; if (!f.schlepp && Math.abs(c.vx) < 2) Welt.fleck(0, c.x - Math.cos(c.th) * 0.8, c.z - Math.sin(c.th) * 0.8, dt * 0.09); f.nassUhr = Math.max(0, (f.nassUhr ?? 0) - dt); f.feuer = klemme(f.feuer + (f.nassUhr > 0 ? 0 : 0.1) * dt, 0, 1); if (!f.feuer) { f.brennt = 0; return; } Auto.russ(f.a, Math.max(f.a.russ ?? 0, Math.round(Math.min(1, f.brennt / 22) * 20) / 20));
+    if (!(f.feuer > 0)) { f.glut = 0; return; } f.takt = Math.min(0.5, (f.takt ?? 0) + dt); f.brennt = (f.brennt ?? 0) + dt; if (f.glut > 0 && !(f.nassUhr > 0)) f.glut = Math.min(f.dauer, f.glut + dt * 0.4); if (!f.schlepp && Math.abs(c.vx) < 2) Welt.fleck(0, c.x - Math.cos(c.th) * 0.8, c.z - Math.sin(c.th) * 0.8, dt * 0.09); f.nassUhr = Math.max(0, (f.nassUhr ?? 0) - dt); f.feuer = klemme(f.feuer + (f.nassUhr > 0 ? 0 : 0.1) * dt, 0, 1); if (!f.feuer) { f.brennt = 0; return; } Auto.russ(f.a, Math.max(f.a.russ ?? 0, Math.round(Math.min(1, f.brennt / 22) * 20) / 20));
     if (Math.hypot(c.x - kamera.position.x, c.z - kamera.position.z) > 420) return;
     const co = Math.cos(c.th), si = Math.sin(c.th), y = Strecke.hoehe(c.x, c.z) + 0.25 + (f.hoch ?? 0); f.flammen = (f.flammen ?? 0) + dt * (25 + 75 * f.feuer);
     while (f.flammen > 1) { f.flammen--; const l = -1.5 + (Math.random() - 0.35) * 2.2 * f.feuer; Effekte.feuer(c.x + co * l, y, c.z + si * l, f.feuer); }
